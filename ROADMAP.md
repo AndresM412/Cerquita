@@ -1,0 +1,355 @@
+# Nani · Roadmap y estructura del proyecto
+
+> Plataforma para que negocios informales (las "nenis" y cualquier emprendedor/a) aparezcan en un mapa, sean encontrados por lo que venden y reciban contacto directo por WhatsApp o teléfono, cuidando su privacidad.
+
+**Hackathon AWS desde Cero · Código Facilito** · Categoría: impacto social · Equipo de 4
+
+| Hito | Fecha y hora (CDMX, UTC-6) | Hora Bogotá (UTC-5) |
+|---|---|---|
+| Inicio oficial | Vie 11 dic, 17:00 | 18:00 |
+| **Code freeze** (sin features nuevas) | Lun 14 dic, 16:00 | 17:00 |
+| **Entrega interna** (todo subido) | Lun 14 dic, 21:00 | 22:00 |
+| Cierre oficial de entregas | Lun 14 dic, 23:59 | Mar 15, 00:59 |
+
+> Nos dejamos ~3 horas de colchón antes del cierre. No las usemos para programar.
+
+---
+
+## 1. Qué nos califican y cómo lo atacamos
+
+| Criterio | Peso | Cómo lo ganamos con Nani |
+|---|---|---|
+| **Uso de servicios AWS** | **35%** | Arquitectura serverless completa: Amplify (hosting + CI/CD), Cognito, AppSync, DynamoDB, S3, Lambda, Amazon Location Service, Bedrock, Rekognition y Textract. Diagrama de arquitectura en el README y en el video. |
+| Impacto tecnológico | 25% | Problema real: millones de negocios informales sin presencia digital ni forma segura de ser encontrados. Onboarding en minutos, sin conocimientos técnicos. |
+| Innovación | 25% | **Privacidad por diseño** (zona aproximada por defecto, pin exacto solo con verificación), **búsqueda en lenguaje natural con IA** ("algo dulce para un cumpleaños cerca") y **verificación automática del comprobante** con Textract. Escalable: geohash + DynamoDB + serverless (costo casi cero en reposo). |
+| Software funcional y entregables | 15% | Demo en línea en Amplify, repo público con README, video ≤ 5 min (**el video es excluyente**: sin video no hay evaluación). |
+
+**Entregables obligatorios** (reglamento, sección 7):
+1. Repositorio **público** en GitHub + README.
+2. Enlace a la demo en línea (página web funcional).
+3. Video de máximo **5:00** (si se pasa, quedamos fuera) que muestre objetivos, componentes, demo funcional y **cómo usamos AWS**. Un solo video por equipo.
+4. Registrar en la entrega a todos los integrantes que contribuyeron.
+5. Todo el código debe hacerse entre el 11 y el 14 de diciembre: no reciclar proyectos previos. Los bocetos de Stitch sí sirven como diseño.
+
+---
+
+## 2. Alcance: qué entra y qué no
+
+### MVP (tiene que funcionar en la demo)
+- **Landing** con propuesta de valor, buscador y dos CTAs: "Buscar cerca de mí" y "Registrar mi negocio".
+- **Mapa** (estilo Google Maps) con Amazon Location Service: buscar por producto o categoría ("comida", "tamales", "uñas"), ver negocios cercanos como zonas aproximadas (círculos) o pines verificados, y una lista inferior ordenada por distancia.
+- **Búsqueda / lista** de resultados con filtros: categoría, abierto ahora, verificados y envío a domicilio.
+- **Perfil del negocio**: fotos, categoría, estado de horario (abierto/cerrado), zona o ubicación, contacto (WhatsApp, llamar, Instagram, sitio web), métodos de pago, entrega y productos con precio. Botón fijo "Pedir por WhatsApp".
+- **Registro e inicio de sesión del vendedor** (Cognito) y **onboarding** en 3 pasos: datos del negocio, ubicación y fotos/productos.
+- **Panel del vendedor**: editar su negocio y productos.
+- **Privacidad**: el público solo recibe coordenadas aproximadas. Las exactas viven en otra tabla que solo lee su dueño.
+- **Datos semilla**: ~30 negocios realistas en 1 o 2 colonias para que la demo se vea viva.
+
+### Diferenciadores (en orden de prioridad, si da el tiempo)
+1. **Búsqueda con IA (Bedrock)**: texto libre a filtros estructurados.
+2. **Verificación de domicilio**: el vendedor sube su comprobante a S3, Textract extrae la dirección, se compara con la que registró y un admin aprueba. Con eso se habilita el pin exacto.
+3. **Asistente de descripción (Rekognition + Bedrock)**: el vendedor sube la foto de su producto, Rekognition detecta etiquetas ("pastel", "fresa", "crema") y Bedrock las usa con 2 o 3 frases del vendedor para escribir una descripción atractiva. Es el mismo patrón que vimos en la Clase 7 del bootcamp. Suma mucho al impacto social (baja alfabetización digital). Rekognition también puede filtrar fotos inapropiadas con detección de contenido.
+4. Reseñas y calificaciones.
+
+### Fuera de alcance (decirlo en el video como "siguientes pasos")
+Pagos dentro de la app, chat interno, app móvil nativa, multi-país y moderación avanzada.
+
+---
+
+## 3. Arquitectura
+
+```mermaid
+flowchart LR
+  U[Usuario / Comprador] -->|HTTPS| AH[AWS Amplify Hosting<br/>React + Vite · CI/CD desde GitHub]
+  V[Vendedor/a] --> AH
+  AH --> COG[Amazon Cognito<br/>registro y login]
+  AH --> AS[AWS AppSync<br/>API GraphQL]
+  AH --> LOC[Amazon Location Service<br/>mapa, geocodificación]
+  AH --> S3[(Amazon S3<br/>fotos públicas<br/>comprobantes privados)]
+  AS --> DDB[(Amazon DynamoDB<br/>Business, Product,<br/>PrivateLocation, Verification)]
+  AS --> L1[Lambda searchNearby<br/>geohash + distancia]
+  AS --> L2[Lambda saveLocation<br/>calcula zona aproximada]
+  AS --> BR[Amazon Bedrock<br/>búsqueda en lenguaje natural]
+  S3 -->|evento de subida| L3[Lambda verifyAddress]
+  L3 --> TX[Amazon Textract<br/>lee el comprobante]
+  S3 --> L4[Lambda describeProduct]
+  L4 --> RK[Amazon Rekognition<br/>etiquetas y moderación de fotos]
+  L4 --> BR
+  L3 --> DDB
+  L1 --> DDB
+  L2 --> DDB
+  L2 --> LOC
+```
+
+### Servicios AWS y para qué sirve cada uno
+
+| Servicio | Uso en Nani | Responsable |
+|---|---|---|
+| **AWS Amplify Gen 2** | Infraestructura como código en TypeScript (carpeta `amplify/`), hosting, CI/CD por rama y sandboxes por desarrollador | P1 |
+| **Amazon Cognito** | Cuentas de vendedores (email + contraseña) y grupo `ADMINS` para verificar | P1 |
+| **AWS AppSync** | API GraphQL generada por `amplify/data`, con reglas de autorización por campo y modelo | P1 |
+| **Amazon DynamoDB** | Negocios, productos, ubicaciones privadas y solicitudes de verificación | P1 |
+| **Amazon S3** | Fotos de negocios y productos (lectura pública) y comprobantes (privados, se borran solos a los 7 días) | P4 |
+| **AWS Lambda** | `searchNearby`, `saveLocation` (zona aproximada), `verifyAddress` | P1 / P2 / P4 |
+| **Amazon Location Service** | Tiles del mapa, geocodificar la dirección del vendedor y obtener el nombre de la colonia (geocodificación inversa) | P2 |
+| **Amazon Bedrock** | Búsqueda en lenguaje natural y asistente de descripción. Usar un modelo ligero y barato (por ejemplo Claude Haiku o Amazon Nova Lite, el que esté habilitado en la cuenta) | P4 |
+| **Amazon Textract** | Extraer la dirección del comprobante de domicilio | P4 |
+| **Amazon Rekognition** | Etiquetar fotos de productos (contexto para Bedrock) y bloquear fotos inapropiadas | P4 |
+| CloudWatch | Logs de las Lambdas (para depurar y para mostrar en el video, como en la Clase 3) | Todos |
+| CloudFront | Lo incluye Amplify Hosting: CDN para servir el frontend rápido (Clase 6) | P1 |
+| AWS Budgets / Cost Management | Presupuesto, alertas y límite de gasto del proyecto (Clase 2) | P1 |
+
+**Región:** `us-east-1`, que tiene Bedrock, Location Service, Rekognition y Textract. Todo el equipo usa la misma región.
+
+### Diseño de privacidad (es nuestro mejor argumento de innovación)
+
+1. **Zona aproximada por defecto.** Cuando el vendedor guarda su ubicación, la Lambda `saveLocation`:
+   - guarda las coordenadas exactas en `PrivateLocation` (solo las lee el dueño y el grupo `ADMINS`);
+   - calcula una **coordenada pública** ajustada al centro de su celda de geohash de precisión 6 (≈ 1.2 km × 0.6 km), así que la ubicación real nunca viaja al navegador del comprador;
+   - obtiene la **colonia** por geocodificación inversa ("Zona aproximada: Col. Narvarte");
+   - en el mapa se dibuja un círculo de ~500 m, como en el boceto.
+2. **Pin exacto solo si** el negocio está `VERIFIED` **y** el vendedor activa "mostrar ubicación exacta" (útil para un puesto o local fijo).
+3. **Comprobantes**: se guardan en `verification/{identityId}/` en S3, solo los puede escribir su dueño y leer los admins. Regla de ciclo de vida que los **borra a los 7 días** y cifrado SSE-S3. Guardamos el resultado ("dirección coincide, 92%"), no el documento. El admin ve el comprobante solo con una **URL prefirmada** que expira en minutos (Clases 3 y 5), nunca con un enlace público.
+4. **Minimización de datos**: no pedimos INE, CURP ni fecha de nacimiento. El teléfono solo se muestra como botón de WhatsApp o llamada si el vendedor lo autoriza.
+5. **Aviso de privacidad** sencillo y casilla de consentimiento en el registro (referencia: Ley Federal de Protección de Datos Personales en México).
+
+### Búsqueda por cercanía (escalable)
+- Cada `Business` guarda `geohash5` (celda de ≈ 4.9 km) en un índice secundario (GSI) de DynamoDB.
+- `searchNearby(lat, lng, radioKm, texto, categoría, filtros)` consulta la celda del usuario y sus 8 vecinas, calcula la distancia real (Haversine), filtra, ordena y regresa máximo 50 resultados.
+- Con Bedrock: `aiSearch("algo dulce para un cumpleaños")` devuelve `{ categorias: ["postres","repostería"], palabras: ["pastel"], filtros: { abiertoAhora: true } }` y eso alimenta `searchNearby`.
+- Plan B si algo se complica: un Scan filtrado en la Lambda. Con menos de 1,000 registros funciona igual para la demo; documentar el geohash como la versión escalable.
+
+### Modelo de datos (`amplify/data/resource.ts`)
+
+| Modelo | Campos clave | Quién puede leer |
+|---|---|---|
+| `Business` | `name, slug, category, tags[], description, whatsapp, phone, instagram, website, hours (JSON por día), paymentMethods[], delivery[], photoKeys[], publicLat, publicLng, geohash5, zoneLabel, verificationStatus (NONE/PENDING/VERIFIED/REJECTED), showExactLocation, ownerId` | Público (API key / invitado); solo el dueño edita |
+| `Product` | `businessId, name, price, photoKey, available` | Público; el dueño edita |
+| `PrivateLocation` | `businessId, lat, lng, addressText` | Solo el dueño y `ADMINS` |
+| `VerificationRequest` | `businessId, documentKey, extractedAddress, matchScore, status, reviewedAt` | Solo el dueño y `ADMINS` |
+| `Review` *(opcional)* | `businessId, rating, comment` | Público |
+
+---
+
+## 4. Stack y decisiones técnicas
+
+- **Frontend:** React + Vite + TypeScript, React Router, CSS con variables (tokens de la paleta), MapLibre GL JS con el estilo de mapa de Amazon Location Service. Componentes de UI de Amplify solo para el `Authenticator`.
+- **Backend:** Amplify Gen 2 (`npx ampx sandbox` para cada desarrollador; deploy automático por rama en Amplify Hosting).
+  - **Ojo:** en la Clase 8 se usaron comandos de Amplify Gen 1 (`amplify init`, `amplify add auth`, `amplify add api`, `amplify push`). Gen 2 es la versión actual que AWS recomienda: los mismos conceptos (auth, API con datos por usuario, deploy) pero definidos en archivos TypeScript dentro de `amplify/` en lugar de comandos interactivos. Si el equipo se atora con Gen 2 el sábado en la mañana, el plan B es Gen 1 como en la clase; decidirlo antes del mediodía del sábado y no mezclar ambas.
+- **Bedrock con control de costos** (Clase 7): modelo ligero, `maxTokens` bajo (≈ 300) y respuestas en JSON cortas. El costo es por tokens y los de salida son los más caros.
+- **Mobile first**: los bocetos son de celular. Diseñamos a 390 px y que se vea decente en escritorio.
+- **Paleta del equipo** (`src/theme/tokens.css`):
+
+```css
+:root {
+  --color-menu: #09184D;     /* barra de navegación inferior */
+  --color-primary: #7B5BF2;  /* botones, chips activos, pines */
+  --color-title: #2F2E2E;    /* títulos */
+  --color-info: #808085;     /* texto secundario */
+  --color-bg: #EDF2FA;       /* fondo */
+  --color-whatsapp: #25D366; /* botón de WhatsApp */
+  --color-open: #1E9E5A;     /* "Abierto" */
+  --radius-card: 20px;
+}
+```
+
+Bocetos de referencia: `bocetos-stitch/v2-paleta-equipo/` (1-landing, 2-mapa, 3-busqueda, 4-perfil-negocio, 5-registro-vendedor).
+
+---
+
+## 5. Estructura del repositorio
+
+```
+nani/
+├── amplify/                        # Backend como código (Amplify Gen 2)
+│   ├── backend.ts                  # Junta todos los recursos y agrega Location, Textract y la regla del bucket
+│   ├── auth/resource.ts            # Cognito: email + grupo ADMINS
+│   ├── data/resource.ts            # Modelos, reglas de autorización y queries personalizadas
+│   ├── storage/resource.ts         # S3: business-photos/ (público) y verification/ (privado)
+│   └── functions/
+│       ├── search-nearby/          # resource.ts + handler.ts
+│       ├── save-location/          # exacta → privada; aproximada → pública
+│       ├── verify-address/         # disparada por S3, usa Textract
+│       ├── describe-product/       # Rekognition (etiquetas) + Bedrock (descripción)
+│       └── ai-search/              # Bedrock: texto libre → filtros
+├── src/
+│   ├── main.tsx · App.tsx · router.tsx
+│   ├── theme/tokens.css · global.css
+│   ├── lib/
+│   │   ├── amplify-client.ts       # generateClient<Schema>()
+│   │   ├── geo.ts                  # geohash, Haversine, vecinos
+│   │   ├── hours.ts                # ¿abierto ahora?, "cierra a las 8 pm"
+│   │   └── contact.ts              # links wa.me y tel:
+│   ├── hooks/
+│   │   ├── useGeolocation.ts
+│   │   └── useNearbyBusinesses.ts
+│   ├── components/
+│   │   ├── map/                    # NaniMap, ZoneCircle, VerifiedPin, LocateMeButton
+│   │   ├── business/               # BusinessCard, ContactButtons, HoursBadge, VerifiedBadge, ProductGrid
+│   │   ├── search/                 # SearchBar, FilterChips, AiSearchToggle
+│   │   └── layout/                 # BottomNav, Header, BottomSheet
+│   └── pages/
+│       ├── Landing.tsx             # /
+│       ├── MapPage.tsx             # /mapa?q=
+│       ├── SearchPage.tsx          # /buscar?q=
+│       ├── BusinessProfile.tsx     # /negocio/:slug
+│       ├── seller/
+│       │   ├── SellerAuth.tsx      # /vender  (login y registro)
+│       │   ├── Onboarding.tsx      # /vender/nuevo  (3 pasos)
+│       │   └── Dashboard.tsx       # /vender/panel
+│       ├── admin/Verifications.tsx # /admin/verificaciones (grupo ADMINS)
+│       └── Privacy.tsx             # /privacidad
+├── scripts/
+│   └── seed.ts                     # Carga ~30 negocios demo con fotos
+├── docs/
+│   ├── arquitectura.png            # Exportado desde el diagrama de arriba
+│   ├── privacidad.md
+│   └── bocetos/                    # Copia de los PNG de Stitch
+├── public/
+├── .gitignore                      # Incluye amplify_outputs.json, .env, .amplify/
+├── package.json
+├── README.md
+└── ROADMAP.md                      # Este archivo
+```
+
+### Reglas de trabajo con Git
+- `main` siempre desplegable; Amplify Hosting publica `main` como la demo oficial.
+- Una rama por tarea: `feat/mapa`, `feat/perfil`, `feat/onboarding`, `feat/ai-search`, etc.
+- PR pequeño y otra persona lo revisa en menos de 15 minutos. Mergear seguido (cada 2 a 3 horas) para evitar conflictos grandes.
+- Cada quien usa su propio `npx ampx sandbox` (con credenciales de la misma cuenta AWS) para no pisarse el backend.
+- **Nunca subir llaves ni credenciales** al repo, que es público. Revisar antes de cada push.
+
+---
+
+## 6. Reparto del equipo
+
+Pongan el nombre de cada quien en la columna "Persona".
+
+| Rol | Persona | Responsable de | Entregables clave |
+|---|---|---|---|
+| **P1 · Backend e infraestructura** | | Cuenta AWS, Amplify, Cognito, modelos de datos y reglas de autorización, Lambda `searchNearby`, script de datos semilla | API funcionando y documentada para el resto; datos demo cargados |
+| **P2 · Mapa y geolocalización** | | Amazon Location Service, MapLibre, `MapPage`, zonas y pines, `useGeolocation`, Lambda `saveLocation`, paso "ubicación" del onboarding | Mapa con zonas aproximadas y pines verificados, sincronizado con la lista |
+| **P3 · Frontend y diseño** | | Tokens y componentes base, `Landing`, `SearchPage`, `BusinessProfile`, `BottomNav`, responsive y accesibilidad | Las vistas públicas idénticas a los bocetos y conectadas a la API |
+| **P4 · Vendedor, IA y entregables** | | `SellerAuth`, `Onboarding`, `Dashboard`, subida de fotos a S3, Bedrock (búsqueda y descripción), Rekognition (fotos), Textract (verificación), README y guion del video | Flujo completo de vendedor; IA funcionando; README y video |
+
+Todas las personas: probar el flujo completo el lunes, grabar su parte del video y revisar PRs.
+
+---
+
+## 7. Plan paso a paso
+
+### Fase 0 · Arranque (Viernes noche y sábado temprano, ~3 h)
+- [ ] **Todos:** leer este roadmap y asignar nombres a P1 a P4.
+- [ ] **P1:** crear (o elegir) la cuenta AWS del equipo. Como vimos en las Clases 1, 2 y 8: la cuenta nueva se crea solo con correo (o Google/GitHub), da 100 USD en créditos y se pueden ganar más créditos completando actividades como crear una app con Amplify.
+- [ ] **P1:** crear un **proyecto "Nani"** dentro de la cuenta e **invitar a los otros 3** con el enlace de invitación (vence en 14 días), con permisos mínimos para su trabajo.
+- [ ] **P1:** en Cost Management, **presupuesto con alertas** (por ejemplo al 50% y 80% de 20 USD) y **límite de gasto** del proyecto.
+- [ ] **Todos:** `aws configure` (o el toolkit de agentes de la Clase 3) y comprobar con `aws sts get-caller-identity` que cada quien entra a la cuenta correcta.
+- [ ] **P1:** en la consola de Bedrock (`us-east-1`), solicitar o confirmar acceso al modelo ligero que usaremos. Hacerlo **ya**, porque puede tardar.
+- [ ] **P1:** crear repo **público** `nani` en GitHub con el template de Amplify Gen 2 + React + Vite + TS; subir `ROADMAP.md`.
+- [ ] **P1:** conectar el repo a **Amplify Hosting** y confirmar que la página "Hola Nani" ya está en línea. Ese es el link de la demo desde el día 1.
+- [ ] **Todos:** clonar, `npm install`, configurar credenciales y levantar su `npx ampx sandbox`.
+- [ ] **P3:** crear `tokens.css`, `global.css`, el router con las rutas vacías y el `BottomNav`.
+
+**Hecho cuando:** los 4 corren la app local con su sandbox y la URL de Amplify muestra la app.
+
+### Fase 1 · Cimientos (Sábado 12 dic)
+**Mañana**
+- [ ] **P1:** `auth/resource.ts` (email, grupo `ADMINS`) y `data/resource.ts` con `Business`, `Product`, `PrivateLocation`, `VerificationRequest` y sus reglas de autorización.
+- [ ] **P1:** `storage/resource.ts` con `business-photos/` y `verification/{entity_id}/`.
+- [ ] **P2:** recurso de mapa de Amazon Location Service en `backend.ts` (o API key de Location) y `NaniMap` con MapLibre centrado en la ubicación del usuario.
+- [ ] **P3:** componentes `BusinessCard`, `ContactButtons` (wa.me y tel:), `HoursBadge`, `VerifiedBadge`, `FilterChips`, `SearchBar`.
+- [ ] **P4:** `SellerAuth` con el `Authenticator` de Amplify, traducido al español y con la paleta.
+
+**Tarde**
+- [ ] **P1:** `scripts/seed.ts` con ~30 negocios (comida, postres, belleza, ropa, servicios) en 1 o 2 colonias y fotos en S3.
+- [ ] **P1:** Lambda `searchNearby` (geohash + Haversine + filtros) expuesta como query en AppSync.
+- [ ] **P2:** dibujar círculos de zona aproximada y pines verificados; hacer clic en un marcador abre la tarjeta.
+- [ ] **P3:** `Landing` completa y `BusinessProfile` con datos semilla.
+- [ ] **P4:** `Onboarding` paso 1 (datos del negocio: nombre, categoría, WhatsApp, horario, pagos, entrega).
+
+**Noche:** primer merge a `main` y probar la URL pública. **Hecho cuando:** se ve el mapa con negocios semilla y se abre su perfil.
+
+### Fase 2 · Funcionalidades (Domingo 13 dic)
+**Mañana**
+- [ ] **P2:** Lambda `saveLocation` (exacta → `PrivateLocation`; aproximada + colonia → `Business`) y paso 2 del onboarding: escribir la dirección o mover el pin, con una explicación clara de qué se mostrará públicamente.
+- [ ] **P3:** `SearchPage` con lista, filtros y orden por distancia; conectar `MapPage` y la lista inferior (bottom sheet) a `searchNearby`.
+- [ ] **P4:** paso 3 del onboarding (fotos y productos a S3) y `Dashboard` para editar.
+- [ ] **P1:** apoyar integración, revisar reglas de autorización y probar que `PrivateLocation` **no** sale en consultas públicas.
+
+**Tarde**
+- [ ] **P4:** Lambda `ai-search` con Bedrock (prompt que devuelve JSON con categorías y filtros) y el toggle "Buscar con IA" en el `SearchBar`.
+- [ ] **P4:** asistente "Mejorar mi descripción" en el onboarding: Lambda `describe-product` que manda la foto a Rekognition (etiquetas + moderación) y las etiquetas a Bedrock.
+- [ ] **P1 + P4:** verificación: subir comprobante → evento S3 → Lambda `verify-address` → Textract (consulta "¿cuál es la dirección?") → comparar con la dirección registrada → `PENDING`; página `admin/Verifications` para aprobar o rechazar (el documento se abre con URL prefirmada); regla de ciclo de vida de 7 días en el bucket.
+- [ ] **P2:** al quedar `VERIFIED` y con `showExactLocation`, el mapa muestra el pin exacto.
+- [ ] **P3:** estados vacíos, cargando y error; filtro "Abierto ahora"; botón "Cómo llegar" (link a la app de mapas del teléfono con la zona o el pin).
+
+**Noche:** merge de todo a `main`. **Hecho cuando:** un vendedor nuevo se registra, publica su negocio y aparece en el mapa como zona aproximada, y la búsqueda con IA regresa resultados.
+
+### Fase 3 · Integración y pulido (Lunes 14 dic, hasta las 16:00 CDMX)
+- [ ] **Todos (mañana):** prueba completa en celular real con la URL pública; lista de bugs y repartirlos.
+- [ ] **P3:** pulido visual contra los bocetos, página `/privacidad`, favicon y título.
+- [ ] **P1:** revisar costos, permisos IAM mínimos, que no haya secretos en el repo y que los logs estén limpios.
+- [ ] **P2:** cuenta demo de vendedor y cuenta admin listas para el video.
+- [ ] **P4:** **README** (ver sección 8) y exportar el diagrama a `docs/arquitectura.png`.
+- [ ] **16:00 CDMX: code freeze.** Después solo se corrigen bugs que rompan la demo.
+
+### Fase 4 · Video y entrega (Lunes 14 dic, 16:00 a 21:00 CDMX)
+- [ ] Grabar el video siguiendo el guion de la sección 9. **Cronometrar: máximo 4:45 para tener margen.**
+- [ ] Revisar que el repo sea público, el README tenga el link de la demo y el video esté accesible (YouTube no listado o Drive con permiso público).
+- [ ] **Entregar por el canal oficial antes de las 21:00 CDMX** con los 4 integrantes registrados.
+
+---
+
+## 8. Contenido del README
+
+1. Nombre, logo y una frase: "Nani: encuentra lo que vende tu barrio".
+2. El problema y a quién ayuda (impacto social), con el origen del nombre "nenis".
+3. Link de la demo y del video; credenciales de prueba sin datos reales.
+4. Capturas de las 5 vistas.
+5. Diagrama de arquitectura y tabla "Servicio AWS → para qué lo usamos".
+6. Diseño de privacidad (zona aproximada, verificación, borrado de comprobantes).
+7. Cómo correrlo: `npm install`, `npx ampx sandbox`, `npm run dev`, `npm run seed`.
+8. Siguientes pasos y equipo.
+
+---
+
+## 9. Guion del video (máximo 5:00)
+
+| Tiempo | Contenido | Quién |
+|---|---|---|
+| 0:00 a 0:40 | El problema: negocios informales invisibles, el origen de "nenis" y qué es Nani | P3 |
+| 0:40 a 2:10 | Demo comprador: landing, buscar "tamales" en el mapa, zonas vs pin verificado, perfil, botón de WhatsApp, búsqueda con IA | P2 |
+| 2:10 a 3:20 | Demo vendedora: registro, onboarding de 3 pasos, asistente de descripción, subir comprobante y aprobación | P4 |
+| 3:20 a 4:30 | Arquitectura y servicios AWS (diagrama), privacidad por diseño, fragmento de código de `saveLocation` o del prompt de Bedrock | P1 |
+| 4:30 a 4:50 | Impacto y siguientes pasos; cierre | Todos |
+
+---
+
+## 10. Riesgos y planes B
+
+| Riesgo | Plan B |
+|---|---|
+| El acceso al modelo de Bedrock tarda | Pedirlo el viernes. Si no llega, la búsqueda normal por texto funciona igual y la IA queda como "próximamente" |
+| Location Service se complica con Amplify Gen 2 | Usar una API key de Amazon Location directamente con MapLibre (sin Cognito) para los tiles del mapa |
+| Amplify Gen 2 se complica (en clase vimos Gen 1) | Decidir antes del mediodía del sábado; plan B: Gen 1 con `amplify add auth/api/storage` y `amplify push`, como en la Clase 8 |
+| Textract no extrae bien la dirección | Dejar la verificación manual por el admin, mostrando el documento al revisor |
+| Conflictos de merge el domingo | Merges pequeños y frecuentes; P1 coordina el orden de merge |
+| Costos | Alerta de presupuesto; borrar sandboxes al terminar (`npx ampx sandbox delete`) |
+| El video pasa de 5 min | Guion cronometrado y ensayo antes de grabar; editar cortes |
+
+---
+
+## 11. Decisiones pendientes del equipo
+- [ ] Asignar P1 a P4.
+- [ ] ¿Ciudad y colonias para los datos demo? (Sugerencia: 2 colonias de CDMX, coherente con los bocetos.)
+- [ ] ¿Qué cuenta AWS usamos y quién es su dueño?
+- [ ] Texto de la landing: propuesta de valor y cifra de impacto (citar fuente oficial, por ejemplo INEGI, y verificar el dato antes de usarlo).
+
+---
+
+### Referencias
+- Notas del bootcamp "Fundamentos de AWS": `Notas_Clases/Clase1.md` a `Clase8.md` (nube y cuentas, proyectos y control de gasto, agentes de IA, cómputo, S3 y DynamoDB, Cognito y CloudFront, Bedrock y Rekognition, Amplify)
+- Reglamento: `reglas.aws.cero.pdf` (en esta misma carpeta)
+- Amplify Gen 2, Geo: https://docs.amplify.aws/react/build-a-backend/add-aws-services/geo/
+- Amplify AI kit (Bedrock): https://docs.amplify.aws/react/ai/generation/
+- Bocetos: `bocetos-stitch/v2-paleta-equipo/`
