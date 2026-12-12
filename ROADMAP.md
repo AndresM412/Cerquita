@@ -1,6 +1,6 @@
-# Nani · Roadmap y estructura del proyecto
+# Cerquita · Roadmap y estructura del proyecto
 
-> Plataforma para que negocios informales (las "nenis" y cualquier emprendedor/a) aparezcan en un mapa, sean encontrados por lo que venden y reciban contacto directo por WhatsApp o teléfono, cuidando su privacidad.
+> Plataforma inspirada en las "nenis" y abierta a cualquier persona que emprenda, para que negocios informales aparezcan en un mapa, sean encontrados por lo que venden y reciban contacto directo por WhatsApp o teléfono, cuidando su privacidad.
 
 **Hackathon AWS desde Cero · Código Facilito** · Categoría: impacto social · Equipo de 4
 
@@ -17,7 +17,7 @@
 
 ## 1. Qué nos califican y cómo lo atacamos
 
-| Criterio | Peso | Cómo lo ganamos con Nani |
+| Criterio | Peso | Cómo lo ganamos con Cerquita |
 |---|---|---|
 | **Uso de servicios AWS** | **35%** | Arquitectura serverless completa: Amplify (hosting + CI/CD), Cognito, AppSync, DynamoDB, S3, Lambda, Amazon Location Service, Bedrock, Rekognition y Textract. Diagrama de arquitectura en el README y en el video. |
 | Impacto tecnológico | 25% | Problema real: millones de negocios informales sin presencia digital ni forma segura de ser encontrados. Onboarding en minutos, sin conocimientos técnicos. |
@@ -83,7 +83,7 @@ flowchart LR
 
 ### Servicios AWS y para qué sirve cada uno
 
-| Servicio | Uso en Nani | Responsable |
+| Servicio | Uso en Cerquita | Responsable |
 |---|---|---|
 | **AWS Amplify Gen 2** | Infraestructura como código en TypeScript (carpeta `amplify/`), hosting, CI/CD por rama y sandboxes por desarrollador | P1 |
 | **Amazon Cognito** | Cuentas de vendedores (email + contraseña) y grupo `ADMINS` para verificar | P1 |
@@ -160,7 +160,7 @@ Bocetos de referencia: `bocetos-stitch/v2-paleta-equipo/` (1-landing, 2-mapa, 3-
 ## 5. Estructura del repositorio
 
 ```
-nani/
+cerquita/
 ├── amplify/                        # Backend como código (Amplify Gen 2)
 │   ├── backend.ts                  # Junta todos los recursos y agrega Location, Textract y la regla del bucket
 │   ├── auth/resource.ts            # Cognito: email + grupo ADMINS
@@ -184,7 +184,7 @@ nani/
 │   │   ├── useGeolocation.ts
 │   │   └── useNearbyBusinesses.ts
 │   ├── components/
-│   │   ├── map/                    # NaniMap, ZoneCircle, VerifiedPin, LocateMeButton
+│   │   ├── map/                    # CerquitaMap, ZoneCircle, VerifiedPin, LocateMeButton
 │   │   ├── business/               # BusinessCard, ContactButtons, HoursBadge, VerifiedBadge, ProductGrid
 │   │   ├── search/                 # SearchBar, FilterChips, AiSearchToggle
 │   │   └── layout/                 # BottomNav, Header, BottomSheet
@@ -241,12 +241,12 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 ### Fase 0 · Arranque (Viernes noche y sábado temprano, ~3 h)
 - [ ] **Todos:** leer este roadmap y asignar nombres a P1 a P4.
 - [ ] **P1:** crear (o elegir) la cuenta AWS del equipo. Como vimos en las Clases 1, 2 y 8: la cuenta nueva se crea solo con correo (o Google/GitHub), da 100 USD en créditos y se pueden ganar más créditos completando actividades como crear una app con Amplify.
-- [ ] **P1:** crear un **proyecto "Nani"** dentro de la cuenta e **invitar a los otros 3** con el enlace de invitación (vence en 14 días), con permisos mínimos para su trabajo.
+- [ ] **P1:** crear un **proyecto "Cerquita"** dentro de la cuenta e **invitar a los otros 3** con el enlace de invitación (vence en 14 días), con permisos mínimos para su trabajo.
 - [ ] **P1:** en Cost Management, **presupuesto con alertas** (por ejemplo al 50% y 80% de 20 USD) y **límite de gasto** del proyecto.
 - [ ] **Todos:** `aws configure` (o el toolkit de agentes de la Clase 3) y comprobar con `aws sts get-caller-identity` que cada quien entra a la cuenta correcta.
 - [ ] **P1:** en la consola de Bedrock (`us-east-1`), solicitar o confirmar acceso al modelo ligero que usaremos. Hacerlo **ya**, porque puede tardar.
-- [ ] **P1:** crear repo **público** `nani` en GitHub con el template de Amplify Gen 2 + React + Vite + TS; subir `ROADMAP.md`.
-- [ ] **P1:** conectar el repo a **Amplify Hosting** y confirmar que la página "Hola Nani" ya está en línea. Ese es el link de la demo desde el día 1.
+- [ ] **P1:** crear repo **público** `cerquita` en GitHub con el template de Amplify Gen 2 + React + Vite + TS; subir `ROADMAP.md`.
+- [ ] **P1:** conectar el repo a **Amplify Hosting** y confirmar que la página "Hola Cerquita" ya está en línea. Ese es el link de la demo desde el día 1.
 - [ ] **Todos:** clonar, `npm install`, configurar credenciales y levantar su `npx ampx sandbox`.
 - [ ] **P3:** crear `tokens.css`, `global.css`, el router con las rutas vacías y el `BottomNav`.
 
@@ -256,7 +256,7 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 **Mañana**
 - [ ] **P1:** `auth/resource.ts` (email, grupo `ADMINS`) y `data/resource.ts` con `Business`, `Product`, `PrivateLocation`, `VerificationRequest` y sus reglas de autorización.
 - [ ] **P1:** `storage/resource.ts` con `business-photos/` y `verification/{entity_id}/`.
-- [ ] **P2:** recurso de mapa de Amazon Location Service en `backend.ts` (o API key de Location) y `NaniMap` con MapLibre centrado en la ubicación del usuario.
+- [ ] **P2:** recurso de mapa de Amazon Location Service en `backend.ts` (o API key de Location) y `CerquitaMap` con MapLibre centrado en la ubicación del usuario.
 - [ ] **P3:** componentes `BusinessCard`, `ContactButtons` (wa.me y tel:), `HoursBadge`, `VerifiedBadge`, `FilterChips`, `SearchBar`.
 - [ ] **P4:** `SellerAuth` con el `Authenticator` de Amplify, traducido al español y con la paleta.
 
@@ -302,8 +302,8 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 
 ## 8. Contenido del README
 
-1. Nombre, logo y una frase: "Nani: encuentra lo que vende tu barrio".
-2. El problema y a quién ayuda (impacto social), con el origen del nombre "nenis".
+1. Nombre, logo y una frase: "Cerquita: encuentra lo que vende tu barrio".
+2. El problema y a quién ayuda (impacto social), con el origen: el término "neni" y por qué la app es para cualquier persona que emprenda.
 3. Link de la demo y del video; credenciales de prueba sin datos reales.
 4. Capturas de las 5 vistas.
 5. Diagrama de arquitectura y tabla "Servicio AWS → para qué lo usamos".
@@ -317,7 +317,7 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 
 | Tiempo | Contenido | Quién |
 |---|---|---|
-| 0:00 a 0:40 | El problema: negocios informales invisibles, el origen de "nenis" y qué es Nani | P3 |
+| 0:00 a 0:40 | El problema: negocios informales invisibles, qué es una "neni" y qué es Cerquita | P3 |
 | 0:40 a 2:10 | Demo comprador: landing, buscar "tamales" en el mapa, zonas vs pin verificado, perfil, botón de WhatsApp, búsqueda con IA | P2 |
 | 2:10 a 3:20 | Demo vendedora: registro, onboarding de 3 pasos, asistente de descripción, subir comprobante y aprobación | P4 |
 | 3:20 a 4:30 | Arquitectura y servicios AWS (diagrama), privacidad por diseño, fragmento de código de `saveLocation` o del prompt de Bedrock | P1 |

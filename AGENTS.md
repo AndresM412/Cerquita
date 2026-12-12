@@ -1,0 +1,194 @@
+# AGENTS.md · Cerquita v1
+
+Guía para agentes de código (y personas) que trabajen en este repo. Define **la versión 1**: lo mínimo que tiene que funcionar en la demo del hackathon. Si algo no está aquí, no se construye todavía.
+
+`ROADMAP.md` es la visión completa. **Cuando este archivo y el roadmap no coincidan, manda este archivo.**
+
+---
+
+## 1. Qué es el proyecto
+
+Web app mobile first para que negocios informales aparezcan en un mapa, los encuentren por lo que venden y les escriban directo por WhatsApp, **sin exponer su dirección exacta**.
+
+**Origen:** "neni" es un término popularizado en México (y extendido en redes sociales hispanohablantes) para referirse a mujeres microemprendedoras que venden productos o servicios por internet y coordinan entregas en puntos intermedios o a domicilio. Ellas inspiran el proyecto, pero **la app es para cualquier persona que emprenda**: los textos de la UI no asumen género ("Registra tu negocio", "persona vendedora", "tu negocio"; evitar "vendedora" o "vendedor" a secas).
+
+**Nombre:** **Cerquita**. Eslogan: "Encuentra lo que vende tu barrio". Ambos viven en una sola constante, `APP_NAME` y `APP_TAGLINE` en `src/config/brand.ts`, y en el `<title>` de `index.html`. Ningún componente escribe el nombre a mano.
+
+"Neni" se usa en la narrativa (video, README, landing), **nunca** en el nombre de la app ni como forma de llamar a quien la usa.
+
+Hackathon AWS desde Cero (Código Facilito). **Code freeze: lun 14 dic, 16:00 CDMX.** Todo el código se escribe entre el 11 y el 14 de diciembre.
+
+---
+
+## 2. Alcance de v1
+
+### Entra en v1
+
+| # | Funcionalidad | Ruta |
+|---|---|---|
+| 1 | **Landing**: propuesta de valor, buscador, CTAs "Buscar cerca de mí" y "Registrar mi negocio" | `/` |
+| 2 | **Mapa** con Amazon Location Service + MapLibre: zonas aproximadas (círculo ~500 m), pines solo para negocios verificados, lista inferior ordenada por distancia | `/mapa?q=` |
+| 3 | **Búsqueda / lista** por texto y categoría, con filtros "Abierto ahora" y "Envío a domicilio" | `/buscar?q=` |
+| 4 | **Perfil del negocio**: fotos, categoría, horario (abierto/cerrado), zona, contacto, pagos, entrega, productos con precio y botón fijo "Pedir por WhatsApp" | `/negocio/:slug` |
+| 5 | **Registro / login de quien vende** con Cognito (`Authenticator` de Amplify en español) | `/vender` |
+| 6 | **Onboarding en 3 pasos**: datos del negocio → ubicación → fotos y productos | `/vender/nuevo` |
+| 7 | **Panel de mi negocio**: editar su negocio y productos | `/vender/panel` |
+| 8 | **Privacidad por diseño**: el público solo recibe coordenadas aproximadas | (transversal) |
+| 9 | **Datos semilla**: ~30 negocios en 2 colonias de CDMX | `scripts/seed.ts` |
+| 10 | Página de aviso de privacidad | `/privacidad` |
+
+### Extra de v1 (solo cuando 1 a 10 funcionen en la URL pública)
+
+- **Búsqueda con IA (Bedrock)**: Lambda `aiSearch` que convierte texto libre ("algo dulce para un cumpleaños") en `{ categorias, palabras, filtros }` y alimenta la búsqueda normal. Si falla o no hay acceso al modelo, la búsqueda normal sigue funcionando y la UI no muestra el toggle.
+
+### Fuera de v1 (no construir; se mencionan en el video como siguientes pasos)
+
+- Verificación de domicilio con Textract, comprobantes en S3, regla de ciclo de vida y página de admin.
+- Asistente de descripción con Rekognition + Bedrock y moderación de fotos.
+- Reseñas y calificaciones.
+- Grupo `ADMINS` y flujo de aprobación. En v1 el estado `VERIFIED` solo se asigna en los datos semilla (o a mano en DynamoDB) para mostrar la diferencia zona vs pin.
+- Búsqueda por geohash con GSI. En v1 se hace Scan + Haversine (menos de 1,000 registros); el geohash se documenta como la versión escalable.
+- Pagos, chat interno, app nativa, multi-país.
+
+---
+
+## 3. Stack
+
+- **Frontend:** React + Vite + TypeScript, React Router, CSS plano con variables (`src/theme/tokens.css`), MapLibre GL JS. Sin Tailwind ni librerías de componentes; Amplify UI solo para el `Authenticator`.
+- **Backend:** AWS Amplify Gen 2 (todo como código en `amplify/`). **No usar comandos de Gen 1** (`amplify init`, `amplify add`, `amplify push`) ni mezclar ambas.
+- **Región:** `us-east-1`.
+
+### Servicios AWS en v1
+
+| Servicio | Uso |
+|---|---|
+| Amplify Hosting | Hosting + CI/CD desde `main` (incluye CloudFront) |
+| Cognito | Cuentas de quienes venden (email + contraseña) |
+| AppSync + DynamoDB | API GraphQL y modelos (`amplify/data/resource.ts`) |
+| S3 | Fotos de negocios y productos (lectura pública) |
+| Lambda | `searchNearby` (y `aiSearch` si llega el extra) |
+| Amazon Location Service | Tiles del mapa, geocodificar la dirección y obtener la colonia |
+| Bedrock *(extra)* | Búsqueda en lenguaje natural con un modelo ligero, `maxTokens` ≈ 300, respuesta JSON |
+| CloudWatch | Logs de las Lambdas |
+
+---
+
+## 4. Modelo de datos
+
+```
+Business
+  name, slug, category, tags[], description
+  whatsapp, phone, instagram, website
+  hours            # JSON: { lun: [["09:00","18:00"]], ..., dom: [] }
+  paymentMethods[] # "efectivo" | "transferencia" | "tarjeta"
+  delivery[]       # "recoger" | "domicilio" | "punto_medio"
+  photoKeys[]
+  publicLat, publicLng   # SIEMPRE aproximadas
+  zoneLabel              # "Col. Narvarte"
+  verificationStatus     # NONE | VERIFIED   (v1 solo usa estos dos)
+  showExactLocation      # boolean
+  owner                  # lo llena Amplify
+  -> lectura: pública (API key / invitado); escritura: solo el dueño
+
+Product
+  businessId, name, price, photoKey, available
+  -> lectura: pública; escritura: solo el dueño
+
+PrivateLocation
+  businessId, lat, lng, addressText
+  -> lectura y escritura: SOLO el dueño
+```
+
+---
+
+## 5. Reglas de privacidad (no negociables)
+
+1. Las coordenadas exactas **solo** se guardan en `PrivateLocation`. Nunca en `Business`, nunca en logs, nunca en respuestas públicas.
+2. `publicLat/publicLng` se calculan redondeando al **centro de la celda de geohash de precisión 6** (≈ 1.2 × 0.6 km). La función vive en `src/lib/geo.ts` y la usa el onboarding antes de guardar.
+3. El mapa dibuja un **círculo** para negocios no verificados. El pin exacto solo aparece si `verificationStatus === "VERIFIED"` **y** `showExactLocation === true`; en ese caso el pin usa `publicLat/publicLng` del negocio, que el seed pone exactas solo para esos casos.
+4. No pedimos INE, CURP ni fecha de nacimiento. El teléfono solo se muestra si la persona dueña del negocio lo llenó.
+5. Registro con casilla de consentimiento que enlaza a `/privacidad`.
+6. Antes de dar por terminada una tarea que toque datos, comprobar que una consulta como invitado **no** puede leer `PrivateLocation`.
+
+---
+
+## 6. Estructura del repo
+
+```
+amplify/
+  backend.ts
+  auth/resource.ts
+  data/resource.ts
+  storage/resource.ts            # solo business-photos/ en v1
+  functions/search-nearby/       # resource.ts + handler.ts
+  functions/ai-search/           # solo si llega el extra
+src/
+  main.tsx  App.tsx  router.tsx
+  config/brand.ts                # APP_NAME y APP_TAGLINE (único lugar)
+  theme/tokens.css  theme/global.css
+  lib/        amplify-client.ts  geo.ts  hours.ts  contact.ts
+  hooks/      useGeolocation.ts  useNearbyBusinesses.ts
+  components/ map/  business/  search/  layout/
+  pages/      Landing  MapPage  SearchPage  BusinessProfile  Privacy
+              seller/SellerAuth  seller/Onboarding  seller/Dashboard
+scripts/seed.ts
+docs/        arquitectura.png  bocetos/
+```
+
+No crear carpetas o archivos para funcionalidades fuera de v1.
+
+---
+
+## 7. Comandos
+
+```bash
+npm install
+npx ampx sandbox          # backend personal; cada quien el suyo
+npm run dev               # frontend local
+npm run build             # debe pasar antes de abrir PR
+npm run lint
+npm run seed              # carga los datos demo en el sandbox activo
+npx ampx sandbox delete   # al terminar, para no gastar
+```
+
+---
+
+## 8. Convenciones
+
+- **Idioma:** toda la UI en español de México, tuteando ("Busca", "Registra tu negocio"). Nombres de código (variables, funciones, componentes) en inglés; comentarios en español, solo cuando expliquen un porqué.
+- **Mobile first:** diseñar a 390 px de ancho; que en escritorio se vea centrado y decente, sin layout aparte.
+- **Diseño:** seguir los bocetos de `bocetos-stitch/v2-paleta-equipo/` (o `docs/bocetos/`). Colores solo desde las variables de `tokens.css`, nunca hex sueltos en componentes:
+
+  ```css
+  --color-menu: #09184D;  --color-primary: #7B5BF2;  --color-title: #2F2E2E;
+  --color-info: #808085;  --color-bg: #EDF2FA;       --color-whatsapp: #25D366;
+  --color-open: #1E9E5A;  --radius-card: 20px;
+  ```
+
+- **Datos:** acceder a la API siempre con el cliente tipado de `src/lib/amplify-client.ts` (`generateClient<Schema>()`).
+- **Contacto:** los links de WhatsApp (`https://wa.me/52...`) y teléfono (`tel:`) se arman solo en `src/lib/contact.ts`.
+- **Horarios:** "¿abierto ahora?" y "cierra a las 8 pm" se calculan solo en `src/lib/hours.ts`, en zona horaria `America/Mexico_City`.
+- **Estados:** toda vista que carga datos muestra cargando, vacío y error.
+- **Accesibilidad:** botones con texto o `aria-label`, contraste suficiente, imágenes con `alt`.
+- **Sin dependencias nuevas** sin una razón clara; preferir lo que ya trae Amplify o el navegador.
+
+---
+
+## 9. Git y seguridad
+
+- `main` siempre desplegable: Amplify Hosting publica `main` como la demo oficial.
+- Una rama por tarea (`feat/mapa`, `feat/perfil`, `feat/onboarding`…), PR pequeño, otra persona lo revisa.
+- **El repo es público.** Nunca subir llaves, `.env`, `amplify_outputs.json` ni `.amplify/`. Revisar el diff antes de cada push.
+- No modificar el modelo de datos sin avisar al equipo: rompe los sandboxes de los demás.
+
+---
+
+## 10. Definición de "v1 terminada"
+
+En la URL pública de Amplify, desde un celular:
+
+1. Busco "tamales" en la landing y llego al mapa con zonas y la lista ordenada por distancia.
+2. Abro un perfil y el botón "Pedir por WhatsApp" abre el chat con un mensaje prellenado.
+3. Registro un negocio nuevo, completo los 3 pasos y mi negocio aparece en el mapa **como zona aproximada**, no como punto exacto.
+4. Edito un producto desde el panel y el cambio se ve en el perfil público.
+5. Una consulta sin sesión no devuelve ningún dato de `PrivateLocation`.
