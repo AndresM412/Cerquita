@@ -8,7 +8,7 @@ Guía para agentes de código (y personas) que trabajen en este repo. Define **l
 
 ## 1. Qué es el proyecto
 
-Web app mobile first para que negocios informales aparezcan en un mapa, los encuentren por lo que venden y les escriban directo por WhatsApp, **sin exponer su dirección exacta**.
+Aplicación web (se usa desde el navegador; no hay app para instalar) para que negocios informales aparezcan en un mapa, los encuentren por lo que venden y les escriban directo por WhatsApp, **sin exponer su dirección exacta**.
 
 **Origen:** "neni" es un término popularizado en México (y extendido en redes sociales hispanohablantes) para referirse a mujeres microemprendedoras que venden productos o servicios por internet y coordinan entregas en puntos intermedios o a domicilio. Ellas inspiran el proyecto, pero **la app es para cualquier persona que emprenda**: los textos de la UI no asumen género ("Registra tu negocio", "persona vendedora", "tu negocio"; evitar "vendedora" o "vendedor" a secas).
 
@@ -48,7 +48,7 @@ Hackathon AWS desde Cero (Código Facilito). **Code freeze: lun 14 dic, 16:00 CD
 - Reseñas y calificaciones.
 - Grupo `ADMINS` y flujo de aprobación. En v1 el estado `VERIFIED` solo se asigna en los datos semilla (o a mano en DynamoDB) para mostrar la diferencia zona vs pin.
 - Búsqueda por geohash con GSI. En v1 se hace Scan + Haversine (menos de 1,000 registros); el geohash se documenta como la versión escalable.
-- Pagos, chat interno, app nativa, multi-país.
+- Pagos, chat interno, multi-país.
 
 ---
 
@@ -156,7 +156,7 @@ npx ampx sandbox delete   # al terminar, para no gastar
 ## 8. Convenciones
 
 - **Idioma:** toda la UI en español de México, tuteando ("Busca", "Registra tu negocio"). Nombres de código (variables, funciones, componentes) en inglés; comentarios en español, solo cuando expliquen un porqué.
-- **Mobile first:** diseñar a 390 px de ancho; que en escritorio se vea centrado y decente, sin layout aparte.
+- **Diseño responsive:** la app web se abre tanto en el navegador del celular como en el de la computadora. Como los bocetos son de celular, se diseña primero a 390 px de ancho y en pantallas grandes se ve centrada, sin un layout aparte.
 - **Diseño:** seguir los bocetos de `bocetos-stitch/v2-paleta-equipo/` (o `docs/bocetos/`). Colores solo desde las variables de `tokens.css`, nunca hex sueltos en componentes:
 
   ```css
@@ -185,7 +185,7 @@ npx ampx sandbox delete   # al terminar, para no gastar
 
 ## 10. Definición de "v1 terminada"
 
-En la URL pública de Amplify, desde un celular:
+En la URL pública de Amplify, abierta en el navegador del celular y en el de la computadora:
 
 1. Busco "tamales" en la landing y llego al mapa con zonas y la lista ordenada por distancia.
 2. Abro un perfil y el botón "Pedir por WhatsApp" abre el chat con un mensaje prellenado.
