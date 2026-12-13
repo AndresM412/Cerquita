@@ -193,6 +193,7 @@ npx ampx sandbox delete   # solo al final del hackathon: borra tu backend y sus 
 - Una rama por tarea (`feat/mapa`, `feat/perfil`, `feat/onboarding`…), PR pequeño, otra persona lo revisa.
 - **El repo es público.** Nunca subir llaves, `.env`, `amplify_outputs.json` ni `.amplify/`. Revisar el diff antes de cada push.
 - No modificar el modelo de datos sin avisar al equipo: rompe los sandboxes de los demás.
+- **ROADMAP al día:** si tu PR termina o avanza una tarea del `ROADMAP.md`, en ese mismo PR marca su casilla en la sección 7 (`[x]` hecho, `[~]` parcial) con una nota corta de qué se hizo y en qué PR. Si cambió algo grande, actualiza también el bloque "Estado al…". No hace falta un PR aparte para esto.
 
 ### Tests y revisión de PRs
 
