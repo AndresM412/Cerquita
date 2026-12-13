@@ -147,8 +147,9 @@ npx ampx sandbox          # backend personal; cada quien el suyo
 npm run dev               # frontend local
 npm run build             # debe pasar antes de abrir PR
 npm run lint
+npm test                  # tests con Vitest
 npm run seed              # carga los datos demo en el sandbox activo
-npx ampx sandbox delete   # al terminar, para no gastar
+npx ampx sandbox delete   # solo al final del hackathon: borra tu backend y sus datos
 ```
 
 ---
@@ -180,6 +181,13 @@ npx ampx sandbox delete   # al terminar, para no gastar
 - Una rama por tarea (`feat/mapa`, `feat/perfil`, `feat/onboarding`…), PR pequeño, otra persona lo revisa.
 - **El repo es público.** Nunca subir llaves, `.env`, `amplify_outputs.json` ni `.amplify/`. Revisar el diff antes de cada push.
 - No modificar el modelo de datos sin avisar al equipo: rompe los sandboxes de los demás.
+
+### Tests y revisión de PRs
+
+- Cada PR a `main` corre automáticamente en GitHub: `npm run lint`, `npm test` y `npm run build`. **No se une un PR en rojo.**
+- **Llevan test** (archivo `.test.ts` junto al archivo, con 2 o 3 casos) las funciones que calculan o deciden algo: todo lo de `src/lib/` (`geo.ts`, `hours.ts`, `contact.ts`…) y la lógica de las Lambdas (por ejemplo, leer la respuesta de Bedrock y caer a la búsqueda normal si falla).
+- **No llevan test** las pantallas ni los componentes visuales, ni los modelos de `amplify/`. Las pantallas se revisan con el link de vista previa que Amplify deja en cada PR; el backend, con el sandbox.
+- Antes de abrir un PR: `npm run lint && npm test && npm run build` en local.
 
 ---
 
