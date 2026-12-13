@@ -58,7 +58,7 @@ export const handler: Schema['searchNearby']['functionHandler'] = async (event) 
 
   return results.map((item) => ({
     ...item,
-    // AWSJSON se regresa como texto
-    hours: item.hours == null || typeof item.hours === 'string' ? item.hours : JSON.stringify(item.hours),
+    // AppSync convierte a texto los campos AWSJSON: hay que darle el objeto, no un texto
+    hours: typeof item.hours === 'string' ? JSON.parse(item.hours) : item.hours,
   })) as never
 }

@@ -120,7 +120,7 @@ PrivateLocation
 3. El mapa dibuja un **círculo** para negocios no verificados. El pin exacto solo aparece si `verificationStatus === "VERIFIED"` **y** `showExactLocation === true`; en ese caso el pin usa `publicLat/publicLng` del negocio, que el seed pone exactas solo para esos casos.
 4. No pedimos INE, CURP ni fecha de nacimiento. El teléfono solo se muestra si la persona dueña del negocio lo llenó.
 5. Registro con casilla de consentimiento que enlaza a `/privacidad`.
-6. Antes de dar por terminada una tarea que toque datos, comprobar que una consulta como invitado **no** puede leer `PrivateLocation`.
+6. Antes de dar por terminada una tarea que toque datos, comprobar que una consulta como invitado **no** puede leer `PrivateLocation` (`npm run probar-privacidad`).
 
 ---
 
@@ -161,6 +161,7 @@ npm run build             # debe pasar antes de abrir PR
 npm run lint
 npm test                  # tests con Vitest
 npm run seed              # carga los datos demo en el sandbox activo
+npm run probar-privacidad # comprueba sin sesión las reglas de privacidad (sección 5)
 npx ampx sandbox delete   # solo al final del hackathon: borra tu backend y sus datos
 ```
 

@@ -18,7 +18,7 @@
 Leyenda: ~~tachado~~ y `[x]` = hecho · `[~]` = parcial o en curso · `[ ]` = pendiente.
 
 - **Hecho:** cuenta AWS con presupuesto, repo público, Amplify Hosting con deploys de `main`, CI (lint, tests y build), 4 sandboxes, Cognito por email, las 5 vistas en UI (landing, mapa, búsqueda, perfil y onboarding de 4 pasos), login de quien vende (PR #9), esquema limpio con `catalogUrl` y muestrario de máximo 6 más storage de fotos en S3 (PR #10), y la Lambda `searchNearby` con el cliente listo para el front (PR #11).
-- **En curso:** script de datos semilla (`feat/seed`).
+- **En curso:** datos semilla: `npm run seed` ya funciona en sandbox (7 negocios); falta cargarlos en producción.
 - **El hueco grande:** el frontend todavía no usa la API: todo sale de `src/data/demo.ts` y las tablas están vacías hasta que corra el seed. El mapa es una imagen fija y faltan Location, la subida de fotos desde el onboarding y Bedrock. Ya está listo `useNearbyBusinesses` (`src/hooks/`) para conectar mapa y búsqueda; como "Uso de servicios AWS" vale 35%, conectarlo es la prioridad.
 
 ---
@@ -271,7 +271,7 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 - [x] ~~**P4:** `SellerAuth` con el `Authenticator` de Amplify, traducido al español y con la paleta.~~ *(PR #9 de Luis.)*
 
 **Tarde**
-- [~] *(En curso: `feat/seed` carga los 7 negocios de `src/data/demo.ts` con sus fotos en S3; faltan más negocios para llegar a ~30.)* **P1:** `scripts/seed.ts` con ~30 negocios (comida, postres, belleza, ropa, servicios) en 1 o 2 colonias y fotos en S3.
+- [~] *(`npm run seed` carga los 7 negocios de `src/data/demo.ts` con fotos en S3 y muestrario; probado en sandbox. Faltan: correrlo en producción y más negocios para llegar a ~30.)* **P1:** `scripts/seed.ts` con ~30 negocios (comida, postres, belleza, ropa, servicios) en 1 o 2 colonias y fotos en S3.
 - [x] ~~**P1:** Lambda `searchNearby` (geohash + Haversine + filtros) expuesta como query en AppSync.~~ *(PR #11: Scan + Haversine, filtra por texto y categoría, ordena por distancia y regresa máximo 50; pública. Cliente listo en `src/lib/amplify-client.ts` y `useNearbyBusinesses`.)*
 - [~] *(Solo maqueta visual sobre una imagen fija, sin datos reales.)* **P2:** dibujar círculos de zona aproximada y pines verificados; hacer clic en un marcador abre la tarjeta.
 - [x] ~~**P3:** `Landing` completa y `BusinessProfile` con datos semilla.~~ *(PR #6 y #8, con datos demo fijos en el frontend.)*
@@ -284,7 +284,7 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 - [~] *(Solo la UI del paso 2; no hay Lambda.)* **P2:** Lambda `saveLocation` (exacta → `PrivateLocation`; aproximada + colonia → `Business`) y paso 2 del onboarding: escribir la dirección o mover el pin, con una explicación clara de qué se mostrará públicamente.
 - [~] *(UI de resultados con tarjetas hecha, con datos fijos; falta conectar a la API. Ya se puede: `useNearbyBusinesses({ ...DEFAULT_ORIGIN, text: q })`, PR #11.)* **P3:** `SearchPage` con lista, filtros y orden por distancia; conectar `MapPage` y la lista inferior (bottom sheet) a `searchNearby`.
 - [~] *(UI del paso 3 hecha; sin subida a S3 y sin Dashboard.)* **P4:** paso 3 del onboarding (fotos y productos a S3) y `Dashboard` para editar.
-- [~] *(La regla existe: `PrivateLocation` solo para el dueño. Falta probarla.)* **P1:** apoyar integración, revisar reglas de autorización y probar que `PrivateLocation` **no** sale en consultas públicas.
+- [x] *(Probado en sandbox con los datos semilla: sin sesión, `PrivateLocation` responde "Unauthorized" y `searchNearby`, el perfil y el muestrario no regresan `owner` ni coordenadas exactas.)* **P1:** apoyar integración, revisar reglas de autorización y probar que `PrivateLocation` **no** sale en consultas públicas.
 
 **Tarde**
 - [ ] **P4:** Lambda `ai-search` con Bedrock (prompt que devuelve JSON con categorías y filtros) y el toggle "Buscar con IA" en el `SearchBar`.
