@@ -13,13 +13,13 @@
 
 > Nos dejamos ~3 horas de colchón antes del cierre. No las usemos para programar.
 
-### Estado al domingo 13 dic, 11:30 CDMX
+### Estado al domingo 13 dic, tarde (CDMX)
 
 Leyenda: ~~tachado~~ y `[x]` = hecho · `[~]` = parcial o en curso · `[ ]` = pendiente.
 
-- **Hecho:** cuenta AWS con presupuesto, repo público, Amplify Hosting con deploys de `main`, CI (lint, tests y build), 4 sandboxes, Cognito por email, modelos `Business`/`Product`/`PrivateLocation`, y las 5 vistas en UI (landing, mapa, búsqueda, perfil y onboarding de 4 pasos).
-- **En curso:** login del vendedor (PR #9 de Luis, con cambios solicitados).
-- **El hueco grande:** el frontend todavía no habla con AWS. Todo sale de `src/data/demo.ts`, las tablas de DynamoDB están vacías, el mapa es una imagen fija y no hay Lambdas, Location, S3 desde Amplify, Bedrock ni Rekognition. Como "Uso de servicios AWS" vale 35%, conectar el frontend al backend es la prioridad.
+- **Hecho:** cuenta AWS con presupuesto, repo público, Amplify Hosting con deploys de `main`, CI (lint, tests y build), 4 sandboxes, Cognito por email, las 5 vistas en UI (landing, mapa, búsqueda, perfil y onboarding de 4 pasos), login de quien vende (PR #9), esquema limpio con `catalogUrl` y muestrario de máximo 6 más storage de fotos en S3 (PR #10), y la Lambda `searchNearby` con el cliente listo para el front (PR #11).
+- **En curso:** script de datos semilla (`feat/seed`).
+- **El hueco grande:** el frontend todavía no usa la API: todo sale de `src/data/demo.ts` y las tablas están vacías hasta que corra el seed. El mapa es una imagen fija y faltan Location, la subida de fotos desde el onboarding y Bedrock. Ya está listo `useNearbyBusinesses` (`src/hooks/`) para conectar mapa y búsqueda; como "Uso de servicios AWS" vale 35%, conectarlo es la prioridad.
 
 ---
 
@@ -264,15 +264,15 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 
 ### Fase 1 · Cimientos (Sábado 12 dic)
 **Mañana**
-- [~] **P1:** `auth/resource.ts` (email, grupo `ADMINS`) y `data/resource.ts` con `Business`, `Product`, `PrivateLocation`, `VerificationRequest` y sus reglas de autorización. *(Parcial, PR #4: login por email y modelos `Business`, `Product` y `PrivateLocation` con reglas de dueño. Falta: grupo `ADMINS`, modelo `VerificationRequest`, campo `geohash5`, estados `PENDING`/`REJECTED` y quitar el modelo `Todo` de la plantilla.)*
-- [ ] **P1:** `storage/resource.ts` con `business-photos/` y `verification/{entity_id}/`. *(Pendiente: existe el bucket `nenimarket-fotos-hackathon-2026` creado a mano, pero está vacío, sin regla de 7 días y fuera de Amplify.)*
+- [~] **P1:** `auth/resource.ts` (email, grupo `ADMINS`) y `data/resource.ts` con `Business`, `Product`, `PrivateLocation`, `VerificationRequest` y sus reglas de autorización. *(Lo de v1 está hecho: PR #4 con login por email y los 3 modelos con reglas de dueño; PR #10 quitó `Todo`, agregó `catalogUrl`, índices por `slug` y `businessId`, y lectura pública con y sin sesión. Quedan para la verificación, fuera de v1: grupo `ADMINS`, `VerificationRequest`, estados `PENDING`/`REJECTED` y que el dueño no pueda editar `verificationStatus`. `geohash5` no hace falta en v1: se usa Scan + Haversine.)*
+- [~] **P1:** `storage/resource.ts` con `business-photos/` y `verification/{entity_id}/`. *(PR #10: `business-photos/{identityId}/` con lectura pública y escritura solo del dueño. `verification/` queda para la verificación. El bucket `nenimarket-fotos-hackathon-2026` creado a mano ya no se usa.)*
 - [ ] *(Pendiente: no hay mapas ni API keys de Location en la cuenta; el mapa actual es una imagen fija.)* **P2:** recurso de mapa de Amazon Location Service en `backend.ts` (o API key de Location) y `CerquitaMap` con MapLibre centrado en la ubicación del usuario.
 - [~] *(Parcial: `BusinessCard` y `lib/contact.ts` con links wa.me y tel: y sus tests. Lo demás está dentro de las páginas.)* **P3:** componentes `BusinessCard`, `ContactButtons` (wa.me y tel:), `HoursBadge`, `VerifiedBadge`, `FilterChips`, `SearchBar`.
-- [~] *(En curso: PR #9 de Luis, con cambios solicitados porque falló el preview de Amplify y quitó el onboarding de `/vender`.)* **P4:** `SellerAuth` con el `Authenticator` de Amplify, traducido al español y con la paleta.
+- [x] ~~**P4:** `SellerAuth` con el `Authenticator` de Amplify, traducido al español y con la paleta.~~ *(PR #9 de Luis.)*
 
 **Tarde**
-- [ ] *(Pendiente: las tablas de DynamoDB están vacías. Los negocios demo viven fijos en `src/data/demo.ts`.)* **P1:** `scripts/seed.ts` con ~30 negocios (comida, postres, belleza, ropa, servicios) en 1 o 2 colonias y fotos en S3.
-- [ ] **P1:** Lambda `searchNearby` (geohash + Haversine + filtros) expuesta como query en AppSync.
+- [~] *(En curso: `feat/seed` carga los 7 negocios de `src/data/demo.ts` con sus fotos en S3; faltan más negocios para llegar a ~30.)* **P1:** `scripts/seed.ts` con ~30 negocios (comida, postres, belleza, ropa, servicios) en 1 o 2 colonias y fotos en S3.
+- [x] ~~**P1:** Lambda `searchNearby` (geohash + Haversine + filtros) expuesta como query en AppSync.~~ *(PR #11: Scan + Haversine, filtra por texto y categoría, ordena por distancia y regresa máximo 50; pública. Cliente listo en `src/lib/amplify-client.ts` y `useNearbyBusinesses`.)*
 - [~] *(Solo maqueta visual sobre una imagen fija, sin datos reales.)* **P2:** dibujar círculos de zona aproximada y pines verificados; hacer clic en un marcador abre la tarjeta.
 - [x] ~~**P3:** `Landing` completa y `BusinessProfile` con datos semilla.~~ *(PR #6 y #8, con datos demo fijos en el frontend.)*
 - [~] *(UI de onboarding en 4 pasos hecha en PR #8, pero no guarda nada en el backend.)* **P4:** `Onboarding` paso 1 (datos del negocio: nombre, categoría, WhatsApp, horario, pagos, entrega).
@@ -282,7 +282,7 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 ### Fase 2 · Funcionalidades (Domingo 13 dic)
 **Mañana**
 - [~] *(Solo la UI del paso 2; no hay Lambda.)* **P2:** Lambda `saveLocation` (exacta → `PrivateLocation`; aproximada + colonia → `Business`) y paso 2 del onboarding: escribir la dirección o mover el pin, con una explicación clara de qué se mostrará públicamente.
-- [~] *(UI de resultados con tarjetas hecha, con datos fijos; falta conectar a la API.)* **P3:** `SearchPage` con lista, filtros y orden por distancia; conectar `MapPage` y la lista inferior (bottom sheet) a `searchNearby`.
+- [~] *(UI de resultados con tarjetas hecha, con datos fijos; falta conectar a la API. Ya se puede: `useNearbyBusinesses({ ...DEFAULT_ORIGIN, text: q })`, PR #11.)* **P3:** `SearchPage` con lista, filtros y orden por distancia; conectar `MapPage` y la lista inferior (bottom sheet) a `searchNearby`.
 - [~] *(UI del paso 3 hecha; sin subida a S3 y sin Dashboard.)* **P4:** paso 3 del onboarding (fotos y productos a S3) y `Dashboard` para editar.
 - [~] *(La regla existe: `PrivateLocation` solo para el dueño. Falta probarla.)* **P1:** apoyar integración, revisar reglas de autorización y probar que `PrivateLocation` **no** sale en consultas públicas.
 
