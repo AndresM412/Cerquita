@@ -1,0 +1,31 @@
+:root {
+  --color-menu: #09184d;
+  --color-primary: #7b5bf2;
+  --color-primary-hover: #8d69ff;
+  --color-on-primary: #000;
+  --color-title: #2f2e2e;
+  --color-info: #808085;
+  --color-bg: #edf2fa;
+  --color-whatsapp: #25d366;
+  --color-open: #1e9e5a;
+  --radius-card: 20px;
+
+  --color-landing-bg: #f6f6f8;
+  --color-surface: #fff;
+  --color-surface-translucent: rgb(255 255 255 / 95%);
+  --color-text: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-aux: #64748b;
+  --color-chip-text: #334155;
+  --color-border: rgb(226 232 240 / 70%);
+  --color-border-subtle: #f1f5f9;
+  --color-primary-soft: rgb(123 91 242 / 10%);
+  --color-primary-text: #6746d6;
+  --radius-photo: 16px;
+  --radius-landing-card: 24px;
+  --radius-pill: 9999px;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 5%);
+  --shadow-md: 0 2px 4px -2px rgb(0 0 0 / 10%), 0 4px 6px -1px rgb(0 0 0 / 10%);
+  --shadow-lg: 0 4px 6px -4px rgb(0 0 0 / 10%), 0 10px 15px -3px rgb(0 0 0 / 10%);
+  --font-landing: 'Public Sans', system-ui, sans-serif;
+}
