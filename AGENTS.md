@@ -56,7 +56,7 @@ Hackathon AWS desde Cero (Código Facilito). **Code freeze: lun 14 dic, 16:00 CD
 
 - **Frontend:** React + Vite + TypeScript, React Router, CSS plano con variables (`src/theme/tokens.css`), MapLibre GL JS. Sin Tailwind ni librerías de componentes; Amplify UI solo para el `Authenticator`.
 - **Backend:** AWS Amplify Gen 2 (todo como código en `amplify/`). **No usar comandos de Gen 1** (`amplify init`, `amplify add`, `amplify push`) ni mezclar ambas.
-- **Región:** `us-east-1`.
+- **Región:** `us-east-2`.
 
 ### Servicios AWS en v1
 

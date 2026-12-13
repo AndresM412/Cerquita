@@ -28,4 +28,36 @@
   --shadow-md: 0 2px 4px -2px rgb(0 0 0 / 10%), 0 4px 6px -1px rgb(0 0 0 / 10%);
   --shadow-lg: 0 4px 6px -4px rgb(0 0 0 / 10%), 0 10px 15px -3px rgb(0 0 0 / 10%);
   --font-landing: 'Public Sans', system-ui, sans-serif;
+
+  /* Tokens de las pantallas de Figma (mapa, búsqueda, perfil y registro) */
+  --color-ink: #0f172a;
+  --color-ink-soft: #1e293b;
+  --color-slate-700: #334155;
+  --color-slate-500: #64748b;
+  --color-slate-400: #94a3b8;
+  --color-slate-300: #cbd5e1;
+  --color-line: #e2e8f0;
+  --color-line-soft: #f1f5f9;
+  --color-paper: #f8fafc;
+  --color-surface-2: #f1f5f9;
+  --color-primary-border: rgb(123 91 242 / 30%);
+  --color-primary-ring: rgb(123 91 242 / 40%);
+  --color-primary-wash: rgb(123 91 242 / 5%);
+  --color-primary-wash-strong: rgb(123 91 242 / 15%);
+  --color-whatsapp-ink: #02b126;
+  --color-star: #f59e0b;
+  --color-star-soft: #fbbf24;
+  --color-open-text: #15803d;
+  --color-open-dot: #16a34a;
+  --color-open-bg: #f0fdf4;
+  --color-success: #10b981;
+  --color-success-soft: rgb(16 185 129 / 10%);
+  --color-verified-text: #065f46;
+  --color-verified-bg: #d1fae5;
+  --color-backdrop: rgb(15 23 42 / 75%);
+  --color-overlay: rgb(15 23 42 / 78%);
+  --color-danger: #b91c1c;
+  --color-success-strong: #059669;
+  --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-body: 'Nunito Sans', system-ui, sans-serif;
 }

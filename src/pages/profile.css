@@ -1,0 +1,644 @@
+.profile-page {
+  min-height: 100vh;
+  padding-bottom: 24px;
+  background: var(--color-landing-bg);
+  font-family: var(--font-landing);
+}
+
+.profile-topbar {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 80px;
+  padding-inline: 32px;
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-surface);
+}
+
+.profile-back {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--color-ink-soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.profile-back:hover {
+  background: var(--color-surface-2);
+}
+
+.profile-breadcrumb {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  color: var(--color-text-aux);
+  font-size: 14px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.profile-breadcrumb a {
+  overflow: hidden;
+  max-width: 26ch;
+  text-overflow: ellipsis;
+  text-decoration: none;
+}
+
+.profile-breadcrumb a:hover {
+  color: var(--color-primary);
+}
+
+.profile-breadcrumb-brand {
+  color: var(--color-primary) !important;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.profile-main {
+  width: min(100% - 48px, 1216px);
+  margin-inline: auto;
+  padding-top: 32px;
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2.05fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.profile-column {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Galería */
+.profile-gallery {
+  display: grid;
+  height: 440px;
+  grid-template-columns: 1.6fr 1fr;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.profile-gallery figure {
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+  border-radius: 16px;
+  background: var(--color-surface-2);
+}
+
+.profile-gallery img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-gallery-main {
+  grid-row: span 2;
+}
+
+.profile-gallery-badge {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-translucent);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.profile-gallery-more {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--color-overlay);
+  color: var(--color-surface);
+  font-size: 13px;
+  font-weight: 600;
+  backdrop-filter: blur(4px);
+}
+
+/* Sobre la persona */
+.profile-about {
+  display: flex;
+  gap: 20px;
+  padding: 24px;
+  border-radius: var(--radius-landing-card);
+  background: var(--color-surface);
+}
+
+.profile-avatar {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.profile-about-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.profile-about h2 {
+  color: var(--color-ink);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 28px;
+}
+
+.profile-owner-tag {
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.profile-about p {
+  color: var(--color-text-secondary);
+  font-size: 15px;
+  line-height: 24px;
+}
+
+/* Pestañas y productos */
+.profile-tabs {
+  display: flex;
+  gap: 32px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.profile-tab {
+  padding: 8px 0 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.profile-tab.is-active {
+  border-color: var(--color-primary);
+  color: var(--color-ink);
+}
+
+.profile-products {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.profile-product {
+  overflow: hidden;
+  border-radius: var(--radius-landing-card);
+  background: var(--color-surface);
+}
+
+.profile-product > img {
+  width: 100%;
+  aspect-ratio: 2.03;
+  object-fit: cover;
+}
+
+.profile-product-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px;
+}
+
+.profile-product-body h3 {
+  color: var(--color-ink);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 26px;
+}
+
+.profile-product-body p {
+  color: var(--color-text-aux);
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.profile-price {
+  margin-top: 4px;
+  color: var(--color-primary);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.profile-empty {
+  grid-column: 1 / -1;
+  padding: 24px;
+  border-radius: 16px;
+  background: var(--color-surface);
+  color: var(--color-text-aux);
+  font-size: 15px;
+}
+
+.profile-about-panel {
+  padding: 24px;
+  border-radius: var(--radius-landing-card);
+  background: var(--color-surface);
+}
+
+.profile-about-panel h2 {
+  margin-bottom: 8px;
+  font-size: 20px;
+}
+
+.profile-about-panel > p {
+  color: var(--color-text-secondary);
+  font-size: 15px;
+  line-height: 24px;
+}
+
+.profile-about-panel dl {
+  display: grid;
+  gap: 16px;
+  margin: 24px 0 0;
+}
+
+.profile-about-panel dt {
+  color: var(--color-slate-400);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.profile-about-panel dd {
+  margin: 4px 0 0;
+  color: var(--color-ink-soft);
+  font-size: 15px;
+}
+
+/* Columna lateral */
+.profile-sidebar {
+  position: sticky;
+  top: 24px;
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.profile-card {
+  padding: 24px;
+  border-radius: var(--radius-landing-card);
+  background: var(--color-surface);
+}
+
+.profile-card h1 {
+  color: var(--color-ink);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 38px;
+  letter-spacing: -.02em;
+}
+
+.profile-subtitle {
+  margin-top: 2px;
+  color: var(--color-text-aux);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.profile-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--color-line-soft);
+}
+
+.profile-action {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--color-ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.profile-action:hover {
+  background: var(--color-surface-2);
+}
+
+.profile-action-icon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--color-surface-2);
+  color: var(--color-slate-700);
+  place-items: center;
+}
+
+.profile-action-icon.is-whatsapp {
+  background: var(--color-open-bg);
+  color: var(--color-whatsapp-ink);
+}
+
+.profile-hours {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 16px;
+  color: var(--color-text-aux);
+  font-size: 13px;
+}
+
+.profile-hours strong {
+  color: var(--color-open-text);
+  font-weight: 700;
+}
+
+.profile-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-open-dot);
+}
+
+.profile-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.profile-card h2 {
+  color: var(--color-ink);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.profile-card-note {
+  color: var(--color-text-aux);
+  font-size: 12px;
+}
+
+.profile-map {
+  width: 100%;
+  aspect-ratio: 383 / 218;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.profile-address {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 12px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.profile-address svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--color-primary);
+}
+
+.profile-card > h2 + ul {
+  margin-top: 14px;
+}
+
+.profile-details {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0;
+  margin: 14px 0 0;
+  list-style: none;
+}
+
+.profile-details li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.profile-details svg {
+  flex: none;
+  color: var(--color-slate-400);
+}
+
+.profile-details a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-decoration: none;
+}
+
+.profile-details a:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.profile-points {
+  padding-left: 18px;
+  margin: 12px 0 0;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.profile-points li + li {
+  margin-top: 8px;
+}
+
+/* Encabezado y CTA para móvil */
+.profile-mobile-head,
+.profile-cta-bar {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .profile-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .profile-sidebar {
+    position: static;
+  }
+
+  .profile-gallery {
+    height: 380px;
+  }
+}
+
+@media (max-width: 860px) {
+  .profile-topbar {
+    min-height: 64px;
+    gap: 8px;
+    padding-inline: 16px;
+  }
+
+  .profile-breadcrumb {
+    gap: 8px;
+    font-size: 13px;
+  }
+
+  .profile-breadcrumb a:not(.profile-breadcrumb-brand),
+  .profile-breadcrumb span:not(:last-child) {
+    display: none;
+  }
+
+  .profile-main {
+    width: min(100% - 32px, 1216px);
+    padding-top: 16px;
+  }
+
+  .profile-mobile-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .profile-mobile-head h1 {
+    color: var(--color-ink);
+    font-size: 22px;
+    line-height: 28px;
+    letter-spacing: -.02em;
+  }
+
+  .profile-mobile-head p {
+    color: var(--color-text-aux);
+    font-size: 13px;
+  }
+
+  .profile-mobile-wa {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 14px;
+    border-radius: var(--radius-pill);
+    background: var(--color-whatsapp-ink);
+    color: var(--color-surface);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .profile-card-identity {
+    display: none;
+  }
+
+  .profile-page {
+    padding-bottom: 88px;
+  }
+
+  .profile-cta-bar {
+    position: fixed;
+    z-index: 25;
+    right: 16px;
+    bottom: 16px;
+    left: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px;
+    border-radius: var(--radius-pill);
+    background: var(--color-whatsapp-ink);
+    box-shadow: var(--shadow-lg);
+    color: var(--color-surface);
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .profile-gallery {
+    height: 300px;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 8px;
+  }
+
+  .profile-about {
+    gap: 14px;
+    padding: 20px;
+  }
+
+  .profile-avatar {
+    width: 52px;
+    height: 52px;
+  }
+
+  .profile-products {
+    gap: 16px;
+  }
+
+  .profile-product-body {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 620px) {
+  .profile-gallery {
+    height: 240px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .profile-gallery-side {
+    display: none;
+  }
+
+  .profile-gallery-main {
+    grid-row: auto;
+  }
+
+  .profile-products {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .profile-card {
+    padding: 20px;
+  }
+
+  .profile-about {
+    flex-direction: column;
+  }
+}
