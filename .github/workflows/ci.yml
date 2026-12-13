@@ -30,5 +30,8 @@ jobs:
       - name: Tests
         run: npm test
 
+      - name: Crear configuración temporal para compilar
+        run: node -e "require('fs').writeFileSync('amplify_outputs.json', '{}')"
+
       - name: Build (revisa tipos y compila)
         run: npm run build

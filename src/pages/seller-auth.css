@@ -1,0 +1,13 @@
+[data-amplify-authenticator] {
+  --amplify-components-button-primary-background-color: var(--color-primary);
+  --amplify-components-button-primary-hover-background-color: var(--color-primary-hover);
+  --amplify-components-tabs-item-active-border-color: var(--color-primary);
+  --amplify-components-tabs-item-active-color: var(--color-primary-text);
+  --amplify-components-button-link-color: var(--color-primary-text);
+  --amplify-components-fieldcontrol-focus-box-shadow: 0 0 0 2px var(--color-primary-ring);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+}
