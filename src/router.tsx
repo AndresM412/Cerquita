@@ -1,9 +1,10 @@
 import { Link, Route, Routes } from 'react-router-dom'
+
 import { Landing } from './pages/Landing'
 import { MapPage } from './pages/MapPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { SearchPage } from './pages/SearchPage'
-import { SellerOnboarding } from './pages/SellerOnboarding'
+import { SellerAuth } from './pages/SellerAuth'
 
 export function AppRoutes() {
   return (
@@ -12,7 +13,7 @@ export function AppRoutes() {
       <Route path="mapa" element={<MapPage />} />
       <Route path="buscar" element={<SearchPage />} />
       <Route path="negocio/:slug" element={<ProfilePage />} />
-      <Route path="vender" element={<SellerOnboarding />} />
+      <Route path="vender" element={<SellerAuth />} />
       <Route path="*" element={
         <main className="route-notice">
           <h1>No encontramos esa página</h1>
