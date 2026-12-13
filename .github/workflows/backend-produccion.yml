@@ -1,0 +1,52 @@
+name: Backend de producción
+
+# Despliega amplify/ en la app Gen 2 "cerquita-backend-produccion" cuando se une a main
+# un cambio del backend. La página la publica aparte la app Gen 3 "cerquita-hackaton".
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'amplify/**'
+      - 'src/lib/geo.ts' # la Lambda searchNearby la importa
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/backend-produccion.yml'
+  workflow_dispatch: # botón "Run workflow" en la pestaña Actions
+
+# Nunca dos despliegues a la vez: si se juntan, el segundo espera
+concurrency:
+  group: backend-produccion
+  cancel-in-progress: false
+
+permissions:
+  id-token: write # para pedir a AWS credenciales temporales (sin llaves guardadas)
+  contents: read
+
+jobs:
+  desplegar:
+    name: Desplegar backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # npm ci falla con el lock actual (ver ci.yml)
+      - name: Instalar dependencias
+        run: npm install --no-audit --no-fund
+
+      - name: Credenciales de AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          # Rol que solo puede usar la rama main de este repo
+          role-to-assume: arn:aws:iam::467866783242:role/CerquitaGitHubDeploy
+          aws-region: us-east-2
+
+      - name: Desplegar
+        env:
+          CI: '1'
+        run: npx ampx pipeline-deploy --branch produccion --app-id d1pjbr6nhtlkob
