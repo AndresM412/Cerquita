@@ -1,4 +1,5 @@
 import { type ClientSchema, a, defineData } from '@aws-amplify/backend';
+import { searchNearby } from '../functions/search-nearby/resource';
 
 /**
  * Quién puede leer:
@@ -75,6 +76,49 @@ const schema = a.schema({
       addressText: a.string(),
     })
     .authorization((allow) => [allow.owner()]),
+
+  // Resultado público de searchNearby (sin `owner`)
+  NearbyBusiness: a.customType({
+    id: a.id().required(),
+    name: a.string().required(),
+    slug: a.string(),
+    category: a.string(),
+    tags: a.string().array(),
+    description: a.string(),
+    whatsapp: a.string(),
+    phone: a.string(),
+    instagram: a.string(),
+    website: a.string(),
+    catalogUrl: a.string(),
+    hours: a.json(),
+    paymentMethods: a.string().array(),
+    delivery: a.string().array(),
+    photoKeys: a.string().array(),
+    publicLat: a.float(),
+    publicLng: a.float(),
+    zoneLabel: a.string(),
+    verificationStatus: a.string(),
+    showExactLocation: a.boolean(),
+    distanceKm: a.float().required(),
+  }),
+
+  // Negocios cerca de un punto, ordenados por distancia (máx. 50). Ver amplify/functions/search-nearby
+  searchNearby: a
+    .query()
+    .arguments({
+      lat: a.float().required(),
+      lng: a.float().required(),
+      radiusKm: a.float(),
+      text: a.string(),
+      category: a.string(),
+    })
+    .returns(a.ref('NearbyBusiness').array())
+    .authorization((allow) => [
+      allow.guest(),
+      allow.authenticated('identityPool'),
+      allow.authenticated(),
+    ])
+    .handler(a.handler.function(searchNearby)),
 });
 
 export type Schema = ClientSchema<typeof schema>;
