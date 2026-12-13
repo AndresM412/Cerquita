@@ -29,13 +29,23 @@ Hackathon AWS desde Cero (Código Facilito). **Code freeze: lun 14 dic, 16:00 CD
 | 1 | **Landing**: propuesta de valor, buscador, CTAs "Buscar cerca de mí" y "Registrar mi negocio" | `/` |
 | 2 | **Mapa** con Amazon Location Service + MapLibre: zonas aproximadas (círculo ~500 m), pines solo para negocios verificados, lista inferior ordenada por distancia | `/mapa?q=` |
 | 3 | **Búsqueda / lista** por texto y categoría, con filtros "Abierto ahora" y "Envío a domicilio" | `/buscar?q=` |
-| 4 | **Perfil del negocio**: fotos, categoría, horario (abierto/cerrado), zona, contacto, pagos, entrega, productos con precio y botón fijo "Pedir por WhatsApp" | `/negocio/:slug` |
+| 4 | **Perfil del negocio**: fotos, categoría, horario (abierto/cerrado), zona, contacto, pagos, entrega, **muestrario** (ver abajo), botón "Ver catálogo completo" si hay `catalogUrl` y botón fijo "Pedir por WhatsApp" | `/negocio/:slug` |
 | 5 | **Registro / login de quien vende** con Cognito (`Authenticator` de Amplify en español) | `/vender` |
-| 6 | **Onboarding en 3 pasos**: datos del negocio → ubicación → fotos y productos | `/vender/nuevo` |
-| 7 | **Panel de mi negocio**: editar su negocio y productos | `/vender/panel` |
+| 6 | **Onboarding en 3 pasos**: datos del negocio → ubicación → fotos y muestrario | `/vender/nuevo` |
+| 7 | **Panel de mi negocio**: editar su negocio y su muestrario | `/vender/panel` |
 | 8 | **Privacidad por diseño**: el público solo recibe coordenadas aproximadas | (transversal) |
 | 9 | **Datos semilla**: ~30 negocios en 2 colonias de CDMX | `scripts/seed.ts` |
 | 10 | Página de aviso de privacidad | `/privacidad` |
+
+### Muestrario, no catálogo
+
+Cerquita sirve para que **encuentren** el negocio; la venta sigue en el WhatsApp de quien vende. Por eso cada negocio muestra solo una muestra de lo que vende, no su catálogo completo:
+
+- **Máximo 6 productos** por negocio. En la UI se llama "Muestrario" o "Lo que vendo"; en el código el modelo sigue llamándose `Product`.
+- **Precio opcional.** Si existe, se muestra como "Desde $20"; si no, no se muestra precio.
+- **Catálogo completo fuera de la app:** campo opcional `catalogUrl` en `Business` (Drive, Instagram, catálogo de WhatsApp Business o página propia). En el perfil aparece como botón "Ver catálogo completo".
+- **Fotos ligeras:** antes de subirlas, el navegador las redimensiona a máximo 1200 px de lado y las comprime (JPEG o WebP).
+- El límite de 6 se valida en la UI (no se puede agregar un séptimo) y en el seed.
 
 ### Extra de v1 (solo cuando 1 a 10 funcionen en la URL pública)
 
@@ -65,7 +75,7 @@ Hackathon AWS desde Cero (Código Facilito). **Code freeze: lun 14 dic, 16:00 CD
 | Amplify Hosting | Hosting + CI/CD desde `main` (incluye CloudFront) |
 | Cognito | Cuentas de quienes venden (email + contraseña) |
 | AppSync + DynamoDB | API GraphQL y modelos (`amplify/data/resource.ts`) |
-| S3 | Fotos de negocios y productos (lectura pública) |
+| S3 | Fotos de negocios y del muestrario, ya comprimidas (lectura pública) |
 | Lambda | `searchNearby` (y `aiSearch` si llega el extra) |
 | Amazon Location Service | Tiles del mapa, geocodificar la dirección y obtener la colonia |
 | Bedrock *(extra)* | Búsqueda en lenguaje natural con un modelo ligero, `maxTokens` ≈ 300, respuesta JSON |
@@ -79,6 +89,7 @@ Hackathon AWS desde Cero (Código Facilito). **Code freeze: lun 14 dic, 16:00 CD
 Business
   name, slug, category, tags[], description
   whatsapp, phone, instagram, website
+  catalogUrl             # opcional: catálogo completo fuera de la app
   hours            # JSON: { lun: [["09:00","18:00"]], ..., dom: [] }
   paymentMethods[] # "efectivo" | "transferencia" | "tarjeta"
   delivery[]       # "recoger" | "domicilio" | "punto_medio"
@@ -90,8 +101,9 @@ Business
   owner                  # lo llena Amplify
   -> lectura: pública (API key / invitado); escritura: solo el dueño
 
-Product
-  businessId, name, price, photoKey, available
+Product                  # muestrario: máximo 6 por negocio
+  businessId, name, photoKey, available
+  price                  # opcional; se muestra como "Desde $X"
   -> lectura: pública; escritura: solo el dueño
 
 PrivateLocation
@@ -198,5 +210,5 @@ En la URL pública de Amplify, abierta en el navegador del celular y en el de la
 1. Busco "tamales" en la landing y llego al mapa con zonas y la lista ordenada por distancia.
 2. Abro un perfil y el botón "Pedir por WhatsApp" abre el chat con un mensaje prellenado.
 3. Registro un negocio nuevo, completo los 3 pasos y mi negocio aparece en el mapa **como zona aproximada**, no como punto exacto.
-4. Edito un producto desde el panel y el cambio se ve en el perfil público.
+4. Cambio una foto o un precio del muestrario desde el panel y el cambio se ve en el perfil público.
 5. Una consulta sin sesión no devuelve ningún dato de `PrivateLocation`.
