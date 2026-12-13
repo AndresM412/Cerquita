@@ -155,15 +155,26 @@ No crear carpetas o archivos para funcionalidades fuera de v1.
 
 ```bash
 npm install
-npx ampx sandbox          # backend personal; cada quien el suyo
+npx ampx sandbox --identifier <tu-nombre>   # backend personal; cada quien el suyo (ver abajo)
 npm run dev               # frontend local
 npm run build             # debe pasar antes de abrir PR
 npm run lint
 npm test                  # tests con Vitest
 npm run seed              # carga los datos demo en el sandbox activo
 npm run probar-privacidad # comprueba sin sesión las reglas de privacidad (sección 5)
-npx ampx sandbox delete   # solo al final del hackathon: borra tu backend y sus datos
+npx ampx sandbox delete --identifier <tu-nombre>   # solo al final del hackathon: borra tu backend y sus datos
 ```
+
+### Sandbox con tu nombre
+
+Sin `--identifier`, Amplify nombra el sandbox con el usuario de Windows o Mac de tu compu (en AWS salen como "Usuario" y no se sabe de quién son). Con `--identifier luis` el sandbox se llama `amplify-nenihackaton-luis-sandbox-…` y sus tablas se reconocen en CloudFormation.
+
+- Usa **siempre el mismo nombre**, en minúsculas y sin acentos (`andre`, `luis`, `michelle`, `shantal`). Si un día lo prendes sin `--identifier`, Amplify crea otro sandbox aparte, vacío.
+- **Para cambiar un sandbox viejo a tu nombre** (no se puede renombrar; se crea uno nuevo):
+  1. Desde la misma compu donde lo creaste: `npx ampx sandbox delete` (borra el viejo y sus datos).
+  2. `npx ampx sandbox --identifier <tu-nombre>` y espera a que termine de desplegar.
+  3. `npm run seed` para volver a tener los negocios de demo.
+- El sandbox nuevo empieza vacío: las cuentas de prueba que hayas creado se pierden.
 
 ---
 
@@ -190,7 +201,10 @@ npx ampx sandbox delete   # solo al final del hackathon: borra tu backend y sus 
 
 ## 9. Git y seguridad
 
-- `main` siempre desplegable: Amplify Hosting publica `main` como la demo oficial.
+- `main` siempre desplegable: es la demo oficial. Producción se despliega en dos partes:
+  - **Página:** la app Gen 3 `cerquita-hackaton` (https://cerquita-hackaton.amplify.app) publica cada cambio de `main`. Solo corre `npm install` y `npm run build` (no lee `amplify.yml`) y toma la configuración del backend de la variable `AMPLIFY_OUTPUTS_JSON`.
+  - **Backend:** la app Gen 2 `cerquita-backend-produccion` (rama `produccion`). El workflow `backend-produccion.yml` la despliega solo cuando se une a `main` un cambio en `amplify/`, `src/lib/geo.ts` o las dependencias; también se puede correr a mano desde la pestaña Actions ("Run workflow"). Usa el rol `CerquitaGitHubDeploy`, que solo acepta la rama `main` de este repo.
+  - Si un despliegue del backend cambia la configuración (por ejemplo, se agrega un servicio nuevo), hay que actualizar `AMPLIFY_OUTPUTS_JSON` en la consola: `npx ampx generate outputs --app-id d1pjbr6nhtlkob --branch produccion --out-dir .amplify/produccion` y copiar ese archivo.
 - Una rama por tarea (`feat/mapa`, `feat/perfil`, `feat/onboarding`…), PR pequeño, otra persona lo revisa.
 - **El repo es público.** Nunca subir llaves, `.env`, `amplify_outputs.json` ni `.amplify/`. Revisar el diff antes de cada push.
 - No modificar el modelo de datos sin avisar al equipo: rompe los sandboxes de los demás.
