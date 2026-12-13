@@ -1,0 +1,34 @@
+name: Revisión del PR
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  revisar:
+    name: Lint, tests y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # npm ci falla con el lock actual (problema conocido de npm con dependencias de Amplify),
+      # por eso usamos npm install, igual que en el build de Amplify.
+      - name: Instalar dependencias
+        run: npm install --no-audit --no-fund
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Tests
+        run: npm test
+
+      - name: Build (revisa tipos y compila)
+        run: npm run build
