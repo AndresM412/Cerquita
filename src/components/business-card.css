@@ -1,0 +1,186 @@
+.biz-card {
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+  border-radius: 24px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.biz-card-media {
+  position: relative;
+  height: 192px;
+  background: var(--color-surface-2);
+}
+
+.biz-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.biz-card-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-surface);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+.biz-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px;
+}
+
+.biz-card-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.biz-card-title h3 {
+  color: var(--color-ink);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 25px;
+}
+
+.biz-card-rating {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.biz-card-rating svg {
+  color: var(--color-star);
+}
+
+.biz-card-reviews {
+  color: var(--color-slate-400);
+  font-weight: 400;
+}
+
+.biz-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-text-aux);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.biz-card-meta svg {
+  flex: none;
+  color: var(--color-slate-400);
+}
+
+.biz-status {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-2);
+  color: var(--color-text-aux);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.biz-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-slate-400);
+}
+
+.biz-status.is-open {
+  background: var(--color-open-bg);
+  color: var(--color-open-text);
+}
+
+.biz-status.is-open .biz-status-dot {
+  background: var(--color-open-dot);
+}
+
+.biz-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.biz-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-landing-bg);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.biz-tag.is-verified {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.biz-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-line-soft);
+}
+
+.biz-action {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.biz-action-outline {
+  border: 1px solid var(--color-primary);
+  background: var(--color-surface-2);
+  color: var(--color-primary);
+}
+
+.biz-action-outline:hover {
+  background: var(--color-primary-soft);
+}
+
+.biz-action-solid {
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.biz-action-solid:hover {
+  background: var(--color-primary-hover);
+}
