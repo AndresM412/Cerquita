@@ -10,6 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "seed": "tsx scripts/seed.ts",
+    "probar-privacidad": "tsx scripts/probar-privacidad.ts",
     "prebuild": "node prepare-amplify-config.cjs"
   },
   "dependencies": {
