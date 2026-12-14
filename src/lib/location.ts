@@ -25,9 +25,12 @@ type AwsResultItem = { Position?: [number, number]; Address?: AwsAddress }
 
 let current: LocationConfig | null = null
 
-/** Lo llama main.tsx con amplify_outputs.json, junto a Amplify.configure. */
-export function configureLocation(outputs: { custom?: { location?: Partial<LocationConfig> } }) {
-  const config = outputs.custom?.location
+/**
+ * Lo llama main.tsx con amplify_outputs.json, junto a Amplify.configure.
+ * Acepta cualquier objeto: un ambiente sin Location desplegado no trae `custom`.
+ */
+export function configureLocation(outputs: object) {
+  const config = (outputs as { custom?: { location?: Partial<LocationConfig> } }).custom?.location
   current = config?.apiKey && config.region && config.mapStyle ? (config as LocationConfig) : null
 }
 
