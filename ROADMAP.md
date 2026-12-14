@@ -18,10 +18,9 @@
 Leyenda: ~~tachado~~ y `[x]` = hecho · `[~]` = parcial o en curso · `[ ]` = pendiente.
 
 - **Hecho:** cuenta AWS con presupuesto, repo público, Amplify Hosting con deploys de `main`, CI (lint, tests y build), 4 sandboxes, Cognito por email, las 5 vistas en UI (landing, mapa, búsqueda, perfil y onboarding de 4 pasos), login de quien vende (PR #9), esquema limpio con `catalogUrl` y muestrario de máximo 6 más storage de fotos en S3 (PR #10), y la Lambda `searchNearby` con el cliente listo para el front (PR #11).
-- **En curso:** conectar la página pública al backend de producción.
-  - **Ya está:** el backend de producción (app Gen 2 `cerquita-backend-produccion`, se despliega solo desde `main`, PR #15) tiene los 31 negocios del seed y pasa `npm run probar-privacidad`.
-  - **Falta:** que la página lo use. La configuración completa no cabe en `AMPLIFY_OUTPUTS_JSON` (límite de 4096 bytes), así que `fix/config-comprimida` la lee comprimida desde `AMPLIFY_OUTPUTS_GZIP_BASE64`.
-- **El hueco grande:** el frontend todavía no usa la API: todo sale de `src/data/demo.ts` y las tablas están vacías hasta que corra el seed. El mapa es una imagen fija y faltan Location, la subida de fotos desde el onboarding y Bedrock. Ya está listo `useNearbyBusinesses` (`src/hooks/`) para conectar mapa y búsqueda; como "Uso de servicios AWS" vale 35%, conectarlo es la prioridad.
+- **Producción:** la página pública ya usa su propio backend (app Gen 2 `cerquita-backend-produccion`, PR #15 y #16): login, datos (31 negocios del seed, pasa `npm run probar-privacidad`), búsqueda y fotos. La configuración va comprimida en `AMPLIFY_OUTPUTS_GZIP_BASE64` porque la consola limita las variables a 4096 bytes.
+- **En curso:** Amazon Location (`feat/location`): API key para el mapa y para convertir direcciones en coordenadas y colonia; en el front, `src/lib/location.ts`.
+- **El hueco grande:** el frontend todavía no usa la API: todo sale de `src/data/demo.ts`. Faltan el mapa con MapLibre, que el onboarding guarde (ubicación y fotos) y Bedrock. Para mapa y búsqueda ya están listos `useNearbyBusinesses` y `lib/location.ts`; como "Uso de servicios AWS" vale 35%, conectarlos es la prioridad.
 
 ---
 
@@ -268,12 +267,12 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 **Mañana**
 - [~] **P1:** `auth/resource.ts` (email, grupo `ADMINS`) y `data/resource.ts` con `Business`, `Product`, `PrivateLocation`, `VerificationRequest` y sus reglas de autorización. *(Lo de v1 está hecho: PR #4 con login por email y los 3 modelos con reglas de dueño; PR #10 quitó `Todo`, agregó `catalogUrl`, índices por `slug` y `businessId`, y lectura pública con y sin sesión. Quedan para la verificación, fuera de v1: grupo `ADMINS`, `VerificationRequest`, estados `PENDING`/`REJECTED` y que el dueño no pueda editar `verificationStatus`. `geohash5` no hace falta en v1: se usa Scan + Haversine.)*
 - [~] **P1:** `storage/resource.ts` con `business-photos/` y `verification/{entity_id}/`. *(PR #10: `business-photos/{identityId}/` con lectura pública y escritura solo del dueño. `verification/` queda para la verificación. El bucket `nenimarket-fotos-hackathon-2026` creado a mano ya no se usa.)*
-- [ ] *(Pendiente: no hay mapas ni API keys de Location en la cuenta; el mapa actual es una imagen fija.)* **P2:** recurso de mapa de Amazon Location Service en `backend.ts` (o API key de Location) y `CerquitaMap` con MapLibre centrado en la ubicación del usuario.
+- [~] *(Backend listo en `feat/location`: API key de Location v2 por ambiente, con permisos solo para mapa y direcciones y uso solo desde la URL pública y localhost. En el front, `lib/location.ts` con `mapStyleUrl()`, `geocodeAddress()` y `reverseGeocode()`. Falta: instalar MapLibre y el componente `CerquitaMap`.)* **P2:** recurso de mapa de Amazon Location Service en `backend.ts` (o API key de Location) y `CerquitaMap` con MapLibre centrado en la ubicación del usuario.
 - [~] *(Parcial: `BusinessCard` y `lib/contact.ts` con links wa.me y tel: y sus tests. Lo demás está dentro de las páginas.)* **P3:** componentes `BusinessCard`, `ContactButtons` (wa.me y tel:), `HoursBadge`, `VerifiedBadge`, `FilterChips`, `SearchBar`.
 - [x] ~~**P4:** `SellerAuth` con el `Authenticator` de Amplify, traducido al español y con la paleta.~~ *(PR #9 de Luis.)*
 
 **Tarde**
-- [~] *(`npm run seed` carga 31 negocios: los 7 de `src/data/demo.ts` y 24 de `scripts/seed-data.ts`, incluidos los 4 destacados de la landing; 6 categorías, 3 con pin y 50 productos (PR #13 y `feat/seed-30-negocios`). Probado en sandbox con `npm run probar-privacidad`. Falta: correrlo en producción.)* **P1:** `scripts/seed.ts` con ~30 negocios (comida, postres, belleza, ropa, servicios) en 1 o 2 colonias y fotos en S3.
+- [x] *(`npm run seed` carga 31 negocios: los 7 de `src/data/demo.ts` y 24 de `scripts/seed-data.ts`, incluidos los 4 destacados de la landing; 6 categorías, 3 con pin y 50 productos (PR #13 y #14). Cargado en producción y comprobado con `npm run probar-privacidad`.)* **P1:** `scripts/seed.ts` con ~30 negocios (comida, postres, belleza, ropa, servicios) en 1 o 2 colonias y fotos en S3.
 - [x] ~~**P1:** Lambda `searchNearby` (geohash + Haversine + filtros) expuesta como query en AppSync.~~ *(PR #11: Scan + Haversine, filtra por texto y categoría, ordena por distancia y regresa máximo 50; pública. Cliente listo en `src/lib/amplify-client.ts` y `useNearbyBusinesses`.)*
 - [~] *(Solo maqueta visual sobre una imagen fija, sin datos reales.)* **P2:** dibujar círculos de zona aproximada y pines verificados; hacer clic en un marcador abre la tarjeta.
 - [x] ~~**P3:** `Landing` completa y `BusinessProfile` con datos semilla.~~ *(PR #6 y #8, con datos demo fijos en el frontend.)*
