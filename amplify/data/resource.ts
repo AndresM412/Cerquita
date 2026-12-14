@@ -1,5 +1,6 @@
 import { type ClientSchema, a, defineData } from '@aws-amplify/backend';
 import { searchNearby } from '../functions/search-nearby/resource';
+import { publishShowcase } from '../functions/publish-showcase/resource';
 
 /**
  * Quién puede leer:
@@ -40,6 +41,7 @@ const schema = a.schema({
       verificationStatus: a.enum(['NONE', 'VERIFIED']),
       showExactLocation: a.boolean(),
     })
+    .disableOperations(['create'])
     .secondaryIndexes((index) => [index('slug')])
     .authorization((allow) => [
       allow.guest().to(['read']),
@@ -52,12 +54,19 @@ const schema = a.schema({
   Product: a
     .model({
       owner: a.string().authorization((allow) => [allow.owner().to(['read', 'delete'])]),
-      businessId: a.id().required(),
+      businessId: a.id().required().authorization((allow) => [
+        allow.guest().to(['read']),
+        allow.authenticated('identityPool').to(['read']),
+        allow.authenticated().to(['read']),
+        allow.owner().to(['read', 'delete']),
+      ]),
       name: a.string().required(),
+      description: a.string(),
       price: a.float(), // opcional; se muestra como "Desde $X"
       photoKey: a.string(),
       available: a.boolean(),
     })
+    .disableOperations(['create'])
     .secondaryIndexes((index) => [index('businessId')])
     .authorization((allow) => [
       allow.guest().to(['read']),
@@ -76,6 +85,24 @@ const schema = a.schema({
       addressText: a.string(),
     })
     .authorization((allow) => [allow.owner()]),
+
+  publishShowcase: a.mutation()
+    .arguments({
+      businessName: a.string().required(),
+      category: a.string().required(),
+      whatsapp: a.string().required(),
+      businessDescription: a.string(),
+      instagram: a.string(),
+      zoneLabel: a.string().required(),
+      productId: a.id(),
+      productName: a.string(),
+      productDescription: a.string(),
+      price: a.float(),
+      photo: a.string(),
+    })
+    .returns(a.string().required())
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(publishShowcase)),
 
   // Resultado público de searchNearby (sin `owner`)
   NearbyBusiness: a.customType({

@@ -284,7 +284,8 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 **Mañana**
 - [~] *(Solo la UI del paso 2; no hay Lambda.)* **P2:** Lambda `saveLocation` (exacta → `PrivateLocation`; aproximada + colonia → `Business`) y paso 2 del onboarding: escribir la dirección o mover el pin, con una explicación clara de qué se mostrará públicamente.
 - [~] *(UI de resultados con tarjetas hecha, con datos fijos; falta conectar a la API. Ya se puede: `useNearbyBusinesses({ ...DEFAULT_ORIGIN, text: q })`, PR #11.)* **P3:** `SearchPage` con lista, filtros y orden por distancia; conectar `MapPage` y la lista inferior (bottom sheet) a `searchNearby`.
-- [~] *(UI del paso 3 hecha; sin subida a S3 y sin Dashboard.)* **P4:** paso 3 del onboarding (fotos y productos a S3) y `Dashboard` para editar.
+- [~] *(Rama `implementacion-bedrock-rekognition`: publicación manual del negocio y el muestrario con descripción opcional, foto de producto en S3 y lectura pública. Pendiente validación en sandbox y `Dashboard` para editar.)* **P4:** paso 3 del onboarding (fotos y productos a S3) y `Dashboard` para editar.
+  - Despliegue: aplicar primero el esquema Gen 2 y regenerar `amplify_outputs.json`; actualizar `AMPLIFY_OUTPUTS_GZIP_BASE64` antes de publicar la web. La publicación usa `publishShowcase`, no las mutaciones genéricas `createBusiness` / `createProduct`.
 - [x] *(Probado en sandbox con los datos semilla: sin sesión, `PrivateLocation` responde "Unauthorized" y `searchNearby`, el perfil y el muestrario no regresan `owner` ni coordenadas exactas.)* **P1:** apoyar integración, revisar reglas de autorización y probar que `PrivateLocation` **no** sale en consultas públicas.
 
 **Tarde**

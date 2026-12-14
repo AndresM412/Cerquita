@@ -4,6 +4,8 @@
  */
 
 export const MAX_SHOWCASE_PRODUCTS = 6
+export const MAX_PRODUCT_DESCRIPTION = 240
+export const MAX_PRODUCT_PHOTO_BYTES = 600 * 1024
 
 /** ¿Se puede agregar otro producto al muestrario? */
 export function canAddShowcaseProduct(currentCount: number): boolean {
