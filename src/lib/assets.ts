@@ -18,6 +18,8 @@ const imageUrls: Record<string, string> = {
   'map-tacos.png': new URL('../assets/map-tacos.png', import.meta.url).href,
   'map-tamales.png': new URL('../assets/map-tamales.png', import.meta.url).href,
   'paso-whatsapp.svg': new URL('../assets/paso-whatsapp.svg', import.meta.url).href,
+  'pin-aproximado.png': new URL('../assets/pin-aproximado.png', import.meta.url).href,
+  'pin-exacto.png': new URL('../assets/pin-exacto.png', import.meta.url).href,
   'profile-avatar.png': new URL('../assets/profile-avatar.png', import.meta.url).href,
   'profile-gallery-1-full.png': new URL('../assets/profile-gallery-1-full.png', import.meta.url).href,
   'profile-gallery-2-full.png': new URL('../assets/profile-gallery-2-full.png', import.meta.url).href,
