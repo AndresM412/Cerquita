@@ -272,7 +272,7 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 
 - [x] ~~**Todos:** clonar, `npm install`, configurar credenciales y levantar su `npx ampx sandbox`.~~ *(El arranque se comprobó con los sandboxes del equipo. Luis sustituyó su sandbox `Usuario` por `luis`; producción usa un backend compartido independiente.)*
 
-- [x] ~~**P3:** crear `tokens.css`, `global.css`, el router con las rutas vacías y el `BottomNav`.~~ *(Se hizo `TopNav` en lugar de `BottomNav`.)*
+- [x] ~~**P3:** crear `tokens.css`, `global.css`, el router con las rutas vacías y el `BottomNav`.~~ *(Se hizo `TopNav` en lugar de `BottomNav`; hoy `TopNav` ya no existe: todas las páginas usan `NavBar`.)*
 
 **Arranque técnico cumplido.** **Hecho cuando:** los 4 corren la app local y la URL de Amplify muestra la app. Quedan las tareas de organización y Bedrock indicadas arriba.
 
