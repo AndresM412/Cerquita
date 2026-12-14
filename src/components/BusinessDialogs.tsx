@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { CharCount, PhotoInput } from './ShowcaseFields'
 import { categoryOptions } from '../data/demo'
 import type { Business } from '../lib/amplify-client'
-import { deleteBusiness, draftFromBusiness, saveBusinessEdit, type BusinessEditDraft } from '../lib/business-edit'
+import { deleteAccount, draftFromBusiness, saveBusinessEdit, type BusinessEditDraft } from '../lib/business-edit'
 import { DELIVERY_DAYS, LIMITS } from '../lib/registration'
 import '../pages/seller.css'
 import '../pages/registration.css'
@@ -111,26 +111,28 @@ export function BusinessEditDialog({ business, onClose, onSaved }: { business: B
   </Modal>
 }
 
-export function BusinessDeleteDialog({ business, onClose, onDeleted }: { business: Business; onClose: () => void; onDeleted: () => void }) {
-  const [typed, setTyped] = useState('')
-  const matches = typed.trim().toLowerCase() === business.name.trim().toLowerCase()
-  const { busy, error, submit } = useSubmit(async () => {
-    await deleteBusiness(business.slug)
-    onDeleted()
-  }, 'No pudimos eliminar el negocio. Intenta de nuevo.')
+const DELETE_WORD = 'ELIMINAR'
 
-  return <Modal labelledBy="business-delete-title" busy={busy} onClose={onClose}>
-    <h2 id="business-delete-title">¿Eliminar tu negocio?</h2>
+export function AccountDeleteDialog({ business, onClose, onDeleted }: { business: Business; onClose: () => void; onDeleted: () => void }) {
+  const [typed, setTyped] = useState('')
+  const matches = typed.trim().toUpperCase() === DELETE_WORD
+  const { busy, error, submit } = useSubmit(async () => {
+    await deleteAccount(business.slug)
+    onDeleted()
+  }, 'No pudimos eliminar tu cuenta. Intenta de nuevo.')
+
+  return <Modal labelledBy="account-delete-title" busy={busy} onClose={onClose}>
+    <h2 id="account-delete-title">¿Eliminar tu cuenta?</h2>
     <form onSubmit={(event) => { void submit(event) }}>
       <fieldset className="registration-fields" disabled={busy}>
-        <p>Se borrarán <strong>{business.name}</strong>, su muestrario, sus fotos y su ubicación privada. Dejará de aparecer en el mapa y en la búsqueda. <strong>No se puede deshacer.</strong></p>
-        <p>Tu cuenta sigue activa: después puedes registrar otro negocio.</p>
-        <label className="seller-field" htmlFor="delete-confirm">Para confirmar, escribe el nombre del negocio</label>
-        <input className="seller-input" id="delete-confirm" autoComplete="off" maxLength={LIMITS.businessName * 2} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={business.name} />
+        <p>Se borrarán tu cuenta y tu negocio <strong>{business.name}</strong>, con su muestrario, sus fotos y su ubicación privada. Dejará de aparecer en el mapa y en la búsqueda. <strong>No se puede deshacer.</strong></p>
+        <p>Si solo quieres cambiar datos de tu negocio, usa <strong>Editar</strong>.</p>
+        <label className="seller-field" htmlFor="delete-confirm">Para confirmar, escribe {DELETE_WORD}</label>
+        <input className="seller-input" id="delete-confirm" autoComplete="off" maxLength={20} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={DELETE_WORD} />
         {error && <p role="alert" className="seller-error">{error}</p>}
         <div className="profile-dialog-actions">
           <button type="button" className="seller-btn seller-btn-outline" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="seller-btn profile-delete-confirm" disabled={!matches}>{busy ? 'Eliminando…' : 'Eliminar negocio'}</button>
+          <button type="submit" className="seller-btn profile-delete-confirm" disabled={!matches}>{busy ? 'Eliminando…' : 'Eliminar cuenta'}</button>
         </div>
       </fieldset>
     </form>

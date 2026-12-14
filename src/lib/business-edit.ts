@@ -1,4 +1,4 @@
-import { getCurrentUser } from 'aws-amplify/auth'
+import { deleteUser, getCurrentUser } from 'aws-amplify/auth'
 import { remove } from 'aws-amplify/storage'
 import { getOwnBusiness, getSellerClient } from './amplify-client'
 import { uploadBusinessPhoto, validatePhoto } from './photos'
@@ -188,4 +188,19 @@ export async function deleteBusiness(slug: string) {
   }
   confirmed(await client.models.Business.delete({ id }, { selectionSet: ['id'] }), 'No pudimos eliminar el negocio')
   await removePhotos([...(business.photoKeys ?? []), ...products.map((product) => product.photoKey)])
+}
+
+/**
+ * Elimina la cuenta: primero sus datos (hace falta la sesión para borrarlos) y al final el
+ * usuario de Cognito, que también cierra la sesión. Si falla la segunda parte, la cuenta queda
+ * sin negocio y un reintento solo borra el usuario.
+ */
+export async function deleteAccount(slug: string | null) {
+  if (slug) await deleteBusiness(slug)
+  try {
+    await deleteUser()
+  } catch (issue) {
+    console.error('No pudimos borrar la cuenta', issue)
+    throw new Error('Tu negocio ya se borró, pero no pudimos eliminar la cuenta. Inicia sesión de nuevo e inténtalo otra vez.')
+  }
 }
