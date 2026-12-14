@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { BusinessDeleteDialog, BusinessEditDialog } from '../components/BusinessDialogs'
 import { Icon } from '../components/Icon'
 import { ProfileProductDialog, type ProductAction } from '../components/ProfileProductDialog'
 import { SellerAccessLinks } from '../components/SellerAccessLinks'
@@ -8,7 +9,9 @@ import { getProfile } from '../data/demo'
 import { usePhotoUrl } from '../hooks/usePhotoUrl'
 import { useOwnProfile } from '../hooks/useOwnProfile'
 import { getBusinessBySlug, listShowcase, type Business, type Product } from '../lib/amplify-client'
-import { normalizePhone, phoneLink, whatsappLink } from '../lib/contact'
+import { instagramLink, normalizePhone, phoneLink, publicMapLink, whatsappLink } from '../lib/contact'
+import { getOpenStatus, weeklySchedule } from '../lib/hours'
+import { deliveryPointSchedule, deliveryText, paymentText } from '../lib/profile-details'
 import { formatFromPrice, MAX_SHOWCASE_PRODUCTS } from '../lib/showcase'
 import './profile.css'
 
@@ -54,82 +57,279 @@ function ProfileLoader({ slug }: { slug: string }) {
   </main>
 }
 
-function ShowcaseProduct({ product, onAction }: { product: Product; onAction?: (action: ProductAction) => void }) {
+/** Comparte el perfil (menú nativo del celular) o copia el enlace. */
+function useShare(title: string, text?: string | null) {
+  const [copied, setCopied] = useState(false)
+  async function share() {
+    const url = window.location.href
+    try {
+      if (navigator.share) {
+        await navigator.share({ title, text: text ?? undefined, url })
+        return
+      }
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2200)
+    } catch {
+      setCopied(false)
+    }
+  }
+  return { copied, share }
+}
+
+function GalleryPhoto({ path, alt, className, children }: { path: string; alt: string; className: string; children?: ReactNode }) {
+  const src = usePhotoUrl(path)
+  return <figure className={className}>
+    {src && <img src={src} alt={alt} />}
+    {children}
+  </figure>
+}
+
+function ShowcaseProduct({ product, orderLink, onAction }: { product: Product; orderLink: string | null; onAction?: (action: ProductAction) => void }) {
   const image = usePhotoUrl(product.photoKey)
   const price = formatFromPrice(product.price)
-  return <article className="profile-product">
-    {image && <img src={image} alt={`Foto de ${product.name}`} loading="lazy" />}
+  const available = product.available !== false
+  // Mismo orden en todas las tarjetas: foto fija 4:3, nombre y etiquetas, descripción, precio + pedir, acciones
+  return <article className={available ? 'profile-product' : 'profile-product is-unavailable'}>
+    <div className="profile-product-photo">
+      {image ? <img src={image} alt={`Foto de ${product.name}`} loading="lazy" />
+        : <span className="profile-product-photo-empty" aria-hidden="true"><Icon name="image" size={32} /></span>}
+    </div>
     <div className="profile-product-body">
       <h3>{product.name}</h3>
+      <div className="profile-product-tags">
+        {product.presentation && <span className="profile-product-tag">{product.presentation}</span>}
+        {!available && <span className="profile-product-tag is-muted">No disponible</span>}
+      </div>
       {product.description && <p>{product.description}</p>}
-      {product.presentation && <p>{product.presentation}</p>}
-      {price && <span className="profile-price">{price}</span>}
-      {product.available === false && <p>No disponible</p>}
-      {onAction && <div className="profile-product-actions">
-        <button type="button" className="profile-product-button" aria-label={`Editar ${product.name}`} onClick={() => onAction({ kind: 'edit', product })}>
-          <Icon name="pencil" size={16} /> Editar
-        </button>
-        <button type="button" className="profile-product-button is-danger" aria-label={`Eliminar ${product.name}`} onClick={() => onAction({ kind: 'delete', product })}>
-          <Icon name="trash" size={16} /> Eliminar
-        </button>
-      </div>}
     </div>
+    <div className="profile-product-foot">
+      {price ? <span className="profile-price">{price}</span> : <span className="profile-price is-empty">Precio a consultar</span>}
+      {orderLink && available && <a className="profile-product-order" href={orderLink} target="_blank" rel="noreferrer"
+        aria-label={`Pedir ${product.name} por WhatsApp`}>
+        <Icon name="whatsapp" size={16} /> Pedir
+      </a>}
+    </div>
+    {onAction && <div className="profile-product-owner">
+      <button type="button" className="seller-btn seller-btn-primary seller-btn-small" aria-label={`Editar ${product.name}`} onClick={() => onAction({ kind: 'edit', product })}>
+        <Icon name="pencil" size={16} /> Editar
+      </button>
+      <button type="button" className="seller-btn seller-btn-outline seller-btn-small is-danger" aria-label={`Eliminar ${product.name}`} onClick={() => onAction({ kind: 'delete', product })}>
+        <Icon name="trash" size={16} /> Eliminar
+      </button>
+    </div>}
   </article>
 }
 
 function PublishedProfile({ business, products, onChange }: { business: Business; products: Product[]; onChange: () => void }) {
   const canEdit = useOwnProfile(business.slug)
+  const navigate = useNavigate()
   const [action, setAction] = useState<ProductAction | null>(null)
+  const [businessAction, setBusinessAction] = useState<'edit' | 'delete' | null>(null)
   const visible = canEdit ? products : products.filter(({ available }) => available !== false)
+  const [tab, setTab] = useState<'productos' | 'acerca'>('productos')
+  const { copied, share } = useShare(business.name, business.description)
   const full = products.length >= MAX_SHOWCASE_PRODUCTS
-  const cover = usePhotoUrl(business.photoKeys?.[0])
-  const whatsapp = normalizePhone(business.whatsapp) ? whatsappLink(business.whatsapp, `Hola, vi ${business.name} en ${APP_NAME}. ¿Me puedes dar más información?`) : null
+  const hasWhatsapp = !!normalizePhone(business.whatsapp)
+  const orderMessage = (detail: string) => `Hola, vi ${detail} en ${APP_NAME}. ¿Me puedes dar más información?`
+  const whatsapp = hasWhatsapp ? whatsappLink(business.whatsapp, orderMessage(business.name)) : null
+  const phone = business.phone && normalizePhone(business.phone) ? business.phone : null
+  const instagram = business.instagram ? instagramLink(business.instagram) : null
+  const website = /^https?:\/\//i.test(business.website ?? '') ? business.website! : null
   const catalog = /^https?:\/\//i.test(business.catalogUrl ?? '') ? business.catalogUrl : null
+  const payments = paymentText(business.paymentMethods)
+  const delivery = deliveryText(business.delivery)
+  const points = (business.deliveryPoints ?? []).filter((point): point is NonNullable<typeof point> => !!point?.name)
+  const status = getOpenStatus(business.hours)
+  const week = weeklySchedule(business.hours)
+  const verified = business.verificationStatus === 'VERIFIED'
+  const mapLink = business.publicLat != null && business.publicLng != null ? publicMapLink(business.publicLat, business.publicLng) : null
+  // Portada: solo fotos del negocio; las de productos viven en su tarjeta del muestrario
+  const photos = (business.photoKeys ?? []).filter((key): key is string => !!key).slice(0, 3)
+
+  const statusLine = week.length ? <p className="profile-hours">
+    <span className={status.open ? 'profile-status-dot' : 'profile-status-dot is-closed'} />
+    <strong className={status.open ? undefined : 'is-closed'}>{status.open ? 'Abierto' : 'Cerrado'}</strong>
+    {(status.closesAt || status.opensAt) && <><span aria-hidden="true">·</span>
+      {status.open ? `Cierra a las ${status.closesAt}` : `Abre ${status.opensAt}`}</>}
+  </p> : <p className="profile-hours"><Icon name="clock" size={16} /> Horario no publicado</p>
+
+  // Acciones de la persona dueña: al pie de la tarjeta del negocio (en celular, bajo el encabezado)
+  const ownerActions = <div className="profile-owner" role="group" aria-label="Administrar tu negocio">
+    <span className="profile-owner-label">Tu negocio</span>
+    <button type="button" className="seller-btn seller-btn-primary seller-btn-small" onClick={() => setBusinessAction('edit')}><Icon name="pencil" size={14} /> Editar</button>
+    <button type="button" className="seller-btn seller-btn-outline seller-btn-small is-danger" onClick={() => setBusinessAction('delete')}><Icon name="trash" size={14} /> Eliminar</button>
+  </div>
+
   return <div className="profile-page">
     <header className="profile-topbar">
       <Link className="profile-back" to="/buscar"><Icon name="arrow-left" size={20} /> Explorar</Link>
-      <SellerAccessLinks signOutOnly />
+      <nav className="profile-breadcrumb" aria-label="Ruta de navegación">
+        <Link to="/" className="profile-breadcrumb-brand">{APP_NAME}</Link>
+        <span aria-hidden="true">/</span>
+        <Link to={`/buscar?q=${encodeURIComponent(business.category)}`}>{business.category}</Link>
+        {business.zoneLabel && <><span aria-hidden="true">/</span><span>{business.zoneLabel}</span></>}
+      </nav>
+      <div className="profile-topbar-end"><SellerAccessLinks signOutOnly /></div>
     </header>
-    <main className="profile-main profile-grid">
-      <div className="profile-column">
-        <section className="profile-card">
-          {cover && <img className="profile-business-cover" src={cover} alt={`Foto de ${business.name}`} />}
+
+    <main className="profile-main">
+      <div className="profile-mobile-head">
+        <div>
           <h1>{business.name}</h1>
-          <p className="profile-subtitle">{business.category}</p>
-          {business.description && <p>{business.description}</p>}
-        </section>
-        <section className="profile-showcase" aria-labelledby="showcase-heading">
-          <div className="profile-showcase-heading">
-            <h2 id="showcase-heading">Muestrario</h2>
-            {canEdit && <button type="button" className="profile-product-button is-primary" disabled={full}
-              aria-describedby={full ? 'showcase-limit' : undefined} onClick={() => setAction({ kind: 'add' })}>
-              <Icon name="plus" size={18} /> Agregar producto
-            </button>}
-          </div>
-          {canEdit && full && <p className="profile-showcase-note" id="showcase-limit">Tu muestrario tiene el máximo de {MAX_SHOWCASE_PRODUCTS} productos.</p>}
-          <div className="profile-products">
-            {visible.length ? visible.map((product) => <ShowcaseProduct key={product.id} product={product} onAction={canEdit ? setAction : undefined} />)
-              : <p className="profile-empty">Este negocio todavía no tiene productos disponibles.</p>}
-          </div>
-        </section>
+          <p>{business.category}{verified && ' · Negocio verificado'}</p>
+          {statusLine}
+        </div>
+        {whatsapp && <a className="profile-mobile-wa" href={whatsapp} target="_blank" rel="noreferrer">
+          <Icon name="whatsapp" size={18} /> WhatsApp
+        </a>}
       </div>
-      <aside className="profile-sidebar" aria-label="Información del negocio">
-        {business.zoneLabel && <section className="profile-card">
-          <h2>Zona aproximada</h2><p className="profile-address">{business.zoneLabel}</p>
-        </section>}
-        {(whatsapp || catalog) && <section className="profile-card">
-          <h2>Contacto y catálogo</h2>
-          <ul className="profile-details">
-            {whatsapp && <li><a href={whatsapp} target="_blank" rel="noreferrer">Pedir por WhatsApp</a></li>}
-            {catalog && <li><a href={catalog} target="_blank" rel="noreferrer">Ver catálogo completo</a></li>}
-          </ul>
-        </section>}
-      </aside>
+
+      {canEdit && <div className="profile-owner-mobile">{ownerActions}</div>}
+
+      <div className="profile-grid">
+        <div className="profile-column">
+          {photos.length > 0 ? <section className={`profile-gallery has-${photos.length}`} aria-label="Fotos del negocio">
+            <GalleryPhoto path={photos[0]} alt={`Foto de ${business.name}`} className="profile-gallery-main">
+              <figcaption className="profile-gallery-badge">{business.name}</figcaption>
+            </GalleryPhoto>
+            {photos.slice(1).map((path, index) => <GalleryPhoto key={path} path={path}
+              alt={`Más fotos de ${business.name} (${index + 2})`} className="profile-gallery-side" />)}
+          </section> : <section className="profile-cover-empty" aria-label="Portada del negocio">
+            <span className="profile-cover-empty-icon" aria-hidden="true"><Icon name="storefront" size={40} /></span>
+            <strong>{business.name}</strong>
+            <span>{business.category}</span>
+            {canEdit && <button type="button" className="seller-btn seller-btn-outline seller-btn-small" onClick={() => setBusinessAction('edit')}>
+              <Icon name="camera" size={16} /> Agregar foto del negocio
+            </button>}
+          </section>}
+
+          {business.description && <section className="profile-about">
+            <span className="profile-avatar profile-avatar-icon" aria-hidden="true"><Icon name="storefront" size={28} /></span>
+            <div>
+              <div className="profile-about-head">
+                <h2>Sobre {business.name}</h2>
+                <span className="profile-owner-tag">Negocio local</span>
+              </div>
+              <p>{business.description}</p>
+            </div>
+          </section>}
+
+          <div className="profile-tabs" role="tablist" aria-label="Secciones del negocio">
+            <button type="button" role="tab" id="tab-productos" aria-selected={tab === 'productos'} aria-controls="panel-productos"
+              className={tab === 'productos' ? 'profile-tab is-active' : 'profile-tab'} onClick={() => setTab('productos')}>
+              Muestrario
+            </button>
+            <button type="button" role="tab" id="tab-acerca" aria-selected={tab === 'acerca'} aria-controls="panel-acerca"
+              className={tab === 'acerca' ? 'profile-tab is-active' : 'profile-tab'} onClick={() => setTab('acerca')}>
+              Acerca de
+            </button>
+          </div>
+
+          {tab === 'productos' ? <section id="panel-productos" role="tabpanel" aria-labelledby="tab-productos" className="profile-showcase">
+            {canEdit && <div className="profile-showcase-heading">
+              <p className="profile-showcase-note">{products.length} de {MAX_SHOWCASE_PRODUCTS} productos</p>
+              <button type="button" className="seller-btn seller-btn-primary seller-btn-small" disabled={full}
+                aria-describedby={full ? 'showcase-limit' : undefined} onClick={() => setAction({ kind: 'add' })}>
+                <Icon name="plus" size={18} /> Agregar producto
+              </button>
+            </div>}
+            {canEdit && full && <p className="profile-showcase-note" id="showcase-limit">Tu muestrario tiene el máximo de {MAX_SHOWCASE_PRODUCTS} productos.</p>}
+            <div className="profile-products">
+              {visible.length ? visible.map((product) => <ShowcaseProduct key={product.id} product={product}
+                orderLink={hasWhatsapp ? whatsappLink(business.whatsapp, orderMessage(`${product.name} de ${business.name}`)) : null}
+                onAction={canEdit ? setAction : undefined} />)
+                : <p className="profile-empty">Este negocio todavía no tiene productos disponibles. Escríbele por WhatsApp para preguntar qué tiene.</p>}
+            </div>
+            {catalog && <a className="profile-catalog-link" href={catalog} target="_blank" rel="noreferrer">
+              Ver catálogo completo <Icon name="arrow-right" size={16} />
+            </a>}
+          </section> : <section id="panel-acerca" role="tabpanel" aria-labelledby="tab-acerca" className="profile-about-panel">
+            <h2>Acerca de {business.name}</h2>
+            {business.description && <p>{business.description}</p>}
+            <dl>
+              <div><dt>Horario</dt><dd>{week.length ? <ul className="profile-week">
+                {week.map(({ day, text }) => <li key={day}><span>{day}</span><span>{text}</span></li>)}
+              </ul> : 'Pregunta por WhatsApp su horario.'}</dd></div>
+              {business.zoneLabel && <div><dt>Zona aproximada</dt><dd>{business.zoneLabel}</dd></div>}
+              {payments && <div><dt>Pagos</dt><dd>{payments}</dd></div>}
+              {delivery && <div><dt>Entrega</dt><dd>{delivery}</dd></div>}
+            </dl>
+          </section>}
+        </div>
+
+        <aside className="profile-sidebar" aria-label="Información del negocio">
+          <section className="profile-card profile-card-identity">
+            {verified && <div className="profile-badges">
+              <span className="profile-badge"><Icon name="check-circle" size={14} /> Negocio verificado</span>
+            </div>}
+            <h1>{business.name}</h1>
+            <p className="profile-subtitle">{business.category}</p>
+            <div className="profile-actions">
+              {whatsapp && <a className="profile-action" href={whatsapp} target="_blank" rel="noreferrer">
+                <span className="profile-action-icon is-whatsapp"><Icon name="whatsapp" size={20} /></span>WhatsApp
+              </a>}
+              {phone && <a className="profile-action" href={phoneLink(phone)}>
+                <span className="profile-action-icon"><Icon name="phone" size={20} /></span>Llamar
+              </a>}
+              <a className="profile-action" href="#ubicacion">
+                <span className="profile-action-icon"><Icon name="pin" size={20} /></span>Cómo llegar
+              </a>
+              <button type="button" className="profile-action" onClick={share}>
+                <span className="profile-action-icon"><Icon name="share" size={20} /></span>{copied ? '¡Copiado!' : 'Compartir'}
+              </button>
+            </div>
+            {statusLine}
+            {canEdit && ownerActions}
+          </section>
+
+          <section className="profile-card" id="ubicacion">
+            <div className="profile-card-head">
+              <h2>Ubicación</h2>
+              <span className="profile-card-note">{verified && business.showExactLocation ? 'Ubicación verificada' : 'Zona aproximada'}</span>
+            </div>
+            <div className="profile-zone" aria-hidden="true"><span className="profile-zone-circle"><Icon name="pin" size={28} /></span></div>
+            <p className="profile-address"><Icon name="pin" size={18} />{business.zoneLabel ?? 'Zona no publicada'}</p>
+            <p className="profile-zone-note">Por privacidad, mostramos solo la zona. Acuerda el punto exacto por WhatsApp.</p>
+            {mapLink && <a className="profile-catalog-link" href={mapLink} target="_blank" rel="noreferrer">
+              Ver zona en el mapa <Icon name="arrow-right" size={16} />
+            </a>}
+          </section>
+
+          <section className="profile-card">
+            <h2>Contacto y detalles</h2>
+            <ul className="profile-details">
+              {phone && <li><Icon name="phone" size={18} /><a href={phoneLink(phone)}>{phone}</a></li>}
+              {instagram && <li><Icon name="instagram" size={18} /><a href={instagram} target="_blank" rel="noreferrer">{business.instagram}</a></li>}
+              {website && <li><Icon name="globe" size={18} /><a href={website} target="_blank" rel="noreferrer">{website.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '')}</a></li>}
+              {catalog && <li><Icon name="list" size={18} /><a href={catalog} target="_blank" rel="noreferrer">Ver catálogo completo</a></li>}
+              <li><Icon name="card" size={18} /><span>{payments ?? 'Pregunta las formas de pago por WhatsApp'}</span></li>
+              <li><Icon name="delivery" size={18} /><span>{delivery ?? 'Pregunta las opciones de entrega por WhatsApp'}</span></li>
+            </ul>
+          </section>
+
+          {points.length > 0 && <section className="profile-card">
+            <h2>Puntos de entrega</h2>
+            <ul className="profile-points">
+              {points.map((point, index) => <li key={`${point.name}-${index}`}>
+                <strong>{point.name}</strong>
+                <span className="profile-point-meta">{[point.type, deliveryPointSchedule(point)].filter(Boolean).join(' · ')}</span>
+              </li>)}
+            </ul>
+          </section>}
+        </aside>
+      </div>
     </main>
     {canEdit && action && <ProfileProductDialog slug={business.slug} action={action} onClose={() => setAction(null)} onSaved={() => {
       setAction(null)
       onChange()
     }} />}
+    {canEdit && businessAction === 'edit' && <BusinessEditDialog business={business} onClose={() => setBusinessAction(null)} onSaved={() => {
+      setBusinessAction(null)
+      onChange()
+    }} />}
+    {canEdit && businessAction === 'delete' && <BusinessDeleteDialog business={business} onClose={() => setBusinessAction(null)}
+      onDeleted={() => navigate('/vender', { replace: true })} />}
     {whatsapp && <a className="profile-cta-bar" href={whatsapp} target="_blank" rel="noreferrer">
       <Icon name="whatsapp" size={20} /> Pedir por WhatsApp
     </a>}
