@@ -23,6 +23,8 @@ Leyenda: ~~tachado~~ y `[x]` = hecho · `[~]` = parcial o en curso · `[ ]` = pe
 - **Búsqueda en integración (`feat/busqueda-real`, PR pendiente):** `/buscar` consulta `searchNearby` por texto y categoría, muestra fotos de S3 y contacto real por WhatsApp; agrega filtros de abierto ahora, envío y verificados, orden por distancia y estados de carga, vacío y error. Pendiente validar en local y en la URL de preview. Perfil y panel se trabajan por separado; Bedrock sigue fuera de esta tarea.
 - **Pulido visual (`LandingPagePulidoFront`, en curso):** landing pulida contra la inspo, `NavBar` compartida en todas las páginas, pie compartido (Inicio, Buscar y Nuestra Historia) y colores homologados en Mapa y Buscar. Al integrar se conservó la versión nueva de main para mapa y búsqueda, así que falta reaplicar lo visual sobre ellas.
 
+- **IA en integración (`feat/busqueda-ia`, PR pendiente):** Lambda `aiSearch` con Amazon Nova 2 Lite mediante el perfil US desde Ohio; interpreta categorías existentes, palabras y filtros. `/buscar` intenta primero la búsqueda normal y solo interpreta con IA si termina sin coincidencias; no hay casilla. Los filtros de presentación no disparan IA. Si no está disponible, conserva la búsqueda normal. Entrada y salida acotadas; sin acceso a tablas ni direcciones privadas. Prueba de consola del modelo aprobada; pendientes instalación, checks locales, sandbox y despliegue compartido.
+
 ---
 
 ## 1. Qué nos califican y cómo lo atacamos
@@ -54,7 +56,7 @@ Leyenda: ~~tachado~~ y `[x]` = hecho · `[~]` = parcial o en curso · `[ ]` = pe
 - **Panel del vendedor**: editar su negocio y productos.
 - **Privacidad**: el público solo recibe coordenadas aproximadas. Las exactas viven en otra tabla que solo lee su dueño.
 - **Datos semilla**: ~30 negocios realistas en 1 o 2 colonias para que la demo se vea viva.
-- **Nuestra Historia** (`/nuestra-historia`): página informativa del proyecto. Decisión de equipo del 13 dic: por ahora solo existe la vista y su enlace en la barra de navegación y en el pie; el contenido se escribe después.
+- **Nuestra Historia** (`/nuestra-historia`): cuenta el origen del proyecto, su inspiración en las nenis y cómo cuida la ubicación de los negocios. También aparece en la portada.
 
 ### Diferenciadores (en orden de prioridad, si da el tiempo)
 1. **Búsqueda con IA (Bedrock)**: texto libre a filtros estructurados.
@@ -323,7 +325,7 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 
 **Tarde**
 
-- [ ] **P4:** Lambda `ai-search` con Bedrock (prompt que devuelve JSON con categorías y filtros) y el toggle "Buscar con IA" en el `SearchBar`.
+- [~] **P4:** Lambda `ai-search` con Bedrock e interpretación automática cuando la búsqueda normal no tiene coincidencias. *(Luis preparó `feat/busqueda-ia` con Amazon Nova 2 Lite, perfil `us.amazon.nova-2-lite-v1:0`, validación de categorías, palabras y filtros y activación automática solo tras cero coincidencias normales. Sin casilla; conserva la búsqueda normal si la IA falla. Prueba del modelo en consola aprobada; pendientes checks locales, prueba en sandbox y despliegue compartido. PR pendiente.)*
 
 - [ ] **P4:** asistente "Mejorar mi descripción" en el onboarding: Lambda `describe-product` que manda la foto a Rekognition (etiquetas + moderación) y las etiquetas a Bedrock.
 
@@ -338,7 +340,7 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 ### Fase 3 · Integración y pulido (Lunes 14 dic, hasta las 16:00 CDMX)
 
 - [ ] **Todos (mañana):** prueba completa en celular real con la URL pública; lista de bugs y repartirlos.
-- [~] **P3:** vista **"Nuestra Historia"** (`/nuestra-historia`): ruta, página mínima, logo en la barra de navegación y enlace en el nav y en el pie *(decisión de equipo del 13 dic). Falta el contenido.*
+- [x] **P3:** vista **"Nuestra Historia"** (`/nuestra-historia`), enlazada desde la navegación y el pie de página. `feat/historia-contenido` agrega la historia del proyecto, la ilustración del barrio y el acceso al mapa tanto en la vista dedicada como en la portada.
 
 - [~] **P3:** pulido visual contra los bocetos, página `/privacidad`, favicon y título. *(Luis agregó `/privacidad`, consentimiento obligatorio en el registro y fecha de aceptación en `PrivateLocation`, probados en sandbox `luis` dentro de `feat/registro-completo`. Pendiente integrar mediante PR. La rama `LandingPagePulidoFront` ya pulió landing, NavBar compartida y colores de Mapa y Buscar; faltan favicon y título. En `fix/altura-fotos-busqueda` (PR pendiente), Luis acotó las fotos de las tarjetas de búsqueda a 192 px de alto, con recorte sin deformación y sin desbordar sobre el texto; pendiente revisión visual en local y preview.)*
 - [ ] **P1:** revisar costos, permisos IAM mínimos, que no haya secretos en el repo y que los logs estén limpios.

@@ -98,9 +98,54 @@
   color: var(--color-primary);
 }
 
+/* En pantallas angostas la NavBar se compacta: menos relleno, marca y CTA más chicos
+   y los enlaces en una fila que se puede deslizar. */
+@media (max-width: 619px) {
+  .nav-bar {
+    padding-block: 10px 2px;
+  }
+
+  .nav-bar-card {
+    gap: 2px 10px;
+    padding: 6px 10px;
+  }
+
+  .nav-bar-brand {
+    gap: 6px;
+    font-size: 16px;
+  }
+
+  .nav-bar-logo {
+    width: 28px;
+    height: 28px;
+  }
+
+  .nav-bar-links {
+    gap: 16px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    font-size: 14px;
+    scrollbar-width: none;
+  }
+
+  .nav-bar-links::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-bar-cta {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+
+  .nav-bar-login {
+    font-size: 13px;
+  }
+}
+
 /* Con cuatro enlaces, debajo de 420 px hay que apretar la fila para que no se salga de la pantalla. */
 @media (max-width: 419px) {
   .nav-bar-links {
+    justify-content: flex-start;
     gap: 12px;
     font-size: 14px;
   }

@@ -4,10 +4,12 @@ import { Icon } from '../components/Icon'
 import { Footer } from '../components/layout/Footer'
 import { NavBar } from '../components/layout/NavBar'
 import { APP_NAME } from '../config/brand'
+import { useAiSearch } from '../hooks/useAiSearch'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useNearbyBusinesses } from '../hooks/useNearbyBusinesses'
 import { usePhotoUrl } from '../hooks/usePhotoUrl'
 import type { NearbyBusiness } from '../lib/amplify-client'
+import { AI_MAX_TEXT_LENGTH } from '../lib/search-intent'
 import { normalizePhone, whatsappLink } from '../lib/contact'
 import { getOpenStatus, parseHours } from '../lib/hours'
 import { DEMO_CENTER, formatDistance, resolveOrigin } from '../lib/map-features'
@@ -15,6 +17,7 @@ import { filterSearchResults, getSearchCategories } from '../lib/search-results'
 import '../components/business-card.css'
 import './search.css'
 import './search-live.css'
+import './search-ai.css'
 
 const SEARCH_RADIUS_KM = 5
 
@@ -28,27 +31,38 @@ function SearchResults({ onRetry }: { onRetry: () => void }) {
   const text = params.get('q')?.trim() ?? ''
   const [query, setQuery] = useState(text)
   const category = params.get('category')?.trim() ?? ''
-  const filters = {
-    openNow: params.get('open') === '1',
-    delivery: params.get('delivery') === '1',
-    verified: params.get('verified') === '1',
-  }
   const geo = useGeolocation()
   const [useDemo, setUseDemo] = useState(false)
   const { origin, kind, outsideMexico } = resolveOrigin(useDemo ? DEMO_CENTER : null, geo.position)
-  const result = useNearbyBusinesses({ ...origin, text, category, radiusKm: SEARCH_RADIUS_KM })
-  // La lista de categorías no cambia al escribir ni al elegir una: sale de los negocios de la zona.
+  // Las opciones que recibe el modelo vienen de negocios reales de esta zona.
   const nearby = useNearbyBusinesses({ ...origin, radiusKm: SEARCH_RADIUS_KM })
   const categories = getSearchCategories(nearby.businesses, category)
+  const aiCategories = getSearchCategories(nearby.businesses)
+  const geoPending = !useDemo && geo.status === 'asking'
+  const result = useAiSearch(
+    { ...origin, text, category, radiusKm: SEARCH_RADIUS_KM },
+    aiCategories,
+    !nearby.loading && !geoPending,
+  )
+  const intent = result.intent
+  const effectiveCategory = category || intent?.category || undefined
+  const filters = {
+    openNow: params.has('open') ? params.get('open') === '1' : intent?.openNow ?? false,
+    delivery: params.has('delivery') ? params.get('delivery') === '1' : intent?.delivery ?? false,
+    verified: params.get('verified') === '1',
+  }
+  // Los filtros de presentación se aplican DESPUÉS: no disparan invocaciones a Bedrock.
   const visible = filterSearchResults(result.businesses, filters)
-  const loading = result.loading || (!useDemo && geo.status === 'asking')
+  const loading = result.loading || geoPending || nearby.loading
   const hasFilters = !!category || filters.openNow || filters.delivery || filters.verified
   const mapParams = new URLSearchParams()
-  if (text) mapParams.set('q', text)
+  const mapText = intent ? effectiveCategory || intent.keywords[0] || text : text
+  if (mapText) mapParams.set('q', mapText)
   const mapHref = mapParams.size ? `/mapa?${mapParams.toString()}` : '/mapa'
 
   function changeParam(name: string, value: string) {
     const next = new URLSearchParams(params)
+    next.delete('ai')
     if (value) next.set(name, value)
     else next.delete(name)
     setParams(next)
@@ -57,6 +71,8 @@ function SearchResults({ onRetry }: { onRetry: () => void }) {
   function clearFilters() {
     const next = new URLSearchParams(params)
     for (const name of ['category', 'open', 'delivery', 'verified']) next.delete(name)
+    next.delete('ai')
+    if (intent) { next.set('open', '0'); next.set('delivery', '0') }
     setParams(next)
   }
 
@@ -82,13 +98,26 @@ function SearchResults({ onRetry }: { onRetry: () => void }) {
           <Icon name="search" size={20} className="search-bar-icon" />
           <input
             type="search"
+            maxLength={AI_MAX_TEXT_LENGTH}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Buscar por nombre, categoría o descripción"
+            placeholder="Busca un negocio o describe lo que necesitas"
             aria-label="Buscar negocios por nombre, categoría o descripción"
           />
-          <button className="search-bar-btn" type="submit">Buscar</button>
+          <button className="search-bar-btn" type="submit" disabled={loading}>
+            {loading ? 'Buscando…' : 'Buscar'}
+          </button>
         </form>
+
+        {(!!intent || result.aiFailed) && <div aria-live="polite">
+          {intent && <p className="search-ai-note">
+            Interpretamos tu búsqueda{effectiveCategory ? ` como “${effectiveCategory}”` : ''}.
+            {' '}Mostramos negocios registrados en esta zona.
+          </p>}
+          {result.aiFailed && <p className="search-ai-note">
+            No pudimos ampliar la búsqueda en este momento. Prueba con otras palabras.
+          </p>}
+        </div>}
 
         <div className="search-subchips" role="group" aria-label="Categorías de negocios en esta zona">
           {['', ...categories].map((item) => (
@@ -102,9 +131,9 @@ function SearchResults({ onRetry }: { onRetry: () => void }) {
 
         <div className="search-live-filters" role="group" aria-label="Filtros de búsqueda">
           <label><input type="checkbox" checked={filters.openNow}
-            onChange={(event) => changeParam('open', event.target.checked ? '1' : '')} />Abierto ahora</label>
+            onChange={(event) => changeParam('open', event.target.checked ? '1' : '0')} />Abierto ahora</label>
           <label><input type="checkbox" checked={filters.delivery}
-            onChange={(event) => changeParam('delivery', event.target.checked ? '1' : '')} />Envío a domicilio</label>
+            onChange={(event) => changeParam('delivery', event.target.checked ? '1' : '0')} />Envío a domicilio</label>
           <label><input type="checkbox" checked={filters.verified}
             onChange={(event) => changeParam('verified', event.target.checked ? '1' : '')} />Verificados</label>
           {hasFilters && <button type="button" className="search-live-action" onClick={clearFilters}>Quitar filtros</button>}
