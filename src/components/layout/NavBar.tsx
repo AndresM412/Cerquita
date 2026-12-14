@@ -1,10 +1,8 @@
 import { Link, NavLink } from 'react-router-dom'
 import { APP_NAME } from '../../config/brand'
 import { asset } from '../../lib/assets'
+import { SellerAccessLinks } from '../SellerAccessLinks'
 import './nav-bar.css'
-
-// Los iconos siguen en public/; el logo vive en src/assets (ver lib/assets.ts).
-const iconAsset = (name: string) => `${import.meta.env.BASE_URL}cerquita-inicio/${name}`
 
 /** Barra de navegación pública: landing y páginas informativas. */
 export function NavBar() {
@@ -22,10 +20,9 @@ export function NavBar() {
             <NavLink to="/buscar">Buscar</NavLink>
             <NavLink to="/nuestra-historia">Nuestra Historia</NavLink>
           </nav>
-          <Link className="nav-bar-cta" to="/vender">
-            <img className="nav-bar-cta-icon" src={iconAsset('registro.svg')} alt="" />
-            Registrar mi negocio
-          </Link>
+          {/* Sin sesión: "Iniciar sesión" y "Registrarme"; con sesión: su negocio y "Cerrar sesión" */}
+          <SellerAccessLinks className="nav-bar-access" loginClassName="nav-bar-login" primaryClassName="nav-bar-cta" />
+
         </div>
       </div>
     </header>

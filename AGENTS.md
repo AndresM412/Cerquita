@@ -27,7 +27,7 @@ Hackathon AWS desde Cero (Código Facilito). **Code freeze: lun 14 dic, 16:00 CD
 | # | Funcionalidad | Ruta |
 |---|---|---|
 | 1 | **Landing**: propuesta de valor, buscador, CTAs "Buscar cerca de mí" y "Registrar mi negocio" | `/` |
-| 2 | **Mapa** con Amazon Location Service + MapLibre: zonas aproximadas (círculo ~500 m), pines solo para negocios verificados, lista inferior ordenada por distancia | `/mapa?q=` |
+| 2 | **Mapa** con Amazon Location Service + MapLibre: pin de área para zonas aproximadas (al tocarlo, círculo ~500 m), pin exacto solo para negocios verificados, lista ordenada por distancia | `/mapa?q=` |
 | 3 | **Búsqueda / lista** por texto y categoría, con filtros "Abierto ahora" y "Envío a domicilio" | `/buscar?q=` |
 | 4 | **Perfil del negocio**: fotos, categoría, horario (abierto/cerrado), zona, contacto, pagos, entrega, **muestrario** (ver abajo), botón "Ver catálogo completo" si hay `catalogUrl` y botón fijo "Pedir por WhatsApp" | `/negocio/:slug` |
 | 5 | **Registro / login de quien vende** con Cognito (`Authenticator` de Amplify en español) | `/vender` |
@@ -118,7 +118,7 @@ PrivateLocation
 
 1. Las coordenadas exactas **solo** se guardan en `PrivateLocation`. Nunca en `Business`, nunca en logs, nunca en respuestas públicas.
 2. `publicLat/publicLng` se calculan redondeando al **centro de la celda de geohash de precisión 6** (≈ 1.2 × 0.6 km). La función vive en `src/lib/geo.ts` y la usa el onboarding antes de guardar.
-3. El mapa dibuja un **círculo** para negocios no verificados. El pin exacto solo aparece si `verificationStatus === "VERIFIED"` **y** `showExactLocation === true`; en ese caso el pin usa `publicLat/publicLng` del negocio, que el seed pone exactas solo para esos casos.
+3. Los negocios no verificados se ven como **pin de área** en su punto público (centro de su celda) y, al seleccionarlos, con un **círculo** de ~500 m; nunca en su dirección real. El **pin exacto** (con palomita) solo aparece si `verificationStatus === "VERIFIED"` **y** `showExactLocation === true`; en ese caso usa `publicLat/publicLng` del negocio, que el seed pone exactas solo para esos casos. Los pines que comparten punto se separan unos píxeles en pantalla, sin cambiar coordenadas.
 4. No pedimos INE, CURP ni fecha de nacimiento. El teléfono solo se muestra si la persona dueña del negocio lo llenó.
 5. Registro con casilla de consentimiento que enlaza a `/privacidad`.
 6. Antes de dar por terminada una tarea que toque datos, comprobar que una consulta como invitado **no** puede leer `PrivateLocation` (`npm run probar-privacidad`).
@@ -203,9 +203,13 @@ Sin `--identifier`, Amplify nombra el sandbox con el usuario de Windows o Mac de
 ## 9. Git y seguridad
 
 - `main` siempre desplegable: es la demo oficial. Producción se despliega en dos partes:
-  - **Página:** la app Gen 3 `cerquita-hackaton` (https://cerquita-hackaton.amplify.app) publica cada cambio de `main`. Solo corre `npm install` y `npm run build` (no lee `amplify.yml`) y toma la configuración del backend de la variable `AMPLIFY_OUTPUTS_JSON`.
+  - **Página:** la app Gen 3 `cerquita-hackaton` (https://cerquita-hackaton.amplify.app) publica cada cambio de `main`. Solo corre `npm install` y `npm run build` (no lee `amplify.yml`) y toma la configuración del backend de la variable `AMPLIFY_OUTPUTS_GZIP_BASE64` (comprimida: la consola limita cada variable a 4096 bytes).
   - **Backend:** la app Gen 2 `cerquita-backend-produccion` (rama `produccion`). El workflow `backend-produccion.yml` la despliega solo cuando se une a `main` un cambio en `amplify/`, `src/lib/geo.ts` o las dependencias; también se puede correr a mano desde la pestaña Actions ("Run workflow"). Usa el rol `CerquitaGitHubDeploy`, que solo acepta la rama `main` de este repo.
-  - Si un despliegue del backend cambia la configuración (por ejemplo, se agrega un servicio nuevo), hay que actualizar `AMPLIFY_OUTPUTS_JSON` en la consola: `npx ampx generate outputs --app-id d1pjbr6nhtlkob --branch produccion --out-dir .amplify/produccion` y copiar ese archivo.
+  - **Esa variable es una copia; no se actualiza sola.** Si un PR agrega un servicio (como Location) o cambia el modelo de datos (`amplify/data/resource.ts`), cuando termine el workflow "Backend de producción":
+    1. `npx ampx generate outputs --app-id d1pjbr6nhtlkob --branch produccion --out-dir .amplify/produccion`
+    2. `node prepare-amplify-config.cjs --comprimir .amplify/produccion/amplify_outputs.json | Set-Clipboard` (en PowerShell)
+    3. Pegar en `AMPLIFY_OUTPUTS_GZIP_BASE64` en la consola y, en Deployments, "Create deployment".
+  - Los cambios que solo tocan la lógica de una Lambda no cambian la configuración.
 - Una rama por tarea (`feat/mapa`, `feat/perfil`, `feat/onboarding`…), PR pequeño, otra persona lo revisa.
 - **El repo es público.** Nunca subir llaves, `.env`, `amplify_outputs.json` ni `.amplify/`. Revisar el diff antes de cada push.
 - No modificar el modelo de datos sin avisar al equipo: rompe los sandboxes de los demás.

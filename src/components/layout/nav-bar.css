@@ -87,12 +87,15 @@
   filter: brightness(1.07);
 }
 
-.nav-bar-cta-icon {
-  flex: none;
-  width: 16px;
-  height: 20px;
-  object-fit: contain;
-  filter: brightness(0) invert(1);
+.nav-bar-login {
+  color: var(--color-menu);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.nav-bar-login:hover {
+  color: var(--color-primary);
 }
 
 /* Con cuatro enlaces, debajo de 420 px hay que apretar la fila para que no se salga de la pantalla. */
@@ -134,7 +137,7 @@
     justify-self: start;
   }
 
-  .nav-bar-cta {
+  .nav-bar-access {
     justify-self: end;
   }
 
