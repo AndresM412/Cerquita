@@ -34,12 +34,13 @@ console.log(`Probando como visitante sin sesión contra: ${outputsPath}\n`)
 try {
   const { data, errors } = await getClient().models.PrivateLocation.list()
   check(
-    (data?.length ?? 0) === 0,
+    (data?.length ?? 0) === 0 && Boolean(errors?.length) &&
+      Boolean(errors?.every((error) => /unauthorized|not authorized|access denied/i.test(error.message))),
     'Direcciones exactas (PrivateLocation) bloqueadas',
     `${data?.length ?? 0} registros visibles · ${errors?.[0]?.message ?? 'sin mensaje de error'}`,
   )
 } catch (error) {
-  check(true, 'Direcciones exactas (PrivateLocation) bloqueadas', message(error))
+  check(false, 'No se pudo comprobar el bloqueo de PrivateLocation', message(error))
 }
 
 // La búsqueda pública funciona y solo regresa datos públicos

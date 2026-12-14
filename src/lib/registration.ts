@@ -1,0 +1,209 @@
+import { normalizePhone } from './contact'
+import { toPublicLocation } from './geo'
+import { MAX_SHOWCASE_PRODUCTS } from './showcase'
+import { validatePhoto } from './photos'
+
+export const DELIVERY_DAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'] as const
+export type DeliveryDay = typeof DELIVERY_DAYS[number]
+export type DeliveryPointDraft = {
+  name: string
+  type: 'Punto público' | 'Recolección'
+  days: DeliveryDay[]
+  startTime: string
+}
+export type ProductDraft = {
+  draftId: string
+  name: string
+  description: string
+  presentation: string
+  price: string
+  photo?: File
+}
+export type RegistrationDraft = {
+  name: string
+  category: string
+  description: string
+  whatsapp: string
+  phone: string
+  instagram: string
+  website: string
+  catalogUrl: string
+  postalCode: string
+  tags: string[]
+  hours?: Record<string, string[][]>
+  paymentMethods: string[]
+  homeDelivery: boolean
+  businessPhoto?: File
+  location: { lat: number; lng: number; addressText: string; zoneLabel: string } | null
+  products: ProductDraft[]
+  deliveryPoints: DeliveryPointDraft[]
+  privacyAccepted: boolean
+}
+
+function requiredText(value: string, label: string, maxLength: number) {
+  const text = value.trim()
+  if (!text) throw new Error('Completa ' + label + '.')
+  if (text.length > maxLength) throw new Error(label + ' supera el máximo de ' + maxLength + ' caracteres.')
+  return text
+}
+
+function optionalText(value: string, maxLength: number) {
+  const text = value.trim()
+  if (text.length > maxLength) throw new Error('Uno de los textos supera el máximo de ' + maxLength + ' caracteres.')
+  return text || undefined
+}
+
+function contactPhone(value: string, required: boolean) {
+  let digits = normalizePhone(value)
+  if (!digits && !required) return undefined
+  if (digits.length === 10) digits = '52' + digits
+  if (digits.length < 10 || digits.length > 15) {
+    throw new Error('Escribe un teléfono válido con lada de país; para México puedes usar 10 dígitos.')
+  }
+  return digits
+}
+
+function optionalUrl(value: string) {
+  const text = value.trim()
+  if (!text) return undefined
+  try {
+    const url = new URL(text)
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error()
+    return url.href
+  } catch {
+    throw new Error('Los enlaces deben comenzar con https:// o http://.')
+  }
+}
+
+/** La entrega termina 15 minutos después; el final puede caer al día siguiente. */
+export function deliveryEndTime(startTime: string): string {
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime)) {
+    throw new Error('Selecciona una hora válida para la entrega.')
+  }
+  const [hours, minutes] = startTime.split(':').map(Number)
+  const end = (hours * 60 + minutes + 15) % (24 * 60)
+  return String(Math.floor(end / 60)).padStart(2, '0') + ':' + String(end % 60).padStart(2, '0')
+}
+
+/** No usa id de DynamoDB: Amplify lo genera. El sufijo evita colisiones de URL. */
+export function registrationSlug(name: string, token: string): string {
+  if (!/^[a-zA-Z0-9-]{1,80}$/.test(token)) throw new Error('El identificador del registro no es válido.')
+  const base = name.trim().toLowerCase().normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/g, '') || 'negocio'
+  return base + '-' + token
+}
+
+/** Separa los campos públicos de la ubicación y el consentimiento privados. */
+export function prepareRegistration(input: RegistrationDraft, token: string, privacyAcceptedAt: string) {
+  if (!input.privacyAccepted) throw new Error('Acepta el aviso de privacidad para continuar.')
+  if (!Number.isFinite(Date.parse(privacyAcceptedAt))) throw new Error('La fecha de aceptación no es válida.')
+  const name = requiredText(input.name, 'el nombre del negocio', 120)
+  const category = requiredText(input.category, 'la categoría', 80)
+  if (!/^\d{5}$/.test(input.postalCode.trim())) throw new Error('Escribe un código postal de 5 dígitos.')
+  const exact = input.location
+  if (!exact || !Number.isFinite(exact.lat) || !Number.isFinite(exact.lng)
+    || Math.abs(exact.lat) > 90 || Math.abs(exact.lng) > 180) {
+    throw new Error('Busca y confirma la ubicación antes de guardar.')
+  }
+  const zoneLabel = requiredText(exact.zoneLabel, 'la zona del negocio', 160)
+  if (!input.products.length || input.products.length > MAX_SHOWCASE_PRODUCTS) {
+    throw new Error('Agrega de 1 a ' + MAX_SHOWCASE_PRODUCTS + ' productos al muestrario.')
+  }
+  if (!input.deliveryPoints.length) throw new Error('Agrega al menos un punto de entrega.')
+  if (input.deliveryPoints.length > 20) throw new Error('Puedes registrar hasta 20 puntos de entrega.')
+  if (input.businessPhoto) validatePhoto(input.businessPhoto)
+  const products = prepareShowcaseProducts(input.products)
+
+  const deliveryPoints = input.deliveryPoints.map(point => {
+    if (!['Punto público', 'Recolección'].includes(point.type)) throw new Error('Selecciona un tipo de entrega válido.')
+    if (!point.days.length || point.days.some(day => !DELIVERY_DAYS.includes(day))) {
+      throw new Error('Selecciona los días de cada punto de entrega.')
+    }
+    return {
+      name: requiredText(point.name, 'el lugar de entrega', 160),
+      type: point.type,
+      days: [...new Set(point.days)],
+      startTime: point.startTime,
+      endTime: deliveryEndTime(point.startTime),
+    }
+  })
+  const paymentMethods = [...new Set(input.paymentMethods)]
+  if (paymentMethods.some(method => !['efectivo', 'transferencia', 'tarjeta'].includes(method))) {
+    throw new Error('Selecciona una forma de pago válida.')
+  }
+  const delivery = [...new Set([
+    ...deliveryPoints.map(point => point.type === 'Punto público' ? 'punto_medio' : 'recoger'),
+    ...(input.homeDelivery ? ['domicilio'] : []),
+  ])]
+  if (input.hours) {
+    for (const [day, intervals] of Object.entries(input.hours)) {
+      if (!['lun', 'mar', 'mie', 'jue', 'vie', 'sab', 'dom'].includes(day)) throw new Error('El horario contiene un día inválido.')
+      for (const interval of intervals) {
+        if (interval.length !== 2) throw new Error('El horario no está completo.')
+        deliveryEndTime(interval[0])
+        deliveryEndTime(interval[1])
+        if (interval[1] <= interval[0]) throw new Error('El cierre de atención debe ser posterior a la apertura.')
+      }
+    }
+  }
+  const approximate = toPublicLocation(exact)
+  return {
+    business: {
+      name,
+      slug: registrationSlug(name, token),
+      category,
+      description: optionalText(input.description, 160),
+      whatsapp: contactPhone(input.whatsapp, true)!,
+      phone: contactPhone(input.phone, false),
+      instagram: optionalText(input.instagram, 160),
+      website: optionalUrl(input.website),
+      catalogUrl: optionalUrl(input.catalogUrl),
+      postalCode: input.postalCode.trim(),
+      tags: input.tags.map(tag => tag.trim()).filter(Boolean).slice(0, 20),
+      hours: input.hours ? JSON.stringify(input.hours) : undefined,
+      paymentMethods,
+      delivery,
+      deliveryPoints,
+      publicLat: approximate.lat,
+      publicLng: approximate.lng,
+      zoneLabel,
+      verificationStatus: 'NONE' as const,
+      showExactLocation: false,
+    },
+    privateLocation: {
+      lat: exact.lat,
+      lng: exact.lng,
+      addressText: optionalText(exact.addressText, 500),
+      privacyAcceptedAt,
+    },
+    products,
+  }
+}
+
+export function newProduct(): ProductDraft {
+  return { draftId: crypto.randomUUID(), name: '', description: '', presentation: 'Por pieza', price: '' }
+}
+
+export function prepareShowcaseProducts(products: ProductDraft[]) {
+  if (products.length > MAX_SHOWCASE_PRODUCTS) throw new Error(`Puedes guardar hasta ${MAX_SHOWCASE_PRODUCTS} productos.`)
+  if (new Set(products.map(product => product.draftId)).size !== products.length) {
+    throw new Error('Hay un producto repetido en el formulario.')
+  }
+  return products.map(product => {
+    if (!/^[a-zA-Z0-9-]+$/.test(product.draftId)) throw new Error('El identificador del producto no es válido.')
+    const price = product.price.trim() ? Number(product.price) : undefined
+    if (price !== undefined && (!/^\d+(?:\.\d{1,2})?$/.test(product.price.trim()) || !Number.isFinite(price) || price <= 0)) {
+      throw new Error('El precio debe ser mayor que cero y tener como máximo dos decimales.')
+    }
+    if (product.photo) validatePhoto(product.photo)
+    return {
+      draftId: product.draftId,
+      name: requiredText(product.name, 'el nombre del producto', 120),
+      description: optionalText(product.description, 240),
+      presentation: requiredText(product.presentation, 'la presentación del producto', 80),
+      price,
+      available: true,
+    }
+  })
+}

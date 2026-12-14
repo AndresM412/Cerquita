@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest'
+import { deliveryEndTime, prepareRegistration, registrationSlug, type RegistrationDraft } from './registration'
+
+const draft = (): RegistrationDraft => ({
+  name: '  Tamales de Luan  ', category: 'Comida casera', description: '',
+  whatsapp: '55 1234 5678', phone: '', instagram: '', website: '', catalogUrl: '',
+  postalCode: '03020', tags: [], paymentMethods: ['efectivo'], homeDelivery: false,
+  privacyAccepted: true,
+  location: { lat: 19.38303, lng: -99.15946, addressText: 'Dirección privada de prueba', zoneLabel: 'Col. Narvarte' },
+  products: [{ draftId: 'producto-1', name: 'Tamal', description: '', presentation: 'Por pieza', price: '' }],
+  deliveryPoints: [{ name: 'Parque', type: 'Punto público', days: ['Mar'], startTime: '16:00' }],
+})
+const acceptedAt = '2026-12-13T23:00:00.000Z'
+
+describe('registro completo', () => {
+  it('separa la dirección exacta de lo público y prepara contactos y producto sin precio', () => {
+    const result = prepareRegistration(draft(), 'registro-1', acceptedAt)
+    expect(result.business.whatsapp).toBe('525512345678')
+    expect(result.business.name).toBe('Tamales de Luan')
+    expect(result.business).not.toHaveProperty('addressText')
+    expect(result.business).not.toHaveProperty('privacyAcceptedAt')
+    expect(result.business).not.toHaveProperty('owner')
+    expect(result.business).not.toHaveProperty('id')
+    expect(result.business.publicLat).not.toBe(draft().location!.lat)
+    expect(result.business.publicLng).not.toBe(draft().location!.lng)
+    expect(result.privateLocation.addressText).toBe('Dirección privada de prueba')
+    expect(result.privateLocation.privacyAcceptedAt).toBe(acceptedAt)
+    expect(result.products[0].price).toBeUndefined()
+    const priced = draft()
+    priced.products[0].price = '19.99'
+    expect(prepareRegistration(priced, 'registro-1', acceptedAt).products[0].price).toBe(19.99)
+  })
+
+  it('bloquea registros sin consentimiento, producto, entrega, zona válida o con más de seis productos', () => {
+    expect(() => prepareRegistration({ ...draft(), privacyAccepted: false }, 'registro-1', acceptedAt)).toThrow()
+    expect(() => prepareRegistration({ ...draft(), products: [] }, 'registro-1', acceptedAt)).toThrow()
+    expect(() => prepareRegistration({ ...draft(), deliveryPoints: [] }, 'registro-1', acceptedAt)).toThrow()
+    expect(() => prepareRegistration({ ...draft(), location: null }, 'registro-1', acceptedAt)).toThrow()
+    const products = Array.from({ length: 7 }, (_, index) => ({ ...draft().products[0], draftId: 'producto-' + index }))
+    expect(() => prepareRegistration({ ...draft(), products }, 'registro-1', acceptedAt)).toThrow()
+    expect(() => prepareRegistration({ ...draft(), catalogUrl: 'javascript:alert(1)' }, 'registro-1', acceptedAt)).toThrow()
+  })
+
+  it('aplica los 15 minutos y crea URL sin depender del id de DynamoDB', () => {
+    expect(deliveryEndTime('16:00')).toBe('16:15')
+    expect(deliveryEndTime('23:50')).toBe('00:05')
+    expect(() => deliveryEndTime('25:00')).toThrow()
+    expect(registrationSlug('Postrés de Karla', 'registro-1')).toBe('postres-de-karla-registro-1')
+  })
+})

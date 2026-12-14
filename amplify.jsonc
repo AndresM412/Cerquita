@@ -1,0 +1,8 @@
+// Configuración de la app de Amplify que publica la página (cerquita-hackaton).
+// No confundir con la carpeta amplify/, que es el backend Gen 2.
+{
+  "name": "cerquita-hackaton",
+  // React Router maneja las rutas en el navegador: si alguien abre o recarga /mapa,
+  // /negocio/:slug o /vender, Amplify debe servir index.html en vez de "Not Found".
+  "spa_fallback": "/index.html"
+}

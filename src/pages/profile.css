@@ -61,6 +61,15 @@
   font-weight: 700;
 }
 
+.profile-business-cover {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  object-fit: cover;
+  border-radius: var(--radius-photo);
+  margin-bottom: 16px;
+}
+
 .profile-main {
   width: min(100% - 48px, 1216px);
   margin-inline: auto;
@@ -212,6 +221,63 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24px;
 }
+
+.profile-showcase { display: grid; gap: 12px; }
+
+.profile-showcase-heading,
+.profile-product-actions,
+.profile-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.profile-showcase-heading { justify-content: space-between; }
+.profile-showcase-note { color: var(--color-text-secondary); font-size: 14px; }
+.profile-product-actions { margin-top: 8px; }
+
+.profile-product-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-primary-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.profile-product-button:hover:not(:disabled) { background: var(--color-primary-soft); }
+.profile-product-button.is-primary { background: var(--color-primary-text); color: var(--color-surface); }
+.profile-product-button.is-primary:hover:not(:disabled) { background: var(--color-menu); }
+.profile-product-button.is-danger { color: var(--color-danger); }
+.profile-product-button:disabled { opacity: .55; cursor: not-allowed; }
+
+.profile-product-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(480px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: clamp(16px, 4vw, 28px);
+  overflow: auto;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-lg);
+}
+
+.profile-product-dialog h2 { margin-bottom: 12px; }
+.profile-product-dialog::backdrop { background: var(--color-backdrop); }
+.profile-dialog-actions { justify-content: flex-end; margin-top: 16px; }
+.profile-product-dialog .profile-delete-confirm { background: var(--color-danger); color: var(--color-surface); }
 
 .profile-product {
   overflow: hidden;
