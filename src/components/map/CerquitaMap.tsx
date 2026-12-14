@@ -78,6 +78,7 @@ export function CerquitaMap({
   const pinMarkers = useRef<Marker[]>([])
   const originMarker = useRef<Marker | null>(null)
   const [loaded, setLoaded] = useState(false)
+  const [legendOpen, setLegendOpen] = useState(false)
   const [pinElements, setPinElements] = useState<Map<string, HTMLElement>>(new Map())
   /** Lo que se ve después de que la persona movió, acercó o alejó el mapa */
   const [view, setView] = useState<{ center: LatLng; radiusKm: number } | null>(null)
@@ -312,10 +313,10 @@ export function CerquitaMap({
       )}
 
       <div className="cerquita-map-controls">
-        <button type="button" aria-label="Acercar" onClick={() => zoomBy(1)}>
+        <button type="button" className="cerquita-map-zoom" aria-label="Acercar" onClick={() => zoomBy(1)}>
           <Icon name="plus" size={20} />
         </button>
-        <button type="button" aria-label="Alejar" onClick={() => zoomBy(-1)}>
+        <button type="button" className="cerquita-map-zoom" aria-label="Alejar" onClick={() => zoomBy(-1)}>
           <Icon name="minus" size={20} />
         </button>
         {onLocate && (
@@ -325,7 +326,17 @@ export function CerquitaMap({
         )}
       </div>
 
-      <div className="cerquita-map-legend">
+      <button
+        type="button"
+        className="cerquita-map-legend-toggle"
+        aria-expanded={legendOpen}
+        aria-label={legendOpen ? 'Ocultar leyenda del mapa' : 'Ver leyenda del mapa'}
+        onClick={() => setLegendOpen((open) => !open)}
+      >
+        <Icon name="info" size={18} />
+      </button>
+
+      <div className={legendOpen ? 'cerquita-map-legend is-open' : 'cerquita-map-legend'}>
         <span className="cerquita-map-legend-item">
           <span className="cerquita-map-legend-pin is-area">
             <img className="cerquita-map-legend-img" src={asset('pin-aproximado.png')} alt="" />

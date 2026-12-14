@@ -122,7 +122,7 @@
 .cerquita-map-search-area {
   position: absolute;
   z-index: 3;
-  top: 76px;
+  bottom: 84px;
   left: 50%;
   display: inline-flex;
   align-items: center;
@@ -215,10 +215,51 @@
   object-fit: contain;
 }
 
-@media (max-width: 560px) {
+@media (max-width: 720px) {
   .cerquita-map-legend {
+    display: none;
     gap: 8px;
     padding: 8px 12px;
     font-size: 11px;
+  }
+
+  .cerquita-map-legend.is-open {
+    display: inline-flex;
+  }
+
+  .cerquita-map-legend-toggle {
+    display: grid;
+  }
+
+  /* En celular el zoom es con dos dedos */
+  .cerquita-map-controls .cerquita-map-zoom {
+    display: none;
+  }
+
+  /* Buscar lugar: píldora corta que se expande al tocarla */
+  .cerquita-map-place-search {
+    right: auto;
+    width: 46px;
+    transition: width 0.2s ease;
+  }
+
+  .cerquita-map-place-search:focus-within {
+    width: calc(100% - 88px);
+  }
+
+  .cerquita-map-place-search .place-search-box {
+    position: relative;
+    padding-left: 0;
+  }
+
+  .cerquita-map-place-search .place-search-icon {
+    position: absolute;
+    left: 14px;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .cerquita-map-place-search .place-search-box input {
+    padding-left: 44px;
   }
 }
