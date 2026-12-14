@@ -54,7 +54,7 @@ Leyenda: ~~tachado~~ y `[x]` = hecho · `[~]` = parcial o en curso · `[ ]` = pe
 - **Panel del vendedor**: editar su negocio y productos.
 - **Privacidad**: el público solo recibe coordenadas aproximadas. Las exactas viven en otra tabla que solo lee su dueño.
 - **Datos semilla**: ~30 negocios realistas en 1 o 2 colonias para que la demo se vea viva.
-- **Nuestra Historia** (`/nuestra-historia`): página informativa del proyecto. Decisión de equipo del 13 dic: por ahora solo existe la vista y su enlace en la barra de navegación y en el pie; el contenido se escribe después.
+- **Nuestra Historia** (`/nuestra-historia`): cuenta el origen del proyecto, su inspiración en las nenis y cómo cuida la ubicación de los negocios. También aparece en la portada.
 
 ### Diferenciadores (en orden de prioridad, si da el tiempo)
 1. **Búsqueda con IA (Bedrock)**: texto libre a filtros estructurados.
@@ -317,6 +317,7 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 - [~] *(`MapPage` y su lista ya usan `searchNearby` (`feat/mapa`). Luis conectó `SearchPage` en `feat/busqueda-real` con texto y categoría en la API, ubicación del navegador o Narvarte como respaldo, filtros de abierto ahora, envío y verificados, fotos de S3, contacto real y orden por distancia. Pendientes comprobaciones en local y preview y revisión del PR; no modifica el mapa ni el perfil.)* **P3:** `SearchPage` con lista, filtros y orden por distancia; conectar `MapPage` y la lista inferior (bottom sheet) a `searchNearby`.
 
 - [~] **P4:** paso 3 del onboarding y `Dashboard` para editar. *(Luis implementó en `feat/registro-completo` fotos opcionales con validación y reducción de tamaño, subida a S3 y guardado de productos en DynamoDB. El registro exige entre 1 y 6 productos y al menos un punto de entrega. Guardado comprobado en sandbox `luis`; suite de 29 pruebas aprobada, lint sin advertencias y build exitoso. Pendientes PR, validación en producción y Dashboard.)*
+  - `cambio-disenio-registro-negocio`: el paso 3 sigue la distribución de Figma con foto, vista previa en vivo y tarjetas de detalles, precio y presentación. Mantiene la gestión de hasta seis productos en el mismo paso.
 
 - [x] *(Probado en sandbox con los datos semilla: sin sesión, `PrivateLocation` responde "Unauthorized" y `searchNearby`, el perfil y el muestrario no regresan `owner` ni coordenadas exactas. Repetido en sandbox `luis` después de guardar un registro real: 32 negocios encontrados, direcciones privadas bloqueadas y ninguna identidad de dueño expuesta en la búsqueda.)* **P1:** apoyar integración, revisar reglas de autorización y probar que `PrivateLocation` **no** sale en consultas públicas.
 
@@ -337,9 +338,9 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 ### Fase 3 · Integración y pulido (Lunes 14 dic, hasta las 16:00 CDMX)
 
 - [ ] **Todos (mañana):** prueba completa en celular real con la URL pública; lista de bugs y repartirlos.
-- [~] **P3:** vista **"Nuestra Historia"** (`/nuestra-historia`): ruta, página mínima, logo en la barra de navegación y enlace en el nav y en el pie *(decisión de equipo del 13 dic). Falta el contenido.*
+- [x] **P3:** vista **"Nuestra Historia"** (`/nuestra-historia`), enlazada desde la navegación y el pie de página. `feat/historia-contenido` agrega la historia del proyecto, la ilustración del barrio y el acceso al mapa tanto en la vista dedicada como en la portada.
 
-- [~] **P3:** pulido visual contra los bocetos, página `/privacidad`, favicon y título. *(Luis agregó `/privacidad`, consentimiento obligatorio en el registro y fecha de aceptación en `PrivateLocation`, probados en sandbox `luis` dentro de `feat/registro-completo`. Pendiente integrar mediante PR. La rama `LandingPagePulidoFront` ya pulió landing, NavBar compartida y colores de Mapa y Buscar; faltan favicon y título.)*
+- [~] **P3:** pulido visual contra los bocetos, página `/privacidad`, favicon y título. *(Luis agregó `/privacidad`, consentimiento obligatorio en el registro y fecha de aceptación en `PrivateLocation`, probados en sandbox `luis` dentro de `feat/registro-completo`. Pendiente integrar mediante PR. La rama `LandingPagePulidoFront` ya pulió landing, NavBar compartida y colores de Mapa y Buscar; faltan favicon y título. En `fix/altura-fotos-busqueda` (PR pendiente), Luis acotó las fotos de las tarjetas de búsqueda a 192 px de alto, con recorte sin deformación y sin desbordar sobre el texto; pendiente revisión visual en local y preview.)*
 - [ ] **P1:** revisar costos, permisos IAM mínimos, que no haya secretos en el repo y que los logs estén limpios.
 
 - [ ] **P2:** cuenta demo de vendedor y cuenta admin listas para el video.

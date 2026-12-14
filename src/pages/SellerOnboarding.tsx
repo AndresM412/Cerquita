@@ -6,7 +6,9 @@ import type { IconName } from '../components/Icon'
 import { APP_NAME } from '../config/brand'
 import { categoryOptions } from '../data/demo'
 import { geocodeAddress, type GeocodedPlace } from '../lib/location'
-import { PhotoInput, ShowcaseFields } from '../components/ShowcaseFields'
+import { RegistrationProductDetails, RegistrationProductPhoto, RegistrationProductPrice } from '../components/RegistrationProductFields'
+import { RegistrationProductPreview } from '../components/RegistrationProductPreview'
+import { BusinessPhotoPreview } from '../components/BusinessPhotoPreview'
 import { MAX_SHOWCASE_PRODUCTS } from '../lib/showcase'
 import {
   DELIVERY_DAYS, deliveryEndTime, LIMITS, newProduct,
@@ -209,25 +211,6 @@ export function SellerOnboarding() {
                       <input className="seller-input" id="business-tags" value={tags} onChange={e => setTags(e.target.value)} placeholder="Tamales, desayunos, pedidos" maxLength={LIMITS.tags} />
                     </section>
                     <section className="seller-card">
-                      <h2>Foto del negocio</h2>
-                      <PhotoInput id="business-photo" label="Foto de perfil del negocio" file={businessPhoto} onChange={setBusinessPhoto} />
-                    </section>
-                  </div>
-                  <div className="seller-stack">
-                    <section className="seller-card">
-                      <h2>Cómo pueden contactarte</h2>
-                      <label className="seller-field" htmlFor="business-whatsapp">WhatsApp</label>
-                      <input className="seller-input" id="business-whatsapp" type="tel" required maxLength={LIMITS.phone} autoComplete="tel" value={whatsapp} onChange={e => setWhatsapp(e.target.value)} placeholder="+52 55 1234 5678" />
-                      <label className="seller-field" htmlFor="business-phone">Teléfono adicional (opcional)</label>
-                      <input className="seller-input" id="business-phone" type="tel" maxLength={LIMITS.phone} value={phone} onChange={e => setPhone(e.target.value)} />
-                      <label className="seller-field" htmlFor="business-instagram">Instagram (opcional)</label>
-                      <input className="seller-input" id="business-instagram" maxLength={LIMITS.instagram} value={instagram} onChange={e => setInstagram(e.target.value)} placeholder="@tu.negocio" />
-                      <label className="seller-field" htmlFor="business-website">Página web (opcional)</label>
-                      <input className="seller-input" id="business-website" type="url" maxLength={LIMITS.url} value={website} onChange={e => setWebsite(e.target.value)} placeholder="https://" />
-                      <label className="seller-field" htmlFor="business-catalog">Enlace al catálogo completo (opcional)</label>
-                      <input className="seller-input" id="business-catalog" type="url" maxLength={LIMITS.url} value={catalogUrl} onChange={e => setCatalogUrl(e.target.value)} placeholder="https://" />
-                    </section>
-                    <section className="seller-card">
                       <h2>Pagos y atención</h2>
                       <span className="seller-field">Formas de pago (opcional)</span>
                       <div className="registration-checkboxes">
@@ -248,6 +231,24 @@ export function SellerOnboarding() {
                           <div><label className="seller-field" htmlFor="business-closes">Cierras a las</label><input className="seller-input" id="business-closes" type="time" required value={closes} onChange={e => setCloses(e.target.value)} /></div>
                         </div>
                       )}
+                    </section>
+                  </div>
+                  <div className="seller-stack">
+                    <BusinessPhotoPreview file={businessPhoto} name={name} description={description} category={category}
+                      categoryIcon={categoryOptions.find(([label]) => label === category)?.[1] as IconName | undefined}
+                      onChange={setBusinessPhoto} />
+                    <section className="seller-card">
+                      <h2>Cómo pueden contactarte</h2>
+                      <label className="seller-field" htmlFor="business-whatsapp">WhatsApp</label>
+                      <input className="seller-input" id="business-whatsapp" type="tel" required maxLength={LIMITS.phone} autoComplete="tel" value={whatsapp} onChange={e => setWhatsapp(e.target.value)} placeholder="+52 55 1234 5678" />
+                      <label className="seller-field" htmlFor="business-phone">Teléfono adicional (opcional)</label>
+                      <input className="seller-input" id="business-phone" type="tel" maxLength={LIMITS.phone} value={phone} onChange={e => setPhone(e.target.value)} />
+                      <label className="seller-field" htmlFor="business-instagram">Instagram (opcional)</label>
+                      <input className="seller-input" id="business-instagram" maxLength={LIMITS.instagram} value={instagram} onChange={e => setInstagram(e.target.value)} placeholder="@tu.negocio" />
+                      <label className="seller-field" htmlFor="business-website">Página web (opcional)</label>
+                      <input className="seller-input" id="business-website" type="url" maxLength={LIMITS.url} value={website} onChange={e => setWebsite(e.target.value)} placeholder="https://" />
+                      <label className="seller-field" htmlFor="business-catalog">Enlace al catálogo completo (opcional)</label>
+                      <input className="seller-input" id="business-catalog" type="url" maxLength={LIMITS.url} value={catalogUrl} onChange={e => setCatalogUrl(e.target.value)} placeholder="https://" />
                     </section>
                   </div>
                 </div>
@@ -276,23 +277,44 @@ export function SellerOnboarding() {
               )}
 
               {step === 3 && product && (
-                <div className="seller-columns">
-                  <section className="seller-card">
-                    <h1>Tu muestrario</h1>
-                    <p>Agrega de 1 a {MAX_SHOWCASE_PRODUCTS} productos. El catálogo completo puede ir en el enlace de tu negocio.</p>
+                <div className="registration-showcase">
+                  <section className="seller-card registration-showcase-selector">
+                    <div className="registration-showcase-heading">
+                      <div>
+                        <h1>{products.length === 1 ? 'Tu primer producto' : 'Tu muestrario'}</h1>
+                        <p className="seller-card-lead">Agrega de 1 a {MAX_SHOWCASE_PRODUCTS} productos. El catálogo completo puede ir en el enlace de tu negocio.</p>
+                      </div>
+                      <button type="button" className="seller-btn seller-btn-outline" disabled={products.length >= MAX_SHOWCASE_PRODUCTS} onClick={() => { setSelectedProduct(products.length); setProducts(current => [...current, newProduct()]) }}>
+                        <Icon name="plus" size={18} /> Agregar producto
+                      </button>
+                    </div>
                     <div className="registration-product-tabs" role="group" aria-label="Productos del muestrario">
-                      {products.map((item, index) => <button key={item.draftId} type="button" className={selectedProduct === index ? 'seller-day is-selected' : 'seller-day'} aria-pressed={selectedProduct === index} onClick={() => setSelectedProduct(index)}>{index + 1}</button>)}
+                      {products.map((item, index) => <button key={item.draftId} type="button" className={selectedProduct === index ? 'seller-day is-selected' : 'seller-day'} aria-pressed={selectedProduct === index} onClick={() => setSelectedProduct(index)}>{item.name.trim() || `Producto ${index + 1}`}</button>)}
                     </div>
-                    <PhotoInput key={product.draftId} id={'product-photo-' + product.draftId} label="Foto del producto" file={product.photo} onChange={file => updateProduct({ photo: file })} />
-                    <div className="registration-product-actions">
-                      <button type="button" className="seller-btn seller-btn-outline" disabled={products.length >= MAX_SHOWCASE_PRODUCTS} onClick={() => { setSelectedProduct(products.length); setProducts(current => [...current, newProduct()]) }}>Agregar otro producto</button>
-                      {products.length > 1 && <button type="button" className="seller-btn seller-btn-outline" onClick={() => { setProducts(current => current.filter((_, index) => index !== selectedProduct)); setSelectedProduct(0) }}>Quitar este producto</button>}
+                    {products.length > 1 && <button type="button" className="seller-btn seller-btn-outline seller-btn-small" onClick={() => { setProducts(current => current.filter((_, index) => index !== selectedProduct)); setSelectedProduct(Math.max(0, selectedProduct - 1)) }}>
+                      <Icon name="trash" size={16} /> Quitar este producto
+                    </button>}
+                  </section>
+                  <div className="registration-showcase-content">
+                    <section className="seller-card registration-showcase-photo">
+                      <h2>Foto del producto</h2>
+                      <p className="seller-card-lead">Una foto con luz natural ayuda a mostrar tu producto.</p>
+                      <RegistrationProductPhoto key={product.draftId} product={product} onChange={updateProduct} />
+                    </section>
+                    <div className="seller-stack registration-showcase-fields">
+                      <section className="seller-card">
+                        <h2>Detalles del producto</h2>
+                        <p className="seller-card-lead">Describe qué incluye, sus porciones o sabores disponibles.</p>
+                        <RegistrationProductDetails product={product} onChange={updateProduct} />
+                      </section>
+                      <section className="seller-card">
+                        <h2>Precio</h2>
+                        <p className="seller-card-lead">Indica si el precio es fijo o varía según el tamaño o la personalización.</p>
+                        <RegistrationProductPrice product={product} onChange={updateProduct} />
+                      </section>
                     </div>
-                  </section>
-                  <section className="seller-card">
-                    <h2>Producto {selectedProduct + 1} de {products.length}</h2>
-                    <ShowcaseFields product={product} onChange={updateProduct} />
-                  </section>
+                    <RegistrationProductPreview product={product} />
+                  </div>
                 </div>
               )}
 
