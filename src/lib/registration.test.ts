@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deliveryEndTime, prepareRegistration, registrationSlug, type RegistrationDraft } from './registration'
+import { deliveryEndTime, LIMITS, newProduct, prepareRegistration, prepareShowcaseProducts, registrationSlug, type RegistrationDraft } from './registration'
 
 const draft = (): RegistrationDraft => ({
   name: '  Tamales de Luan  ', category: 'Comida casera', description: '',
@@ -46,5 +46,14 @@ describe('registro completo', () => {
     expect(deliveryEndTime('23:50')).toBe('00:05')
     expect(() => deliveryEndTime('25:00')).toThrow()
     expect(registrationSlug('Postrés de Karla', 'registro-1')).toBe('postres-de-karla-registro-1')
+  })
+})
+
+describe('límites de los campos', () => {
+  it('rechaza nombres de producto y precios demasiado grandes', () => {
+    const product = { ...newProduct(), name: 'Pan' }
+    expect(() => prepareShowcaseProducts([{ ...product, name: 'x'.repeat(LIMITS.productName + 1) }])).toThrow('máximo')
+    expect(() => prepareShowcaseProducts([{ ...product, price: String(LIMITS.maxPrice + 1) }])).toThrow('mayor')
+    expect(prepareShowcaseProducts([{ ...product, price: '20' }])[0].price).toBe(20)
   })
 })

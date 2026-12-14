@@ -9,7 +9,7 @@ import { geocodeAddress, type GeocodedPlace } from '../lib/location'
 import { PhotoInput, ShowcaseFields } from '../components/ShowcaseFields'
 import { MAX_SHOWCASE_PRODUCTS } from '../lib/showcase'
 import {
-  DELIVERY_DAYS, deliveryEndTime, newProduct,
+  DELIVERY_DAYS, deliveryEndTime, LIMITS, newProduct,
   type DeliveryDay, type DeliveryPointDraft, type ProductDraft, type RegistrationDraft,
 } from '../lib/registration'
 import {
@@ -193,9 +193,9 @@ export function SellerOnboarding() {
                     <section className="seller-card">
                       <h1>Tu negocio</h1>
                       <label className="seller-field" htmlFor="business-name">Nombre del negocio</label>
-                      <input className="seller-input" id="business-name" required maxLength={120} value={name} onChange={e => setName(e.target.value)} placeholder="Ej. Tamales de Luan" />
+                      <input className="seller-input" id="business-name" required maxLength={LIMITS.businessName} value={name} onChange={e => setName(e.target.value)} placeholder="Ej. Tamales de Luan" />
                       <label className="seller-field" htmlFor="business-description">Descripción corta (opcional)</label>
-                      <textarea className="seller-textarea" id="business-description" rows={3} maxLength={160} value={description} onChange={e => setDescription(e.target.value)} />
+                      <textarea className="seller-textarea" id="business-description" rows={3} maxLength={LIMITS.description} value={description} onChange={e => setDescription(e.target.value)} />
                       <span className="seller-field">Categoría principal</span>
                       <div className="seller-categories" role="radiogroup" aria-label="Categoría del negocio">
                         {categoryOptions.map(([label, icon]) => (
@@ -206,7 +206,7 @@ export function SellerOnboarding() {
                         ))}
                       </div>
                       <label className="seller-field" htmlFor="business-tags">Palabras para encontrarte (opcional)</label>
-                      <input className="seller-input" id="business-tags" value={tags} onChange={e => setTags(e.target.value)} placeholder="Tamales, desayunos, pedidos" maxLength={300} />
+                      <input className="seller-input" id="business-tags" value={tags} onChange={e => setTags(e.target.value)} placeholder="Tamales, desayunos, pedidos" maxLength={LIMITS.tags} />
                     </section>
                     <section className="seller-card">
                       <h2>Foto del negocio</h2>
@@ -217,15 +217,15 @@ export function SellerOnboarding() {
                     <section className="seller-card">
                       <h2>Cómo pueden contactarte</h2>
                       <label className="seller-field" htmlFor="business-whatsapp">WhatsApp</label>
-                      <input className="seller-input" id="business-whatsapp" type="tel" required maxLength={30} autoComplete="tel" value={whatsapp} onChange={e => setWhatsapp(e.target.value)} placeholder="+52 55 1234 5678" />
+                      <input className="seller-input" id="business-whatsapp" type="tel" required maxLength={LIMITS.phone} autoComplete="tel" value={whatsapp} onChange={e => setWhatsapp(e.target.value)} placeholder="+52 55 1234 5678" />
                       <label className="seller-field" htmlFor="business-phone">Teléfono adicional (opcional)</label>
-                      <input className="seller-input" id="business-phone" type="tel" maxLength={30} value={phone} onChange={e => setPhone(e.target.value)} />
+                      <input className="seller-input" id="business-phone" type="tel" maxLength={LIMITS.phone} value={phone} onChange={e => setPhone(e.target.value)} />
                       <label className="seller-field" htmlFor="business-instagram">Instagram (opcional)</label>
-                      <input className="seller-input" id="business-instagram" maxLength={160} value={instagram} onChange={e => setInstagram(e.target.value)} placeholder="@tu.negocio" />
+                      <input className="seller-input" id="business-instagram" maxLength={LIMITS.instagram} value={instagram} onChange={e => setInstagram(e.target.value)} placeholder="@tu.negocio" />
                       <label className="seller-field" htmlFor="business-website">Página web (opcional)</label>
-                      <input className="seller-input" id="business-website" type="url" value={website} onChange={e => setWebsite(e.target.value)} placeholder="https://" />
+                      <input className="seller-input" id="business-website" type="url" maxLength={LIMITS.url} value={website} onChange={e => setWebsite(e.target.value)} placeholder="https://" />
                       <label className="seller-field" htmlFor="business-catalog">Enlace al catálogo completo (opcional)</label>
-                      <input className="seller-input" id="business-catalog" type="url" value={catalogUrl} onChange={e => setCatalogUrl(e.target.value)} placeholder="https://" />
+                      <input className="seller-input" id="business-catalog" type="url" maxLength={LIMITS.url} value={catalogUrl} onChange={e => setCatalogUrl(e.target.value)} placeholder="https://" />
                     </section>
                     <section className="seller-card">
                       <h2>Pagos y atención</h2>
@@ -301,7 +301,7 @@ export function SellerOnboarding() {
                   <section className="seller-card">
                     <h1>Puntos de entrega</h1>
                     <label className="seller-field" htmlFor="delivery-name">Lugar o referencia pública</label>
-                    <input className="seller-input" id="delivery-name" maxLength={160} value={pointName} onChange={e => setPointName(e.target.value)} placeholder="Ej. quiosco del parque" />
+                    <input className="seller-input" id="delivery-name" maxLength={LIMITS.deliveryPoint} value={pointName} onChange={e => setPointName(e.target.value)} placeholder="Ej. quiosco del parque" />
                     <p className="seller-help">Esta referencia será pública. Usa un lugar que quieras compartir con tus clientes.</p>
                     <label className="seller-field" htmlFor="delivery-type">Tipo de entrega</label>
                     <select className="seller-input" id="delivery-type" value={pointType} onChange={e => setPointType(e.target.value as DeliveryPointDraft['type'])}><option>Punto público</option><option>Recolección</option></select>
