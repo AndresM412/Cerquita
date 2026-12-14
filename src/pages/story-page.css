@@ -1,16 +1,8 @@
 .story {
-  padding-block: 64px 96px;
+  padding-block: clamp(32px, 6vw, 64px) clamp(48px, 8vw, 96px);
 }
 
 .story-container {
   width: min(100% - 48px, 1216px);
   margin-inline: auto;
-}
-
-.story h1 {
-  color: var(--color-title);
-  font-size: clamp(32px, 4vw, 44px);
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -.025em;
 }
