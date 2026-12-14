@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { distanceKm } from './geo'
 import {
   DEMO_CENTER,
-  buildZones,
+  PIN_SPREAD_PX,
   circleRing,
+  pinOffsets,
+  selectedZone,
   formatDistance,
   isFarFromDemo,
   isInMexico,
@@ -30,11 +32,20 @@ describe('map-features', () => {
     for (const [lng, lat] of ring) expect(distanceKm(zone, { lat, lng })).toBeCloseTo(0.5, 2)
   })
 
-  it('una zona por celda; los pines exactos y los negocios sin coordenadas no llevan círculo', () => {
-    const { features } = buildZones(businesses, 'b')
-    expect(features).toHaveLength(2)
-    expect(features[0].properties).toMatchObject({ count: 2, selected: true })
-    expect(features[1].properties).toMatchObject({ count: 1, selected: false })
+  it('solo el negocio de área seleccionado lleva círculo; los de punto exacto nunca', () => {
+    expect(selectedZone(businesses, null).features).toHaveLength(0)
+    expect(selectedZone(businesses, 'c').features).toHaveLength(1) // verificado sin permiso: área
+    expect(selectedZone(businesses, 'd').features).toHaveLength(0) // punto exacto
+    expect(selectedZone(businesses, 'e').features).toHaveLength(0) // sin coordenadas
+  })
+
+  it('los pines que comparten punto se separan en pantalla; los solos no se mueven', () => {
+    const offsets = pinOffsets(businesses)
+    expect(offsets.get('c')).toEqual([0, 0])
+    const [ax, ay] = offsets.get('a') ?? [0, 0]
+    const [bx, by] = offsets.get('b') ?? [0, 0]
+    expect(Math.hypot(ax - bx, ay - by)).toBeGreaterThanOrEqual(PIN_SPREAD_PX)
+    expect(offsets.has('e')).toBe(false)
   })
 
   it('origen: la zona que exploras, si no tu ubicación, si no la demo', () => {

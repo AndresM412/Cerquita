@@ -20,7 +20,11 @@
   text-align: center;
 }
 
-/* Pin de negocio verificado */
+/*
+ * Pines de negocio:
+ *  .is-exact → ubicación verificada: relleno morado con palomita
+ *  .is-area  → ubicación aproximada: blanco con borde morado (al seleccionarlo aparece su círculo)
+ */
 .cerquita-map-pin {
   display: flex;
   flex-direction: column;
@@ -33,20 +37,40 @@
 
 .cerquita-map-pin-dot {
   display: grid;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  box-shadow: var(--shadow-md);
+  place-items: center;
+  transition: transform 0.15s ease;
+}
+
+.cerquita-map-pin.is-exact .cerquita-map-pin-dot {
   width: 34px;
   height: 34px;
   border: 2px solid var(--color-surface);
-  border-radius: 50%;
   background: var(--color-primary);
-  box-shadow: var(--shadow-md);
   color: var(--color-surface);
-  place-items: center;
+}
+
+.cerquita-map-pin.is-area .cerquita-map-pin-dot {
+  border: 2px solid var(--color-primary);
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+
+.cerquita-map-pin:hover .cerquita-map-pin-dot {
+  transform: scale(1.1);
 }
 
 .cerquita-map-pin.is-selected .cerquita-map-pin-dot {
-  width: 40px;
-  height: 40px;
+  transform: scale(1.2);
   box-shadow: 0 0 0 4px var(--color-primary-ring), var(--shadow-lg);
+}
+
+.cerquita-map-pin.is-area.is-selected .cerquita-map-pin-dot {
+  background: var(--color-primary);
+  color: var(--color-surface);
 }
 
 .cerquita-map-pin-label {
@@ -181,16 +205,23 @@
   gap: 6px;
 }
 
-.cerquita-map-legend-item svg {
+.cerquita-map-legend-pin {
+  display: grid;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  place-items: center;
+}
+
+.cerquita-map-legend-pin.is-area {
+  border: 1.5px solid var(--color-primary);
+  background: var(--color-surface);
   color: var(--color-primary);
 }
 
-.cerquita-map-legend-zone {
-  width: 12px;
-  height: 12px;
-  border: 1px dashed var(--color-primary);
-  border-radius: 50%;
-  background: var(--color-primary-soft);
+.cerquita-map-legend-pin.is-exact {
+  background: var(--color-primary);
+  color: var(--color-surface);
 }
 
 @media (max-width: 560px) {

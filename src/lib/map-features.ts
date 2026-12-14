@@ -1,8 +1,9 @@
 /**
  * Qué dibuja el mapa, sin depender de MapLibre (para poder probarlo).
  *
- * Privacidad (AGENTS.md §5): un negocio sin verificar es un CÍRCULO de ~500 m alrededor de su
- * punto público (centro de su celda de geohash). Solo VERIFIED + showExactLocation lleva pin.
+ * Privacidad (AGENTS.md §5): cada negocio es un pin. Si es VERIFIED + showExactLocation, el pin
+ * marca su punto exacto. Si no, es un pin "de área" en su punto público (centro de su celda de
+ * geohash) y al tocarlo se dibuja su CÍRCULO de ~500 m: ahí está, sin decir dónde exactamente.
  */
 import { distanceKm, type LatLng } from './geo'
 
@@ -55,33 +56,57 @@ export function circleRing(center: LatLng, radiusM = ZONE_RADIUS_M, steps = 48):
   return ring
 }
 
-const zoneKey = (lat: number, lng: number) => `${lat.toFixed(5)},${lng.toFixed(5)}`
+const pointKey = (lat: number, lng: number) => `${lat.toFixed(5)},${lng.toFixed(5)}`
 
-/** Un círculo por celda: los negocios de la misma celda comparten zona. */
-export function buildZones(businesses: MapBusiness[], selectedId?: string | null): ZoneCollection {
-  const cells = new Map<string, { center: LatLng; ids: string[] }>()
-  for (const business of businesses) {
-    if (!business.id || !hasPosition(business) || showsExactPin(business)) continue
-    const key = zoneKey(business.publicLat, business.publicLng)
-    const cell = cells.get(key) ?? { center: { lat: business.publicLat, lng: business.publicLng }, ids: [] }
-    cell.ids.push(business.id)
-    cells.set(key, cell)
-  }
+/**
+ * El círculo de ~500 m del negocio seleccionado, si es de ubicación por área.
+ * Los demás negocios se ven solo como pin hasta que los tocas.
+ */
+export function selectedZone(businesses: MapBusiness[], selectedId?: string | null): ZoneCollection {
+  const selected = selectedId ? businesses.find((business) => business.id === selectedId) : undefined
+  if (!selected || !hasPosition(selected) || showsExactPin(selected)) return { type: 'FeatureCollection', features: [] }
   return {
     type: 'FeatureCollection',
-    features: [...cells].map(([key, cell]) => ({
-      type: 'Feature',
-      properties: { key, count: cell.ids.length, selected: selectedId != null && cell.ids.includes(selectedId) },
-      geometry: { type: 'Polygon', coordinates: [circleRing(cell.center)] },
-    })),
+    features: [
+      {
+        type: 'Feature',
+        properties: { key: pointKey(selected.publicLat, selected.publicLng), count: 1, selected: true },
+        geometry: { type: 'Polygon', coordinates: [circleRing({ lat: selected.publicLat, lng: selected.publicLng })] },
+      },
+    ],
   }
 }
 
-/** Negocios de una zona (para saber a quién seleccionar al tocar un círculo). */
-export function businessesInZone<T extends MapBusiness>(businesses: T[], key: string): T[] {
-  return businesses.filter(
-    (business) => hasPosition(business) && !showsExactPin(business) && zoneKey(business.publicLat, business.publicLng) === key,
-  )
+/** Separación en pantalla entre pines que comparten punto */
+export const PIN_SPREAD_PX = 18
+
+/**
+ * Los negocios de la misma zona comparten punto público, así que sus pines quedarían encimados.
+ * Se acomodan en un anillo de unos píxeles alrededor de ese punto: solo cambia el dibujo en
+ * pantalla, nunca las coordenadas (no revela nada de la ubicación real).
+ * Regresa el desplazamiento [x, y] en píxeles de cada negocio (por id).
+ */
+export function pinOffsets(businesses: MapBusiness[]): Map<string, [number, number]> {
+  const groups = new Map<string, string[]>()
+  for (const business of businesses) {
+    if (!business.id || !hasPosition(business)) continue
+    const key = pointKey(business.publicLat, business.publicLng)
+    groups.set(key, [...(groups.get(key) ?? []), business.id])
+  }
+  const offsets = new Map<string, [number, number]>()
+  for (const ids of groups.values()) {
+    if (ids.length === 1) {
+      offsets.set(ids[0], [0, 0])
+      continue
+    }
+    // Radio para que pines vecinos del anillo queden separados ~PIN_SPREAD_PX
+    const radius = Math.max(PIN_SPREAD_PX, (PIN_SPREAD_PX * ids.length) / (2 * Math.PI))
+    ids.forEach((id, index) => {
+      const angle = (index / ids.length) * 2 * Math.PI - Math.PI / 2
+      offsets.set(id, [Math.round(radius * Math.cos(angle)), Math.round(radius * Math.sin(angle))])
+    })
+  }
+  return offsets
 }
 
 /**

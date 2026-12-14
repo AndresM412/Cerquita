@@ -8,11 +8,11 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import type { LatLng } from '../../lib/geo'
 import { getLocationConfig, mapStyleUrl } from '../../lib/location'
 import {
-  buildZones,
-  businessesInZone,
   hasPosition,
   MAP_MAX_BOUNDS,
   movedEnough,
+  pinOffsets,
+  selectedZone,
   showsExactPin,
   type MapBusiness,
   type OriginKind,
@@ -26,7 +26,8 @@ type Props = {
   origin: LatLng
   originKind: OriginKind
   selectedId?: string | null
-  onSelect?: (id: string) => void
+  /** Tocar un pin (id) o el mapa vacío (null) */
+  onSelect?: (id: string | null) => void
   /** Botón "Mi ubicación" */
   onLocate?: () => void
   /** Botón "Buscar en esta zona" (aparece al arrastrar el mapa): recibe el centro del mapa */
@@ -45,9 +46,12 @@ function cssColor(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 }
 
+type PinBusiness = MapBusiness & { id: string; publicLat: number; publicLng: number }
+
 /**
- * Mapa de Amazon Location con MapLibre.
- * Negocios sin verificar → círculo de ~500 m. Verificados con punto exacto → pin.
+ * Mapa de Amazon Location con MapLibre. Cada negocio es un pin:
+ *  - con palomita (relleno): ubicación exacta, solo VERIFIED + showExactLocation;
+ *  - de área (contorno): ubicación aproximada; al seleccionarlo aparece su círculo de ~500 m.
  * El punto de origen se marca en el mapa y se puede cambiar arrastrando + "Buscar en esta zona".
  */
 export function CerquitaMap({
@@ -69,14 +73,14 @@ export function CerquitaMap({
   const [draggedTo, setDraggedTo] = useState<LatLng | null>(null)
   const config = getLocationConfig()
 
-  // Los handlers de MapLibre se registran una sola vez; leemos siempre los datos más recientes
-  const latest = useRef({ businesses, onSelect })
+  // Los handlers de MapLibre se registran una sola vez; leemos siempre el más reciente
+  const latestOnSelect = useRef(onSelect)
   useEffect(() => {
-    latest.current = { businesses, onSelect }
+    latestOnSelect.current = onSelect
   })
 
   const pins = useMemo(
-    () => businesses.filter((b): b is MapBusiness & { id: string } => !!b.id && hasPosition(b) && showsExactPin(b)),
+    () => businesses.filter((b): b is PinBusiness => !!b.id && hasPosition(b)),
     [businesses],
   )
 
@@ -108,32 +112,23 @@ export function CerquitaMap({
         id: 'zones-fill',
         type: 'fill',
         source: ZONES,
-        paint: {
-          'fill-color': primary,
-          'fill-opacity': ['case', ['get', 'selected'], 0.3, 0.14],
-        },
+        paint: { 'fill-color': primary, 'fill-opacity': 0.2 },
       })
       map.addLayer({
         id: 'zones-line',
         type: 'line',
         source: ZONES,
-        paint: {
-          'line-color': primary,
-          'line-width': ['case', ['get', 'selected'], 3, 1.5],
-          'line-dasharray': [2, 2],
-          'line-opacity': 0.7,
-        },
+        paint: { 'line-color': primary, 'line-width': 2, 'line-dasharray': [2, 2], 'line-opacity': 0.8 },
       })
       setLoaded(true)
     })
 
-    map.on('click', 'zones-fill', (event) => {
-      const key = event.features?.[0]?.properties?.key
-      const first = typeof key === 'string' ? businessesInZone(latest.current.businesses, key)[0] : undefined
-      if (first?.id) latest.current.onSelect?.(first.id)
+    // Tocar el mapa vacío quita la selección (los toques en un pin los maneja el pin)
+    map.on('click', (event) => {
+      const target = event.originalEvent.target
+      if (target instanceof Element && target.closest('.maplibregl-marker')) return
+      latestOnSelect.current?.(null)
     })
-    map.on('mouseenter', 'zones-fill', () => (map.getCanvas().style.cursor = 'pointer'))
-    map.on('mouseleave', 'zones-fill', () => (map.getCanvas().style.cursor = ''))
 
     // Solo cuenta lo que mueve la persona (arrastrar), no lo que movemos nosotros
     let dragging = false
@@ -162,7 +157,7 @@ export function CerquitaMap({
     map.flyTo({ center: [origin.lng, origin.lat], zoom: Math.max(map.getZoom(), START_ZOOM - 1), duration: 800 })
   }, [loaded, origin])
 
-  // Marca del origen: punto azul si eres tú; pin de "buscando aquí" si exploras o es la demo
+  // Marca del origen: punto azul si eres tú; etiqueta "Buscando aquí" si exploras o es la demo
   useEffect(() => {
     const map = mapRef.current
     originMarker.current?.remove()
@@ -182,22 +177,23 @@ export function CerquitaMap({
       .addTo(map)
   }, [loaded, origin, originKind])
 
-  // Círculos de zona (y cuál está seleccionado)
+  // Círculo de ~500 m solo del negocio de área seleccionado
   useEffect(() => {
     const source = mapRef.current?.getSource<GeoJSONSource>(ZONES)
-    if (loaded && source) void source.setData(buildZones(businesses, selectedId))
+    if (loaded && source) void source.setData(selectedZone(businesses, selectedId))
   }, [loaded, businesses, selectedId])
 
-  // Pines de negocios verificados: el contenido lo dibuja React con createPortal
+  // Un pin por negocio; el contenido lo dibuja React con createPortal
   useEffect(() => {
     const map = mapRef.current
     if (!loaded || !map) return
+    const offsets = pinOffsets(pins)
     const elements = new Map<string, HTMLElement>()
     pinMarkers.current = pins.map((business) => {
       const element = document.createElement('div')
       elements.set(business.id, element)
-      return new maplibregl.Marker({ element, anchor: 'bottom' })
-        .setLngLat([business.publicLng as number, business.publicLat as number])
+      return new maplibregl.Marker({ element, anchor: 'bottom', offset: offsets.get(business.id) ?? [0, 0] })
+        .setLngLat([business.publicLng, business.publicLat])
         .addTo(map)
     })
     setPinElements(elements)
@@ -206,6 +202,14 @@ export function CerquitaMap({
       pinMarkers.current = []
     }
   }, [loaded, pins])
+
+  // El pin seleccionado queda encima de los demás
+  useEffect(() => {
+    pinElements.forEach((element, id) => {
+      const marker = element.closest('.maplibregl-marker')
+      if (marker instanceof HTMLElement) marker.style.zIndex = id === selectedId ? '2' : ''
+    })
+  }, [pinElements, selectedId])
 
   const showSearchArea = !!onSearchArea && !!draggedTo && movedEnough(origin, draggedTo)
 
@@ -231,19 +235,21 @@ export function CerquitaMap({
       {pins.map((business) => {
         const element = pinElements.get(business.id)
         if (!element) return null
+        const exact = showsExactPin(business)
         const selected = business.id === selectedId
         const name = business.name ?? 'Negocio'
+        const classes = ['cerquita-map-pin', exact ? 'is-exact' : 'is-area', selected ? 'is-selected' : '']
         return createPortal(
           <button
             type="button"
-            className={selected ? 'cerquita-map-pin is-selected' : 'cerquita-map-pin'}
-            aria-label={`${name}, ubicación verificada`}
+            className={classes.join(' ').trim()}
+            aria-label={`${name}, ${exact ? 'ubicación verificada' : 'zona aproximada'}`}
             aria-pressed={selected}
             onClick={() => onSelect?.(business.id)}
           >
             {selected && <span className="cerquita-map-pin-label">{name}</span>}
             <span className="cerquita-map-pin-dot">
-              <Icon name="check-circle" size={18} />
+              <Icon name={exact ? 'check-circle' : 'storefront'} size={exact ? 18 : 16} />
             </span>
           </button>,
           element,
@@ -281,11 +287,15 @@ export function CerquitaMap({
 
       <div className="cerquita-map-legend">
         <span className="cerquita-map-legend-item">
-          <span className="cerquita-map-legend-zone" />
+          <span className="cerquita-map-legend-pin is-area">
+            <Icon name="storefront" size={10} />
+          </span>
           Zona aproximada
         </span>
         <span className="cerquita-map-legend-item">
-          <Icon name="check-circle" size={16} />
+          <span className="cerquita-map-legend-pin is-exact">
+            <Icon name="check-circle" size={10} />
+          </span>
           Ubicación verificada
         </span>
       </div>

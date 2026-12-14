@@ -57,9 +57,9 @@ export function MapPage() {
   )
 
   // Al tocar un círculo o pin, la tarjeta se asoma en la lista (con el mouse en la lista, no se mueve)
-  function selectFromMap(id: string) {
+  function selectFromMap(id: string | null) {
     setSelectedId(id)
-    cardRefs.current.get(id)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    if (id) cardRefs.current.get(id)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }
 
   function searchFrom(point: LatLng | null) {
