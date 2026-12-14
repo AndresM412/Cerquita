@@ -27,7 +27,7 @@ Hackathon AWS desde Cero (Código Facilito). **Code freeze: lun 14 dic, 16:00 CD
 | # | Funcionalidad | Ruta |
 |---|---|---|
 | 1 | **Landing**: propuesta de valor, buscador, CTAs "Buscar cerca de mí" y "Registrar mi negocio" | `/` |
-| 2 | **Mapa** con Amazon Location Service + MapLibre: zonas aproximadas (círculo ~500 m), pines solo para negocios verificados, lista inferior ordenada por distancia | `/mapa?q=` |
+| 2 | **Mapa** con Amazon Location Service + MapLibre: pin de área para zonas aproximadas (al tocarlo, círculo ~500 m), pin exacto solo para negocios verificados, lista ordenada por distancia | `/mapa?q=` |
 | 3 | **Búsqueda / lista** por texto y categoría, con filtros "Abierto ahora" y "Envío a domicilio" | `/buscar?q=` |
 | 4 | **Perfil del negocio**: fotos, categoría, horario (abierto/cerrado), zona, contacto, pagos, entrega, **muestrario** (ver abajo), botón "Ver catálogo completo" si hay `catalogUrl` y botón fijo "Pedir por WhatsApp" | `/negocio/:slug` |
 | 5 | **Registro / login de quien vende** con Cognito (`Authenticator` de Amplify en español) | `/vender` |
@@ -117,7 +117,7 @@ PrivateLocation
 
 1. Las coordenadas exactas **solo** se guardan en `PrivateLocation`. Nunca en `Business`, nunca en logs, nunca en respuestas públicas.
 2. `publicLat/publicLng` se calculan redondeando al **centro de la celda de geohash de precisión 6** (≈ 1.2 × 0.6 km). La función vive en `src/lib/geo.ts` y la usa el onboarding antes de guardar.
-3. El mapa dibuja un **círculo** para negocios no verificados. El pin exacto solo aparece si `verificationStatus === "VERIFIED"` **y** `showExactLocation === true`; en ese caso el pin usa `publicLat/publicLng` del negocio, que el seed pone exactas solo para esos casos.
+3. Los negocios no verificados se ven como **pin de área** en su punto público (centro de su celda) y, al seleccionarlos, con un **círculo** de ~500 m; nunca en su dirección real. El **pin exacto** (con palomita) solo aparece si `verificationStatus === "VERIFIED"` **y** `showExactLocation === true`; en ese caso usa `publicLat/publicLng` del negocio, que el seed pone exactas solo para esos casos. Los pines que comparten punto se separan unos píxeles en pantalla, sin cambiar coordenadas.
 4. No pedimos INE, CURP ni fecha de nacimiento. El teléfono solo se muestra si la persona dueña del negocio lo llenó.
 5. Registro con casilla de consentimiento que enlaza a `/privacidad`.
 6. Antes de dar por terminada una tarea que toque datos, comprobar que una consulta como invitado **no** puede leer `PrivateLocation` (`npm run probar-privacidad`).

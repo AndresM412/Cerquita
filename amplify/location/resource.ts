@@ -17,10 +17,12 @@ export const MAP_STYLE = 'Standard'
  */
 const ALLOWED_REFERERS = [
   'https://cerquita-hackaton.amplify.app/*',
-  'https://*.cerquita-hackaton.amplify.app/*', // vistas previas de los PR
+  // Vistas previas de los PR: Amplify Gen 3 las publica como pr-21-xxxx--cerquita-hackaton.amplify.app
+  // (con "--", no como subdominio)
+  'https://*--cerquita-hackaton.amplify.app/*',
+  'https://*.cerquita-hackaton.amplify.app/*',
   'http://localhost:*',
   'http://127.0.0.1:*',
-  'https://pr-20-bmzp--cerquita-hackaton.amplify.app/*',
 ]
 
 /**
@@ -37,6 +39,9 @@ export function createLocationApiKey(stack: Stack) {
     keyName,
     description: 'Cerquita: mapa y búsqueda de direcciones desde el navegador',
     noExpiry: true,
+    // AWS no deja cambiar las restricciones de una key usada en los últimos 7 días sin
+    // confirmarlo; sin esto, agregar un sitio a la lista hace fallar el despliegue
+    forceUpdate: true,
     restrictions: {
       allowActions: [
         'geo-maps:GetTile',
