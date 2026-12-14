@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mapStyleUrl, parsePlace } from './location'
+import { mapStyleUrl, parsePlace, parseSuggestions } from './location'
 
 describe('parsePlace', () => {
   it('toma el punto (lng, lat) y la colonia de District', () => {
@@ -23,6 +23,33 @@ describe('parsePlace', () => {
   it('regresa null si no hay resultado', () => {
     expect(parsePlace(undefined)).toBeNull()
     expect(parsePlace({ Address: { District: 'Narvarte' } })).toBeNull()
+  })
+})
+
+describe('parsePlace: código postal', () => {
+  it('lo toma si trae 5 dígitos y lo omite si no viene', () => {
+    expect(parsePlace({ Position: [-89.66, 20.96], Address: { PostalCode: '97000' } })?.postalCode).toBe('97000')
+    expect(parsePlace({ Position: [-89.66, 20.96], Address: {} })).not.toHaveProperty('postalCode')
+  })
+})
+
+describe('parseSuggestions', () => {
+  it('usa la dirección completa, cae al título y quita repetidos y vacíos', () => {
+    expect(
+      parseSuggestions([
+        { PlaceId: 'a', Address: { Label: 'Pitágoras 10, Narvarte Oriente, CDMX' } },
+        { PlaceId: 'b', Title: 'Mérida, Yucatán' },
+        { PlaceId: 'c', Address: { Label: 'Pitágoras 10, Narvarte Oriente, CDMX' } },
+        { PlaceId: 'd' },
+      ]),
+    ).toEqual([
+      { id: 'a', label: 'Pitágoras 10, Narvarte Oriente, CDMX' },
+      { id: 'b', label: 'Mérida, Yucatán' },
+    ])
+  })
+
+  it('regresa una lista vacía si no hay resultados', () => {
+    expect(parseSuggestions(undefined)).toEqual([])
   })
 })
 

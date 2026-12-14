@@ -211,11 +211,11 @@ type OriginNoticeProps = {
 function OriginNotice({ kind, geoStatus, outsideMexico, canGoBack, onGoBack }: OriginNoticeProps) {
   let message: string
   if (kind === 'user') message = 'Negocios cerca de tu ubicación.'
-  else if (kind === 'explore') message = 'Buscando alrededor del punto que elegiste en el mapa.'
+  else if (kind === 'explore') message = 'Buscando alrededor del lugar que elegiste en el mapa.'
   else if (outsideMexico)
-    message = 'Cerquita por ahora funciona solo en México: te mostramos la Ciudad de México. Arrastra el mapa para explorar.'
+    message = 'Cerquita por ahora funciona solo en México: te mostramos la Ciudad de México. Busca otro lugar arriba del mapa.'
   else if (geoStatus === 'asking') message = 'Buscando tu ubicación…'
-  else message = 'No pudimos ver tu ubicación: te mostramos Narvarte, CDMX. Arrastra el mapa para explorar.'
+  else message = 'No pudimos ver tu ubicación: te mostramos Narvarte, CDMX. Busca tu zona arriba del mapa.'
 
   return (
     <p className="map-notice">

@@ -18,6 +18,7 @@ import {
   type OriginKind,
 } from '../../lib/map-features'
 import { Icon } from '../Icon'
+import { PlaceSearch } from '../search/PlaceSearch'
 import './cerquita-map.css'
 
 type Props = {
@@ -30,7 +31,10 @@ type Props = {
   onSelect?: (id: string | null) => void
   /** Botón "Mi ubicación" */
   onLocate?: () => void
-  /** Botón "Buscar en esta zona" (aparece al arrastrar el mapa): recibe el centro del mapa */
+  /**
+   * Cambiar el punto de búsqueda: "Buscar en esta zona" (al arrastrar, con el centro del mapa)
+   * o un lugar elegido en la barra de búsqueda del mapa
+   */
   onSearchArea?: (center: LatLng) => void
 }
 
@@ -256,6 +260,20 @@ export function CerquitaMap({
           business.id,
         )
       })}
+
+      {onSearchArea && (
+        <PlaceSearch
+          className="cerquita-map-place-search"
+          label="Buscar un lugar en el mapa"
+          placeholder="Busca una colonia, calle o ciudad"
+          near={origin}
+          onPick={(place) => {
+            // Solo movemos el punto de búsqueda; el lugar no se guarda en ningún lado
+            onSearchArea({ lat: place.lat, lng: place.lng })
+            setDraggedTo(null)
+          }}
+        />
+      )}
 
       {showSearchArea && (
         <button
