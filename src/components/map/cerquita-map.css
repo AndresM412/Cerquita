@@ -37,8 +37,8 @@
 
 .cerquita-map-pin-dot {
   display: grid;
-  width: clamp(40px, 3.6vw, 48px);
-  height: clamp(40px, 3.6vw, 48px);
+  width: clamp(32px, 2.8vw, 38px);
+  height: clamp(32px, 2.8vw, 38px);
   place-items: center;
   transition: transform 0.15s ease;
 }
@@ -203,15 +203,9 @@
 
 .cerquita-map-legend-pin {
   display: grid;
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
   place-items: center;
-}
-
-/* El pin aproximado es cuadrado y pesa más: se reduce para que la leyenda se vea pareja. */
-.cerquita-map-legend-pin.is-area .cerquita-map-legend-img {
-  width: 80%;
-  height: 80%;
 }
 
 .cerquita-map-legend-img {
