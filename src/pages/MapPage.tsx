@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Icon } from '../components/Icon'
-import { TopNav } from '../components/TopNav'
+import { NavBar } from '../components/layout/NavBar'
 import { asset, mapBusinesses, mapFilters } from '../data/demo'
 import './map.css'
 
@@ -26,7 +26,7 @@ export function MapPage() {
 
   return (
     <div className="map-page">
-      <TopNav active="mapa" />
+      <NavBar />
 
       <main className="map-layout">
         <aside className="map-panel" aria-label="Resultados de negocios">

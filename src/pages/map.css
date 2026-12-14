@@ -1,8 +1,26 @@
 .map-page {
+  position: relative;
+  isolation: isolate;
   display: flex;
   min-height: 100vh;
   flex-direction: column;
   background: var(--color-landing-bg);
+}
+
+/* Lavado morado suave que asoma detrás del NavBar, como en la portada. */
+.map-page::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 320px;
+  background: linear-gradient(
+    180deg,
+    var(--color-primary-ring) 0%,
+    var(--color-primary-soft) 52%,
+    transparent 100%
+  );
+  pointer-events: none;
 }
 
 .map-layout {
@@ -26,6 +44,7 @@
   align-items: center;
   gap: 8px;
   padding: 16px;
+  border-bottom: 1px solid var(--color-primary-border);
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
 }
@@ -98,9 +117,9 @@
   border-radius: var(--radius-pill);
   background: var(--color-landing-bg);
   color: var(--color-slate-700);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 16px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
 }
 
 .map-chip.is-active {
@@ -120,9 +139,9 @@
 
 .map-results-bar p {
   color: var(--color-ink-soft);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
-  line-height: 20px;
+  line-height: 24px;
 }
 
 .map-sort {
@@ -132,7 +151,9 @@
   border: 0;
   background: transparent;
   color: var(--color-text-aux);
-  font-size: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
 }
 
 .map-sort:hover {
@@ -156,6 +177,7 @@
   border-radius: 24px;
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
+  cursor: pointer;
 }
 
 .map-card.is-selected {
@@ -191,9 +213,9 @@
   align-items: center;
   gap: 4px;
   color: var(--color-ink);
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
-  line-height: 24px;
+  line-height: 25px;
 }
 
 .map-card-verified {
@@ -206,8 +228,9 @@
   align-items: center;
   gap: 4px;
   color: var(--color-ink-soft);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
 }
 
 .map-card-rating svg {
@@ -216,8 +239,8 @@
 
 .map-card-meta {
   color: var(--color-text-aux);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 14px;
+  line-height: 20px;
 }
 
 .map-open {
@@ -225,22 +248,27 @@
   font-weight: 600;
 }
 
+/* Misma familia visual que el chip "Comercio local en tu colonia" de la landing. */
 .map-card-cta {
   display: flex;
   align-items: center;
   justify-content: center;
   margin-top: 10px;
-  padding: 8px 12px;
+  padding: 6px 14px;
+  border: 1px solid var(--color-primary-border);
   border-radius: var(--radius-pill);
-  background: var(--color-primary);
-  color: var(--color-surface);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: .025em;
   text-decoration: none;
 }
 
 .map-card-cta:hover {
-  background: var(--color-primary-hover);
+  background: var(--color-primary-wash-strong);
+  border-color: var(--color-primary-ring);
 }
 
 /* Mapa */
@@ -491,30 +519,33 @@
 }
 
 @media (max-width: 980px) {
+  /* En el celular el mapa va primero y se queda fijo arriba: la lista larga se
+     desplaza por debajo y el mapa nunca desaparece. */
   .map-layout {
-    flex-direction: column;
+    flex-direction: column-reverse;
+  }
+
+  .map-canvas {
+    position: sticky;
+    top: 0;
+    z-index: 8;
+    height: 42vh;
+    min-height: 0;
   }
 
   .map-panel {
     width: 100%;
     border-right: 0;
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 0;
   }
 
   .map-cards {
-    max-height: 420px;
-  }
-
-  .map-canvas {
-    min-height: 60vh;
+    max-height: none;
+    overflow: visible;
   }
 }
 
 @media (max-width: 560px) {
-  .map-card-title h3 {
-    font-size: 15px;
-  }
-
   .map-legend {
     gap: 8px;
     padding: 8px 12px;
