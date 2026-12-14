@@ -206,7 +206,8 @@ cerquita/
 │   │   ├── BusinessCard.tsx · business-card.css
 │   │   ├── business-morph-card.tsx · business-morph-card.css  # destacados de la landing
 │   │   ├── Icon.tsx
-│   │   └── layout/NavBar.tsx · nav-bar.css # nav compartida (todas las páginas)
+│   │   ├── layout/NavBar.tsx · nav-bar.css # nav compartida (todas las páginas)
+│   │   └── layout/Footer.tsx · footer.css # pie compartido (Inicio, Buscar, Nuestra Historia)
 │   └── pages/
 │       ├── Landing.tsx · landing.css      # /
 │       ├── MapPage.tsx · map.css          # /mapa?q=

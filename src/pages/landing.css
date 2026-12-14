@@ -86,24 +86,6 @@
 .landing-featured .landing-section-row { align-items: flex-end; }
 .landing-featured .landing-section-row p { margin-top: 4px; }
 
-/* Pie navy: marca y enlaces a la izquierda, nota de privacidad a la derecha. */
-.landing-footer { position: relative; background: var(--color-menu); color: var(--color-on-dark-soft); }
-.landing-footer-row { display: grid; gap: 16px; padding-block: 32px; font-size: 12px; line-height: 18px; }
-.landing-footer strong { margin-right: 4px; color: var(--color-on-dark); font-size: 13px; font-weight: 700; }
-.landing-footer span { margin-right: 4px; }
-.landing-footer-links { display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 8px; }
-.landing-footer-links a { color: var(--color-on-dark-soft); }
-.landing-footer-links a:hover { color: var(--color-primary-contrast); }
-.landing-footer-links a + a::before { content: '·'; margin-right: 8px; }
-.landing-footer-note { max-width: 72ch; }
-
-/* En pantallas angostas los enlaces se parten en dos renglones y el punto quedaría
-   huérfano al inicio de la línea; ahí se separan solo con el espacio. */
-@media (max-width: 619px) {
-  .landing-footer-links { gap: 4px 12px; }
-  .landing-footer-links a + a::before { content: none; }
-}
-
 @media (min-width: 620px) {
   .landing-search { flex-direction: row; align-items: center; }
   .landing-search button { padding: 14px 24px; }
@@ -122,5 +104,4 @@
   .landing-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .landing-featured { padding-block: 40px 0; }
   .landing-businesses { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .landing-footer-row { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); align-items: start; gap: 48px; }
 }

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { BusinessCard } from '../components/BusinessCard'
 import { Icon } from '../components/Icon'
+import { Footer } from '../components/layout/Footer'
 import { NavBar } from '../components/layout/NavBar'
 import { searchBusinesses, subcategories } from '../data/demo'
 import './search.css'
@@ -94,6 +95,8 @@ export function SearchPage() {
           Ver en mapa
         </Link>
       </main>
+
+      <Footer />
     </div>
   )
 }

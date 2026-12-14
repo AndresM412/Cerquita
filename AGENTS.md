@@ -144,7 +144,7 @@ src/
   lib/        amplify-client.ts  assets.ts  geo.ts  hours.ts  contact.ts  showcase.ts
   hooks/      useGeolocation.ts  useNearbyBusinesses.ts
   components/ BusinessCard.tsx  business-morph-card.tsx  Icon.tsx
-              layout/NavBar.tsx
+              layout/NavBar.tsx  layout/Footer.tsx
   pages/      Landing  MapPage  SearchPage  ProfilePage  StoryPage
               SellerAuth  SellerOnboarding
 scripts/seed.ts
