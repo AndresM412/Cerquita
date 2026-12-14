@@ -5,6 +5,7 @@ import { MapPage } from './pages/MapPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { SearchPage } from './pages/SearchPage'
 import { SellerAuth } from './pages/SellerAuth'
+import { StoryPage } from './pages/StoryPage'
 
 export function AppRoutes() {
   return (
@@ -12,6 +13,7 @@ export function AppRoutes() {
       <Route index element={<Landing />} />
       <Route path="mapa" element={<MapPage />} />
       <Route path="buscar" element={<SearchPage />} />
+      <Route path="nuestra-historia" element={<StoryPage />} />
       <Route path="negocio/:slug" element={<ProfilePage />} />
       <Route path="vender" element={<SellerAuth />} />
       <Route path="*" element={

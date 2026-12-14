@@ -12,6 +12,7 @@ const imageUrls: Record<string, string> = {
   'bella-nails-18e626.png': new URL('../assets/bella-nails-18e626.png', import.meta.url).href,
   'hero-74749f.png': new URL('../assets/hero-74749f.png', import.meta.url).href,
   'la-abejita-18e626.png': new URL('../assets/la-abejita-18e626.png', import.meta.url).href,
+  'logo-cerquita.png': new URL('../assets/logo-cerquita.png', import.meta.url).href,
   'map-bg-full.png': new URL('../assets/map-bg-full.png', import.meta.url).href,
   'map-postres.png': new URL('../assets/map-postres.png', import.meta.url).href,
   'map-tacos.png': new URL('../assets/map-tacos.png', import.meta.url).href,

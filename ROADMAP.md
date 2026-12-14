@@ -54,6 +54,7 @@ Leyenda: ~~tachado~~ y `[x]` = hecho · `[~]` = parcial o en curso · `[ ]` = pe
 - **Panel del vendedor**: editar su negocio y productos.
 - **Privacidad**: el público solo recibe coordenadas aproximadas. Las exactas viven en otra tabla que solo lee su dueño.
 - **Datos semilla**: ~30 negocios realistas en 1 o 2 colonias para que la demo se vea viva.
+- **Nuestra Historia** (`/nuestra-historia`): página informativa del proyecto. Decisión de equipo del 13 dic: por ahora solo existe la vista y su enlace en la barra de navegación; el contenido se escribe después.
 
 ### Diferenciadores (en orden de prioridad, si da el tiempo)
 1. **Búsqueda con IA (Bedrock)**: texto libre a filtros estructurados.
@@ -300,6 +301,7 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 ### Fase 3 · Integración y pulido (Lunes 14 dic, hasta las 16:00 CDMX)
 - [ ] **Todos (mañana):** prueba completa en celular real con la URL pública; lista de bugs y repartirlos.
 - [ ] **P3:** pulido visual contra los bocetos, página `/privacidad`, favicon y título.
+- [~] **P3:** vista **"Nuestra Historia"** (`/nuestra-historia`): ruta, página mínima, logo en la barra de navegación y enlace en el nav *(decisión de equipo del 13 dic). Falta el contenido y el enlace en el pie de página.*
 - [ ] **P1:** revisar costos, permisos IAM mínimos, que no haya secretos en el repo y que los logs estén limpios.
 - [ ] **P2:** cuenta demo de vendedor y cuenta admin listas para el video.
 - [ ] **P4:** **README** (ver sección 8) y exportar el diagrama a `docs/arquitectura.png`.

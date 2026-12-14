@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { createSearchParams, Link, useNavigate } from 'react-router-dom'
 import { APP_NAME } from '../config/brand'
 import { BusinessMorphCard } from '../components/business-morph-card'
+import { NavBar } from '../components/layout/NavBar'
 import { asset as imageAsset } from '../lib/assets'
 import './landing.css'
 
@@ -59,22 +60,7 @@ export function Landing() {
 
   return (
     <div className="landing">
-      <header className="landing-header">
-        <div className="landing-header-row landing-container">
-          <Link className="landing-brand" to="/">
-            <span className="landing-brand-icon"><Icon name="marca" /></span>
-            {APP_NAME}
-          </Link>
-          <nav className="landing-nav" aria-label="Navegación principal">
-            <Link to="/" aria-current="page">Inicio</Link>
-            <Link to="/mapa">Mapa</Link>
-            <Link to="/buscar">Buscar</Link>
-          </nav>
-          <Link className="landing-primary landing-register" to="/vender">
-            <Icon name="registro" /> Registrar mi negocio
-          </Link>
-        </div>
-      </header>
+      <NavBar />
 
       <main className="landing-main landing-container">
         <section className="landing-hero" aria-labelledby="landing-title">
