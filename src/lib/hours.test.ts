@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatTime, getOpenStatus, mexicoCityTime } from './hours'
+import { formatTime, getOpenStatus, mexicoCityTime, weeklySchedule } from './hours'
 
 // Lunes 14 dic 2026, 15:00 en CDMX (UTC-6) = 21:00 UTC
 const mondayAfternoon = new Date('2026-12-14T21:00:00Z')
@@ -19,5 +19,13 @@ describe('hours', () => {
     expect(getOpenStatus(weekdays, mondayNight)).toEqual({ open: false, opensAt: 'mañana 9 am' })
     expect(getOpenStatus(null, mondayAfternoon)).toEqual({ open: false, opensAt: null })
     expect(formatTime('09:30')).toBe('9:30 am')
+  })
+
+  it('arma el horario de la semana, con días cerrados, o nada si no hay horario', () => {
+    const week = weeklySchedule(weekdays)
+    expect(week).toHaveLength(7)
+    expect(week[0]).toEqual({ day: 'Lunes', text: '9 am – 8 pm' })
+    expect(week[6]).toEqual({ day: 'Domingo', text: 'Cerrado' })
+    expect(weeklySchedule('{"lun":[]}')).toEqual([])
   })
 })

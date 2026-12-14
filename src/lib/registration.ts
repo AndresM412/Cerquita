@@ -3,6 +3,20 @@ import { toPublicLocation } from './geo'
 import { MAX_SHOWCASE_PRODUCTS } from './showcase'
 import { validatePhoto } from './photos'
 
+/** Máximo de caracteres de cada campo: lo usan los formularios (maxLength) y la validación al guardar. */
+export const LIMITS = {
+  businessName: 60,
+  description: 160,
+  tags: 150,
+  phone: 20,
+  instagram: 60,
+  url: 300,
+  productName: 50,
+  productDescription: 160,
+  deliveryPoint: 80,
+  maxPrice: 99999,
+} as const
+
 export const DELIVERY_DAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'] as const
 export type DeliveryDay = typeof DELIVERY_DAYS[number]
 export type DeliveryPointDraft = {
@@ -41,20 +55,20 @@ export type RegistrationDraft = {
   privacyAccepted: boolean
 }
 
-function requiredText(value: string, label: string, maxLength: number) {
+export function requiredText(value: string, label: string, maxLength: number) {
   const text = value.trim()
   if (!text) throw new Error('Completa ' + label + '.')
   if (text.length > maxLength) throw new Error(label + ' supera el máximo de ' + maxLength + ' caracteres.')
   return text
 }
 
-function optionalText(value: string, maxLength: number) {
+export function optionalText(value: string, maxLength: number) {
   const text = value.trim()
   if (text.length > maxLength) throw new Error('Uno de los textos supera el máximo de ' + maxLength + ' caracteres.')
   return text || undefined
 }
 
-function contactPhone(value: string, required: boolean) {
+export function contactPhone(value: string, required: boolean) {
   let digits = normalizePhone(value)
   if (!digits && !required) return undefined
   if (digits.length === 10) digits = '52' + digits
@@ -64,9 +78,10 @@ function contactPhone(value: string, required: boolean) {
   return digits
 }
 
-function optionalUrl(value: string) {
+export function optionalUrl(value: string) {
   const text = value.trim()
   if (!text) return undefined
+  if (text.length > LIMITS.url) throw new Error('Los enlaces pueden tener hasta ' + LIMITS.url + ' caracteres.')
   try {
     const url = new URL(text)
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error()
@@ -99,7 +114,7 @@ export function registrationSlug(name: string, token: string): string {
 export function prepareRegistration(input: RegistrationDraft, token: string, privacyAcceptedAt: string) {
   if (!input.privacyAccepted) throw new Error('Acepta el aviso de privacidad para continuar.')
   if (!Number.isFinite(Date.parse(privacyAcceptedAt))) throw new Error('La fecha de aceptación no es válida.')
-  const name = requiredText(input.name, 'el nombre del negocio', 120)
+  const name = requiredText(input.name, 'el nombre del negocio', LIMITS.businessName)
   const category = requiredText(input.category, 'la categoría', 80)
   if (!/^\d{5}$/.test(input.postalCode.trim())) throw new Error('Escribe un código postal de 5 dígitos.')
   const exact = input.location
@@ -122,7 +137,7 @@ export function prepareRegistration(input: RegistrationDraft, token: string, pri
       throw new Error('Selecciona los días de cada punto de entrega.')
     }
     return {
-      name: requiredText(point.name, 'el lugar de entrega', 160),
+      name: requiredText(point.name, 'el lugar de entrega', LIMITS.deliveryPoint),
       type: point.type,
       days: [...new Set(point.days)],
       startTime: point.startTime,
@@ -154,10 +169,10 @@ export function prepareRegistration(input: RegistrationDraft, token: string, pri
       name,
       slug: registrationSlug(name, token),
       category,
-      description: optionalText(input.description, 160),
+      description: optionalText(input.description, LIMITS.description),
       whatsapp: contactPhone(input.whatsapp, true)!,
       phone: contactPhone(input.phone, false),
-      instagram: optionalText(input.instagram, 160),
+      instagram: optionalText(input.instagram, LIMITS.instagram),
       website: optionalUrl(input.website),
       catalogUrl: optionalUrl(input.catalogUrl),
       postalCode: input.postalCode.trim(),
@@ -197,11 +212,12 @@ export function prepareShowcaseProducts(products: ProductDraft[]) {
     if (price !== undefined && (!/^\d+(?:\.\d{1,2})?$/.test(product.price.trim()) || !Number.isFinite(price) || price <= 0)) {
       throw new Error('El precio debe ser mayor que cero y tener como máximo dos decimales.')
     }
+    if (price !== undefined && price > LIMITS.maxPrice) throw new Error('El precio no puede ser mayor a $' + LIMITS.maxPrice + '.')
     if (product.photo) validatePhoto(product.photo)
     return {
       draftId: product.draftId,
-      name: requiredText(product.name, 'el nombre del producto', 120),
-      description: optionalText(product.description, 240),
+      name: requiredText(product.name, 'el nombre del producto', LIMITS.productName),
+      description: optionalText(product.description, LIMITS.productDescription),
       presentation: requiredText(product.presentation, 'la presentación del producto', 80),
       price,
       available: true,
