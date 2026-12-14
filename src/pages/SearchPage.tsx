@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
-import { TopNav } from '../components/TopNav'
+import { Footer } from '../components/layout/Footer'
+import { NavBar } from '../components/layout/NavBar'
 import { APP_NAME } from '../config/brand'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useNearbyBusinesses } from '../hooks/useNearbyBusinesses'
@@ -25,6 +26,7 @@ export function SearchPage() {
 function SearchResults({ onRetry }: { onRetry: () => void }) {
   const [params, setParams] = useSearchParams()
   const text = params.get('q')?.trim() ?? ''
+  const [query, setQuery] = useState(text)
   const category = params.get('category')?.trim() ?? ''
   const filters = {
     openNow: params.get('open') === '1',
@@ -66,9 +68,28 @@ function SearchResults({ onRetry }: { onRetry: () => void }) {
 
   return (
     <div className="search-page">
-      <SearchNavigation key={text} initialQuery={text} onSubmit={(query) => changeParam('q', query.trim())} />
+      <NavBar />
 
       <main className="search-main">
+        <form
+          className="search-bar"
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault()
+            changeParam('q', query.trim())
+          }}
+        >
+          <Icon name="search" size={20} className="search-bar-icon" />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Buscar por nombre, categoría o descripción"
+            aria-label="Buscar negocios por nombre, categoría o descripción"
+          />
+          <button className="search-bar-btn" type="submit">Buscar</button>
+        </form>
+
         <div className="search-subchips" role="group" aria-label="Categorías de negocios en esta zona">
           {['', ...categories].map((item) => (
             <button key={item} type="button"
@@ -137,15 +158,10 @@ function SearchResults({ onRetry }: { onRetry: () => void }) {
 
         <Link className="search-fab" to={mapHref}><Icon name="map" size={18} />Ver en mapa</Link>
       </main>
+
+      <Footer />
     </div>
   )
-}
-
-/** La búsqueda escrita se conserva hasta enviarla; atrás/adelante restaura el texto de la URL. */
-function SearchNavigation({ initialQuery, onSubmit }: { initialQuery: string; onSubmit: (query: string) => void }) {
-  const [query, setQuery] = useState(initialQuery)
-  return <TopNav active="buscar" searchValue={query} onSearchChange={setQuery}
-    onSearchSubmit={() => onSubmit(query)} searchPlaceholder="Buscar por nombre, categoría o descripción" />
 }
 
 function SearchBusinessCard({ business }: { business: NearbyBusiness }) {

@@ -1,0 +1,72 @@
+/* Pie navy compartido: marca y enlaces a la izquierda, nota de privacidad a la derecha. */
+.site-footer {
+  position: relative;
+  background: var(--color-menu);
+  color: var(--color-on-dark-soft);
+}
+
+.site-footer-inner {
+  display: grid;
+  gap: 16px;
+  width: min(100% - 48px, 1216px);
+  margin-inline: auto;
+  padding-block: 32px;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.site-footer strong {
+  margin-right: 4px;
+  color: var(--color-on-dark);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.site-footer span {
+  margin-right: 4px;
+}
+
+.site-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin-top: 8px;
+}
+
+.site-footer-links a {
+  color: var(--color-on-dark-soft);
+}
+
+.site-footer-links a:hover {
+  color: var(--color-primary-contrast);
+}
+
+.site-footer-links a + a::before {
+  content: '·';
+  margin-right: 8px;
+}
+
+.site-footer-note {
+  max-width: 72ch;
+}
+
+/* En pantallas angostas los enlaces se parten en dos renglones y el punto quedaría
+   huérfano al inicio de la línea; ahí se separan solo con el espacio. */
+@media (max-width: 619px) {
+  .site-footer-links {
+    gap: 4px 12px;
+  }
+
+  .site-footer-links a + a::before {
+    content: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .site-footer-inner {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+    align-items: start;
+    gap: 48px;
+    width: min(100% - 64px, 1216px);
+  }
+}

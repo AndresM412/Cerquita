@@ -1,3 +1,4 @@
+import { Footer } from '../components/layout/Footer'
 import { NavBar } from '../components/layout/NavBar'
 import './story-page.css'
 
@@ -15,6 +16,7 @@ export function StoryPage() {
           <h1>Nuestra Historia</h1>
         </div>
       </main>
+      <Footer />
     </>
   )
 }
