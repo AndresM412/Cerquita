@@ -69,6 +69,27 @@ export async function getBusinessBySlug(slug: string): Promise<Business | null> 
   return data[0] ?? null
 }
 
+/** Mismo identificador estable que usa publishShowcase al guardar el negocio. */
+export async function getSellerBusinessId(userId: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(userId))
+  const hex = Array.from(new Uint8Array(digest).slice(0, 16), (byte) => byte.toString(16).padStart(2, '0')).join('')
+  return `seller-${hex}`
+}
+
+export async function getOwnBusiness(user: { userId: string; username: string }): Promise<Business | null> {
+  const { data, errors } = await getSellerClient().models.Business.get(
+    { id: await getSellerBusinessId(user.userId) },
+    { selectionSet: [...PUBLIC_BUSINESS_FIELDS, 'owner'] as const },
+  )
+  if (errors?.length) throw new Error(errors[0].message)
+  if (!data) return null
+  const { owner, ...business } = data
+  if (owner !== `${user.userId}::${user.username}` && owner !== user.userId && owner !== user.username) {
+    throw new Error('No se pudo confirmar quién es dueño del negocio.')
+  }
+  return business
+}
+
 /** Muestrario de un negocio. */
 export async function listShowcase(businessId: string): Promise<Product[]> {
   const { data, errors } = await getClient().models.Product.listProductByBusinessId(

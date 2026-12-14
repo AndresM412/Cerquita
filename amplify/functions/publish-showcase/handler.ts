@@ -11,12 +11,20 @@ const db = DynamoDBDocumentClient.from(new DynamoDBClient({}), {
 const s3 = new S3Client({})
 const hash = (value: string | Buffer) => createHash('sha256').update(value).digest('hex')
 
+async function uploadPhoto(id: string, photo: Buffer) {
+  const key = `business-photos/published/${id}-${hash(photo).slice(0, 16)}.jpg`
+  await s3.send(new PutObjectCommand({
+    Bucket: process.env.PHOTOS_BUCKET_NAME, Key: key, Body: photo, ContentType: 'image/jpeg',
+  }))
+  return key
+}
+
 export const handler: Schema['publishShowcase']['functionHandler'] = async ({ identity, arguments: args }) => {
   if (!identity || !('sub' in identity) || !('username' in identity) || !identity.sub || !identity.username) {
     throw new Error('Inicia sesión para publicar.')
   }
 
-  const { business, product } = readPublication(args)
+  const { business, businessPhoto, product } = readPublication(args)
   const owner = `${identity.sub}::${identity.username}`
   const businessId = `seller-${hash(identity.sub).slice(0, 32)}`
   const businessTable = process.env.BUSINESS_TABLE_NAME
@@ -30,9 +38,10 @@ export const handler: Schema['publishShowcase']['functionHandler'] = async ({ id
   const transaction: NonNullable<TransactWriteCommand['input']['TransactItems']> = []
 
   if (!existing) {
+    const photoKeys = businessPhoto ? [await uploadPhoto(`${businessId}-cover`, businessPhoto)] : undefined
     transaction.push({ Put: {
       TableName: businessTable,
-      Item: { ...business, id: businessId, slug, owner, verificationStatus: 'NONE',
+      Item: { ...business, id: businessId, slug, owner, photoKeys, verificationStatus: 'NONE',
         showExactLocation: false, createdAt: now, updatedAt: now },
       ConditionExpression: 'attribute_not_exists(id)',
     } })
@@ -51,11 +60,7 @@ export const handler: Schema['publishShowcase']['functionHandler'] = async ({ id
     }))
     if (saved?.owner === owner && saved.businessId === businessId) return slug
 
-    const photoKey = `business-photos/published/${id}-${hash(product.photo).slice(0, 16)}.jpg`
-    await s3.send(new PutObjectCommand({
-      Bucket: process.env.PHOTOS_BUCKET_NAME, Key: photoKey, Body: product.photo,
-      ContentType: 'image/jpeg',
-    }))
+    const photoKey = await uploadPhoto(id, product.photo)
     transaction.push({ Put: {
       TableName: productTable,
       Item: { id, businessId, owner, name: product.name, description: product.description,

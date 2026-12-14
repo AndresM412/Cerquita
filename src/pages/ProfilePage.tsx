@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
+import { SellerAccessLinks } from '../components/SellerAccessLinks'
 import { getProfile } from '../data/demo'
 import { getBusinessBySlug, listShowcase, photoUrl, type Business, type Product } from '../lib/amplify-client'
 import { phoneLink, whatsappLink } from '../lib/contact'
@@ -14,7 +15,7 @@ export function ProfilePage() {
 
 type PublicProduct = Product & { image?: string }
 type ProfileState = { status: 'loading' | 'error' | 'missing' }
-  | { status: 'ready'; business: Business; products: PublicProduct[] }
+  | { status: 'ready'; business: Business; products: PublicProduct[]; cover?: string }
 
 function ProfileLoader({ slug }: { slug: string }) {
   const [state, setState] = useState<ProfileState>({ status: 'loading' })
@@ -28,12 +29,16 @@ function ProfileLoader({ slug }: { slug: string }) {
           if (active) setState({ status: 'missing' })
           return
         }
-        const showcase = await listShowcase(business.id)
+        const coverKey = business.photoKeys?.[0]
+        const [showcase, cover] = await Promise.all([
+          listShowcase(business.id),
+          coverKey ? photoUrl(coverKey).catch(() => undefined) : undefined,
+        ])
         const products = await Promise.all(showcase.filter((product) => product.available !== false).map(async (product) => ({
           ...product,
           image: product.photoKey ? await photoUrl(product.photoKey).catch(() => undefined) : undefined,
         })))
-        if (active) setState({ status: 'ready', business, products })
+        if (active) setState({ status: 'ready', business, products, cover })
       } catch {
         if (active) setState({ status: 'error' })
       }
@@ -42,7 +47,7 @@ function ProfileLoader({ slug }: { slug: string }) {
     return () => { active = false }
   }, [attempt, slug])
 
-  if (state.status === 'ready') return <PublishedProfile business={state.business} products={state.products} />
+  if (state.status === 'ready') return <PublishedProfile business={state.business} products={state.products} cover={state.cover} />
   if (state.status === 'missing') return <DemoProfile slug={slug} />
   return (
     <main className="route-notice">
@@ -58,8 +63,9 @@ function ProfileLoader({ slug }: { slug: string }) {
   )
 }
 
-function PublishedProfile({ business, products }: { business: Business; products: PublicProduct[] }) {
+function PublishedProfile({ business, products, cover }: { business: Business; products: PublicProduct[]; cover?: string }) {
   const [copied, setCopied] = useState(false)
+  const [coverFailed, setCoverFailed] = useState(false)
   const whatsapp = whatsappLink(business.whatsapp, `Hola, vi ${business.name} en Cerquita. ¿Me puedes dar más información?`)
   const handle = business.instagram?.replace(/^@/, '')
   const catalogUrl = /^https?:\/\//i.test(business.catalogUrl ?? '') ? business.catalogUrl : null
@@ -68,10 +74,12 @@ function PublishedProfile({ business, products }: { business: Business; products
     <div className="profile-page">
       <header className="profile-topbar">
         <Link className="profile-back" to="/buscar"><Icon name="arrow-left" size={20} /> Explorar</Link>
+        <SellerAccessLinks className="seller-access-profile" profileSlug={business.slug} />
       </header>
       <main className="profile-main profile-grid">
         <div className="profile-column">
           <section className="profile-card">
+            {cover && !coverFailed && <img className="profile-business-cover" src={cover} alt={`Foto de ${business.name}`} onError={() => setCoverFailed(true)} />}
             <h1>{business.name}</h1>
             <p className="profile-subtitle">{business.category}</p>
             {business.description && <p>{business.description}</p>}

@@ -61,6 +61,15 @@
   font-weight: 700;
 }
 
+.profile-business-cover {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  object-fit: cover;
+  border-radius: var(--radius-card);
+  margin-bottom: 16px;
+}
+
 .profile-main {
   width: min(100% - 48px, 1216px);
   margin-inline: auto;

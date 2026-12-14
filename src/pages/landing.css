@@ -13,6 +13,8 @@
 .landing-primary:hover { background: var(--color-primary-hover); }
 .landing-primary .landing-icon, .landing-category-highlight .landing-icon { filter: brightness(0); }
 .landing-register { padding: 8px 12px; border-radius: var(--radius-pill); }
+.landing-account { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.landing-login { color: var(--color-primary-text); font-size: 14px; font-weight: 600; }
 
 .landing-main { padding-block: 32px 64px; }
 .landing-hero { display: grid; align-items: center; gap: 24px; }

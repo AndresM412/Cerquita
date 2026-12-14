@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { createSearchParams, Link, useNavigate } from 'react-router-dom'
 import { APP_NAME } from '../config/brand'
+import { SellerAccessLinks } from '../components/SellerAccessLinks'
 import './landing.css'
 
 const asset = (name: string) => `${import.meta.env.BASE_URL}cerquita-inicio/${name}`
@@ -67,9 +68,11 @@ export function Landing() {
             <Link to="/mapa">Mapa</Link>
             <Link to="/buscar">Buscar</Link>
           </nav>
-          <Link className="landing-primary landing-register" to="/vender">
-            <Icon name="registro" /> Registrar mi negocio
-          </Link>
+          <SellerAccessLinks
+            className="landing-account"
+            loginClassName="landing-login"
+            primaryClassName="landing-primary landing-register"
+          />
         </div>
       </header>
 

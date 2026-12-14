@@ -92,6 +92,7 @@ const schema = a.schema({
       category: a.string().required(),
       whatsapp: a.string().required(),
       businessDescription: a.string(),
+      businessPhoto: a.string(),
       instagram: a.string(),
       zoneLabel: a.string().required(),
       productId: a.id(),

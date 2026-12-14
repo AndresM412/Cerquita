@@ -16,7 +16,7 @@ const args = {
   productId: '0f370021-145b-422c-8aa0-c43c89aadbde', productName: 'Pan dulce',
   productDescription: 'Hecho por encargo.', photo: '/9j//9k=',
 }
-const publish = (identity: unknown) => handler({ identity, arguments: args } as Parameters<typeof handler>[0],
+const publish = (identity: unknown, input: Parameters<typeof handler>[0]['arguments'] = args) => handler({ identity, arguments: input } as Parameters<typeof handler>[0],
   {} as Parameters<typeof handler>[1], () => {})
 
 describe('publicación autenticada', () => {
@@ -36,5 +36,20 @@ describe('publicación autenticada', () => {
     sendS3.mockRejectedValueOnce(new Error('S3 no disponible'))
     await expect(publish({ sub: '123', username: 'vendedora' })).rejects.toThrow('S3 no disponible')
     expect(sendDb.mock.calls.map(([command]) => command.constructor.name)).toEqual(['GetCommand', 'GetCommand'])
+  })
+
+  it('guarda la foto del negocio aunque no se publique un producto', async () => {
+    sendDb.mockResolvedValue({})
+    await publish({ sub: '123', username: 'cuenta' }, { ...args, productId: undefined, businessPhoto: args.photo })
+    const upload = sendS3.mock.calls[0][0].input
+    expect(upload.Key).toMatch(/^business-photos\/published\/.+-cover-.+\.jpg$/)
+    expect(sendDb.mock.calls[1][0].input.TransactItems[0].Put.Item.photoKeys).toEqual([upload.Key])
+  })
+
+  it('rechaza una foto de negocio inválida antes de escribir', async () => {
+    await expect(publish({ sub: '123', username: 'cuenta' }, { ...args, businessPhoto: 'aG9sYQ==' }))
+      .rejects.toThrow('JPG válida del negocio')
+    expect(sendS3).not.toHaveBeenCalled()
+    expect(sendDb).not.toHaveBeenCalled()
   })
 })

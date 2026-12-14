@@ -2,6 +2,7 @@ import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { APP_NAME } from '../config/brand'
 import { Icon } from './Icon'
+import { SellerAccessLinks } from './SellerAccessLinks'
 import './topnav.css'
 
 export type NavKey = 'inicio' | 'mapa' | 'buscar'
@@ -73,9 +74,7 @@ export function TopNav({
           </Link>
         </nav>
 
-        <Link className="topnav-cta" to="/vender">
-          Registrar mi negocio
-        </Link>
+        <SellerAccessLinks className="topnav-account" loginClassName="topnav-link" primaryClassName="topnav-cta" />
       </div>
     </header>
   )

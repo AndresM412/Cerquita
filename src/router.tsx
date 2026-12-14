@@ -13,7 +13,8 @@ export function AppRoutes() {
       <Route path="mapa" element={<MapPage />} />
       <Route path="buscar" element={<SearchPage />} />
       <Route path="negocio/:slug" element={<ProfilePage />} />
-      <Route path="vender" element={<SellerAuth />} />
+        <Route path="vender" element={<SellerAuth />} />
+        <Route path="vender/panel" element={<SellerAuth />} />
       <Route path="*" element={
         <main className="route-notice">
           <h1>No encontramos esa página</h1>

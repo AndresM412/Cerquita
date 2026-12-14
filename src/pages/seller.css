@@ -324,6 +324,105 @@ select:focus {
 }
 
 /* Foto y contacto */
+.seller-business-photo {
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.seller-business-photo-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.seller-business-photo .seller-field,
+.seller-business-photo .seller-help { margin: 0; }
+
+.seller-business-photo-optional {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-2);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.seller-business-photo-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px dashed var(--color-primary-text);
+  border-radius: var(--radius-photo);
+  background: var(--color-primary-wash);
+  cursor: pointer;
+}
+
+.seller-business-photo-picker.has-photo {
+  border-style: solid;
+  border-color: var(--color-line);
+  background: var(--color-paper);
+}
+
+.seller-business-photo-picker:hover { background: var(--color-primary-soft); }
+
+.seller-business-photo-picker:focus-within {
+  outline: 2px solid var(--color-primary-text);
+  outline-offset: 3px;
+}
+
+.seller-business-photo-icon,
+.seller-business-photo-picker img {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+}
+
+.seller-business-photo-icon {
+  display: grid;
+  place-items: center;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
+}
+
+.seller-business-photo-picker img { object-fit: cover; }
+
+.seller-business-photo-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.seller-business-photo-copy strong { color: var(--color-primary-text); font-size: 14px; }
+
+.seller-business-photo-filename {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seller-business-photo-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-danger);
+  font-size: 13px;
+}
+
+.seller-business-photo-remove:hover { background: var(--color-surface-2); }
+
 .seller-photo-row {
   display: flex;
   gap: 16px;

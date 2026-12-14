@@ -118,9 +118,19 @@
   font-weight: 700;
 }
 
+.topnav-account {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.topnav-account .topnav-link { font-size: 14px; }
+
 .topnav-cta {
   flex: none;
-  margin-left: auto;
   padding: 10px 20px;
   border-radius: var(--radius-pill);
   background: var(--color-primary);
