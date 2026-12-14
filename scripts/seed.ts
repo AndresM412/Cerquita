@@ -12,7 +12,8 @@
  * del demo (pon uno del equipo; el de ejemplo no es de nadie del equipo).
  */
 import { readFileSync } from 'node:fs'
-import { extname, resolve } from 'node:path'
+import { basename, extname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { AppSyncClient, ListGraphqlApisCommand } from '@aws-sdk/client-appsync'
 import { DynamoDBClient, ListTablesCommand } from '@aws-sdk/client-dynamodb'
 import { BatchWriteCommand, DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb'
@@ -30,8 +31,9 @@ function fromDemo(summary: BusinessSummary): SeedBusiness {
   const extra = demoExtras[summary.slug]
   if (!extra) throw new Error(`Falta ubicación/horario para "${summary.slug}" en scripts/seed-data.ts`)
   const profile = demoProfiles[summary.slug]
-  // demo.ts guarda rutas web ("/figma/x.png"); aquí se necesitan rutas dentro de public/
-  const toPublicPath = (url: string) => url.replace(/^.*?\/figma\//, 'figma/')
+  // demo.ts devuelve URLs (file:// cuando corre en Node); aquí se necesitan
+  // los nombres de archivo que viven en src/assets.
+  const toAssetFile = (url: string) => basename(url.startsWith('file:') ? fileURLToPath(url) : url)
   return {
     ...extra,
     slug: summary.slug,
@@ -40,12 +42,12 @@ function fromDemo(summary: BusinessSummary): SeedBusiness {
     description: profile?.about ?? summary.description,
     tags: summary.tags.filter((tag) => tag !== 'Verificado'),
     zone: summary.zone,
-    photos: [summary.image, ...(profile?.gallery ?? [])].map(toPublicPath),
+    photos: [summary.image, ...(profile?.gallery ?? [])].map(toAssetFile),
     instagram: profile?.instagram,
     products: (profile?.products ?? []).map((product) => ({
       name: product.name,
       price: parsePrice(product.price),
-      photo: toPublicPath(product.image),
+      photo: toAssetFile(product.image),
     })),
   }
 }
@@ -121,7 +123,7 @@ async function findTables(apiId: string): Promise<Record<'Business' | 'Product' 
 
 const uploaded = new Map<string, string>()
 
-/** Sube una imagen de public/ (p. ej. "figma/map-tamales.png") y regresa su key de S3. */
+/** Sube una imagen de src/assets (p. ej. "map-tamales.png") y regresa su key de S3. */
 async function uploadPhoto(file: string, slug: string): Promise<string> {
   const cached = uploaded.get(`${slug}/${file}`)
   if (cached) return cached
@@ -131,7 +133,7 @@ async function uploadPhoto(file: string, slug: string): Promise<string> {
     new PutObjectCommand({
       Bucket: bucket,
       Key: key,
-      Body: readFileSync(resolve('public', file)),
+      Body: readFileSync(resolve('src/assets', file)),
       ContentType: ext === 'jpg' ? 'image/jpeg' : `image/${ext}`,
     }),
   )

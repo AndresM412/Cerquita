@@ -44,7 +44,9 @@ export type DemoProfile = {
 }
 
 /** Ruta pública de las imágenes extraídas de Figma. (`?.` porque scripts/seed.ts lo importa desde Node, sin Vite) */
-export const asset = (file: string) => `${import.meta.env?.BASE_URL ?? '/'}figma/${file}`
+import { asset } from '../lib/assets'
+
+export { asset }
 
 export const mapBusinesses: BusinessSummary[] = [
   {

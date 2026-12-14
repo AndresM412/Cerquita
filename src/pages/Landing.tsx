@@ -2,9 +2,12 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { createSearchParams, Link, useNavigate } from 'react-router-dom'
 import { APP_NAME } from '../config/brand'
+import { BusinessMorphCard } from '../components/business-morph-card'
+import { asset as imageAsset } from '../lib/assets'
 import './landing.css'
 
-const asset = (name: string) => `${import.meta.env.BASE_URL}cerquita-inicio/${name}`
+// Los iconos siguen en public/; las fotos viven en src/assets (ver lib/assets.ts).
+const iconAsset = (name: string) => `${import.meta.env.BASE_URL}cerquita-inicio/${name}`
 
 const categories = [
   ['Comida', 'comida'], ['Postres', 'postres'], ['Belleza', 'belleza'],
@@ -41,7 +44,7 @@ const featured = [
 ]
 
 function Icon({ name }: { name: string }) {
-  return <img className="landing-icon" src={asset(`${name}.svg`)} alt="" />
+  return <img className="landing-icon" src={iconAsset(`${name}.svg`)} alt="" />
 }
 
 export function Landing() {
@@ -95,7 +98,7 @@ export function Landing() {
             </ul>
           </div>
           <div className="landing-hero-media">
-            <img className="landing-hero-photo" src={asset('hero-74749f.png')} alt="Una emprendedora en su negocio local" fetchPriority="high" />
+            <img className="landing-hero-photo" src={imageAsset('hero-74749f.png')} alt="Una emprendedora en su negocio local" fetchPriority="high" />
             <div className="landing-community">
               <span className="landing-icon-bubble"><Icon name="comunidad" /></span>
               <div><strong>Negocios verificados</strong><p>Apoya el talento de tu colonia</p></div>
@@ -148,26 +151,14 @@ export function Landing() {
           </div>
           <div className="landing-businesses">
             {featured.map((business) => (
-              <article className="landing-business" key={business.slug}>
-                <div className="landing-business-media">
-                  <img className="landing-business-photo" src={asset(`${business.photo}-18e626.png`)} alt="" loading="lazy" />
-                  <span className="landing-verified"><Icon name="verificado" /> Verificado</span>
-                </div>
-                <div className="landing-business-body">
-                  <div className="landing-business-meta">
-                    <span>{business.category}</span>
-                    <span><Icon name="distancia" /> {business.distance}</span>
-                  </div>
-                  <h3>{business.name}</h3>
-                  <p>{business.description}</p>
-                  <div className="landing-business-footer">
-                    <span>{business.schedule}</span>
-                    <Link className="landing-link" to={`/negocio/${business.slug}`} aria-label={`Ver perfil de ${business.name}`}>
-                      Ver perfil <Icon name="ver-perfil" />
-                    </Link>
-                  </div>
-                </div>
-              </article>
+              <BusinessMorphCard
+                key={business.slug}
+                name={business.name}
+                category={business.category}
+                description={business.description}
+                image={imageAsset(`${business.photo}-18e626.png`)}
+                href={`/negocio/${business.slug}`}
+              />
             ))}
           </div>
         </section>

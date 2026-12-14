@@ -60,4 +60,16 @@
   --color-success-strong: #059669;
   --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
   --font-body: 'Nunito Sans', system-ui, sans-serif;
+
+  /* Tarjeta interactiva de negocios (landing) */
+  --color-on-dark: #f6f4f0;
+  --color-on-dark-soft: rgb(246 244 240 / 68%);
+  --color-glass: rgb(255 255 255 / 14%);
+  --color-glass-line: rgb(255 255 255 / 34%);
+  --color-glass-shine: rgb(255 255 255 / 30%);
+  --color-scrim-top: rgb(9 24 77 / 55%);
+  --color-scrim-bottom: rgb(9 24 77 / 74%);
+  --color-hairline: rgb(9 24 77 / 8%);
+  --color-shadow-float: rgb(9 24 77 / 35%);
+  --shadow-card: 0 28px 60px -24px rgb(9 24 77 / 45%), 0 0 0 1px rgb(9 24 77 / 6%);
 }
