@@ -203,11 +203,10 @@ cerquita/
 │   │   ├── useGeolocation.ts
 │   │   └── useNearbyBusinesses.ts
 │   ├── components/
-│   │   ├── TopNav.tsx · topnav.css        # nav de mapa y búsqueda
 │   │   ├── BusinessCard.tsx · business-card.css
 │   │   ├── business-morph-card.tsx · business-morph-card.css  # destacados de la landing
 │   │   ├── Icon.tsx
-│   │   └── layout/NavBar.tsx · nav-bar.css # nav de landing y páginas informativas
+│   │   └── layout/NavBar.tsx · nav-bar.css # nav compartida (todas las páginas)
 │   └── pages/
 │       ├── Landing.tsx · landing.css      # /
 │       ├── MapPage.tsx · map.css          # /mapa?q=

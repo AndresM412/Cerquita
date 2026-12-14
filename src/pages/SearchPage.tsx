@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { BusinessCard } from '../components/BusinessCard'
 import { Icon } from '../components/Icon'
-import { TopNav } from '../components/TopNav'
+import { NavBar } from '../components/layout/NavBar'
 import { searchBusinesses, subcategories } from '../data/demo'
 import './search.css'
 
@@ -18,15 +18,28 @@ export function SearchPage() {
 
   return (
     <div className="search-page">
-      <TopNav
-        active="buscar"
-        searchValue={query}
-        onSearchChange={setQuery}
-        onSearchSubmit={submitSearch}
-        searchPlaceholder="Buscar negocios o productos"
-      />
+      <NavBar />
 
       <main className="search-main">
+        <form
+          className="search-bar"
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault()
+            submitSearch()
+          }}
+        >
+          <Icon name="search" size={20} className="search-bar-icon" />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Buscar negocios o productos"
+            aria-label="Buscar negocios o productos"
+          />
+          <button className="search-bar-btn" type="submit">Buscar</button>
+        </form>
+
         <div className="search-subchips" role="group" aria-label="Subcategorías">
           {subcategories.map((item) => (
             <button

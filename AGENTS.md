@@ -143,7 +143,7 @@ src/
   assets/                        # imágenes del demo (se registran en lib/assets.ts)
   lib/        amplify-client.ts  assets.ts  geo.ts  hours.ts  contact.ts  showcase.ts
   hooks/      useGeolocation.ts  useNearbyBusinesses.ts
-  components/ TopNav.tsx  BusinessCard.tsx  business-morph-card.tsx  Icon.tsx
+  components/ BusinessCard.tsx  business-morph-card.tsx  Icon.tsx
               layout/NavBar.tsx
   pages/      Landing  MapPage  SearchPage  ProfilePage  StoryPage
               SellerAuth  SellerOnboarding
