@@ -5,6 +5,7 @@
  *   mapStyleUrl()                → style para MapLibre: new maplibregl.Map({ style: mapStyleUrl() })
  *   geocodeAddress('Pitágoras 1000, Narvarte') → { lat, lng, zoneLabel, label } exactos
  *   reverseGeocode({ lat, lng }) → lo mismo a partir de un punto (al mover el pin)
+ *   autocompleteAddress('Pitágoras 10') → sugerencias de texto mientras se escribe
  *
  * Privacidad: el resultado es la ubicación EXACTA. Va solo a PrivateLocation; para Business
  * se usa toPublicLocation() de geo.ts y zoneLabel.
@@ -18,10 +19,22 @@ export type GeocodedPlace = LatLng & {
   zoneLabel: string
   /** Dirección completa (privada) */
   label: string
+  /** Código postal de 5 dígitos, si Amazon lo trae */
+  postalCode?: string
 }
 
-type AwsAddress = { Label?: string; District?: string; SubDistrict?: string; Locality?: string }
+/** Sugerencia del autocompletado: solo texto; el punto se pide con geocodeAddress(label). */
+export type PlaceSuggestion = { id: string; label: string }
+
+type AwsAddress = {
+  Label?: string
+  District?: string
+  SubDistrict?: string
+  Locality?: string
+  PostalCode?: string
+}
 type AwsResultItem = { Position?: [number, number]; Address?: AwsAddress }
+type AwsSuggestion = { PlaceId?: string; Title?: string; Address?: { Label?: string } }
 
 let current: LocationConfig | null = null
 
@@ -56,31 +69,66 @@ export function parsePlace(item: AwsResultItem | undefined): GeocodedPlace | nul
   if (typeof lat !== 'number' || typeof lng !== 'number') return null
   const address = item?.Address ?? {}
   const zone = address.District ?? address.SubDistrict ?? address.Locality
+  const postalCode = address.PostalCode?.match(/^\d{5}/)?.[0]
   return {
     lat,
     lng,
     zoneLabel: zone ? `Col. ${zone.replace(/^(Col\.|Colonia)\s+/i, '')}` : 'Zona sin nombre',
     label: address.Label ?? '',
+    ...(postalCode ? { postalCode } : {}),
   }
 }
 
-async function placesRequest(operation: 'geocode' | 'reverse-geocode', body: object): Promise<GeocodedPlace | null> {
+/** Convierte las sugerencias de Places v2 en texto para la lista, sin repetidos. */
+export function parseSuggestions(items: AwsSuggestion[] | undefined): PlaceSuggestion[] {
+  const seen = new Set<string>()
+  return (items ?? []).flatMap((item) => {
+    const label = item.Address?.Label?.trim() || item.Title?.trim()
+    if (!label || seen.has(label)) return []
+    seen.add(label)
+    return [{ id: item.PlaceId ?? label, label }]
+  })
+}
+
+async function placesFetch<T>(operation: string, body: object, signal?: AbortSignal): Promise<T> {
   const config = requireConfig()
   const url = `https://places.geo.${config.region}.amazonaws.com/v2/${operation}?key=${encodeURIComponent(config.apiKey)}`
   const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      ...body,
-      Language: 'es',
-      MaxResults: 1,
-      // Guardamos el resultado en PrivateLocation: las condiciones de uso piden "Storage"
-      IntendedUse: 'Storage',
-    }),
+    body: JSON.stringify({ ...body, Language: 'es' }),
+    signal,
   })
   if (!response.ok) throw new Error(`Amazon Location respondió ${response.status}`)
-  const data = (await response.json()) as { ResultItems?: AwsResultItem[] }
+  return (await response.json()) as T
+}
+
+async function placesRequest(operation: 'geocode' | 'reverse-geocode', body: object): Promise<GeocodedPlace | null> {
+  const data = await placesFetch<{ ResultItems?: AwsResultItem[] }>(operation, {
+    ...body,
+    MaxResults: 1,
+    // Guardamos el resultado en PrivateLocation: las condiciones de uso piden "Storage"
+    IntendedUse: 'Storage',
+  })
   return parsePlace(data.ResultItems?.[0])
+}
+
+/**
+ * Texto a medio escribir → hasta 5 direcciones o lugares de México, para la lista de sugerencias.
+ * No trae coordenadas: al elegir una, se pide su punto con geocodeAddress(sugerencia.label).
+ */
+export async function autocompleteAddress(text: string, near?: LatLng, signal?: AbortSignal): Promise<PlaceSuggestion[]> {
+  const data = await placesFetch<{ ResultItems?: AwsSuggestion[] }>(
+    'autocomplete',
+    {
+      QueryText: text,
+      MaxResults: 5,
+      Filter: { IncludeCountries: ['MEX'] },
+      ...(near ? { BiasPosition: [near.lng, near.lat] } : {}),
+    },
+    signal,
+  )
+  return parseSuggestions(data.ResultItems)
 }
 
 /** Dirección escrita → punto exacto y colonia. null si no la encuentra. */

@@ -123,10 +123,20 @@
 }
 
 /* "Buscar en esta zona", arriba al centro como en las apps de mapas */
+/* Barra para buscar un lugar: arriba a la izquierda, sin tapar los botones de zoom */
+.cerquita-map-place-search {
+  position: absolute;
+  z-index: 4;
+  top: 16px;
+  right: 72px;
+  left: 16px;
+  max-width: 420px;
+}
+
 .cerquita-map-search-area {
   position: absolute;
   z-index: 3;
-  top: 16px;
+  top: 76px;
   left: 50%;
   display: inline-flex;
   align-items: center;
