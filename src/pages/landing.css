@@ -47,7 +47,7 @@
 .landing-pin-ring-3 { width: calc(var(--pin-unit) * 6); height: calc(var(--pin-unit) * 6); background: radial-gradient(closest-side, var(--color-primary-wash), transparent); }
 .landing-pin-ring-4 { width: calc(var(--pin-unit) * 7.4); height: calc(var(--pin-unit) * 7.4); background: radial-gradient(closest-side, var(--color-primary-wash), transparent); }
 /* El logo real (PNG transparente), sin recortarlo en círculo. */
-.landing-pin-logo { width: calc(var(--pin-unit) * 1.6); height: auto; filter: drop-shadow(0 6px 12px var(--color-shadow-float)); }
+.landing-pin-logo { width: calc(var(--pin-unit) * 2.2); height: auto; filter: drop-shadow(0 6px 12px var(--color-shadow-float)); }
 .landing-icon-bubble { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-pill); background: var(--color-primary-soft); }
 .landing-icon-bubble .landing-icon { width: 24px; }
 

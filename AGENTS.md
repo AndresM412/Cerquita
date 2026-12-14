@@ -36,7 +36,7 @@ Hackathon AWS desde Cero (Código Facilito). **Code freeze: lun 14 dic, 16:00 CD
 | 8 | **Privacidad por diseño**: el público solo recibe coordenadas aproximadas | (transversal) |
 | 9 | **Datos semilla**: ~30 negocios en 2 colonias de CDMX | `scripts/seed.ts` |
 | 10 | Página de aviso de privacidad | `/privacidad` |
-| 11 | **Nuestra Historia**: página informativa del proyecto (decisión de equipo del 13 dic). En v1 solo existe la vista, enlazada desde la barra de navegación y, cuando se edite el pie, también desde ahí. El contenido se escribe después | `/nuestra-historia` |
+| 11 | **Nuestra Historia**: página informativa del proyecto (decisión de equipo del 13 dic). En v1 solo existe la vista, enlazada desde la barra de navegación y desde el pie. El contenido se escribe después | `/nuestra-historia` |
 
 ### Muestrario, no catálogo
 
@@ -46,7 +46,7 @@ Cerquita sirve para que **encuentren** el negocio; la venta sigue en el WhatsApp
 - **Precio opcional.** Si existe, se muestra como "Desde $20"; si no, no se muestra precio.
 - **Catálogo completo fuera de la app:** campo opcional `catalogUrl` en `Business` (Drive, Instagram, catálogo de WhatsApp Business o página propia). En el perfil aparece como botón "Ver catálogo completo".
 - **Fotos ligeras:** antes de subirlas, el navegador las redimensiona a máximo 1200 px de lado y las comprime (JPEG o WebP).
-- El límite de 6 se valida en la UI (no se puede agregar un séptimo) y en el seed.
+- El límite de 6 se valida en la UI (no se puede agregar un séptimo) y en el seed. Las reglas viven en `src/lib/showcase.ts` (`MAX_SHOWCASE_PRODUCTS`, `canAddShowcaseProduct`, `formatFromPrice`).
 
 ### Extra de v1 (solo cuando 1 a 10 funcionen en la URL pública)
 
@@ -139,16 +139,22 @@ src/
   main.tsx  App.tsx  router.tsx
   config/brand.ts                # APP_NAME y APP_TAGLINE (único lugar)
   theme/tokens.css  theme/global.css
-  lib/        amplify-client.ts  geo.ts  hours.ts  contact.ts
+  data/demo.ts                   # datos fijos del frontend mientras no use la API
+  assets/                        # imágenes del demo (se registran en lib/assets.ts)
+  lib/        amplify-client.ts  assets.ts  geo.ts  hours.ts  contact.ts  showcase.ts
   hooks/      useGeolocation.ts  useNearbyBusinesses.ts
-  components/ map/  business/  search/  layout/
-  pages/      Landing  MapPage  SearchPage  BusinessProfile  Privacy
-              seller/SellerAuth  seller/Onboarding  seller/Dashboard
+  components/ TopNav.tsx  BusinessCard.tsx  business-morph-card.tsx  Icon.tsx
+              layout/NavBar.tsx
+  pages/      Landing  MapPage  SearchPage  ProfilePage  StoryPage
+              SellerAuth  SellerOnboarding
 scripts/seed.ts
-docs/        arquitectura.png  bocetos/
+docs/        design.md
+public/      cerquita-inicio/ (íconos)  icons.svg  favicon.svg
 ```
 
 No crear carpetas o archivos para funcionalidades fuera de v1.
+
+Rutas activas hoy (`src/router.tsx`): `/`, `/mapa`, `/buscar`, `/nuestra-historia`, `/negocio/:slug` y `/vender`. El onboarding de quien vende ya existe como vista (`SellerOnboarding.tsx`) pero todavía no tiene ruta, y el panel y `/privacidad` siguen pendientes.
 
 ---
 
@@ -192,6 +198,7 @@ Sin `--identifier`, Amplify nombra el sandbox con el usuario de Windows o Mac de
   ```
 
 - **Datos:** acceder a la API siempre con el cliente tipado de `src/lib/amplify-client.ts` (`generateClient<Schema>()`).
+- **Imágenes:** las del demo viven en `src/assets/` y se registran en `src/lib/assets.ts` (se usan con `asset('archivo.png')`); `public/` queda solo para lo que Vite sirve tal cual (íconos de `cerquita-inicio/`, `icons.svg`, favicon).
 - **Contacto:** los links de WhatsApp (`https://wa.me/52...`) y teléfono (`tel:`) se arman solo en `src/lib/contact.ts`.
 - **Horarios:** "¿abierto ahora?" y "cierra a las 8 pm" se calculan solo en `src/lib/hours.ts`, en zona horaria `America/Mexico_City`.
 - **Estados:** toda vista que carga datos muestra cargando, vacío y error.

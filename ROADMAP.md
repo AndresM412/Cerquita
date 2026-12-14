@@ -13,15 +13,16 @@
 
 > Nos dejamos ~3 horas de colchón antes del cierre. No las usemos para programar.
 
-### Estado al domingo 13 dic, tarde (CDMX)
+### Estado al lunes 14 dic (CDMX)
 
 Leyenda: ~~tachado~~ y `[x]` = hecho · `[~]` = parcial o en curso · `[ ]` = pendiente.
 
-- **Hecho:** cuenta AWS con presupuesto, repo público, Amplify Hosting con deploys de `main`, CI (lint, tests y build), 4 sandboxes, Cognito por email, las 5 vistas en UI (landing, mapa, búsqueda, perfil y onboarding de 4 pasos), login de quien vende (PR #9), esquema limpio con `catalogUrl` y muestrario de máximo 6 más storage de fotos en S3 (PR #10), y la Lambda `searchNearby` con el cliente listo para el front (PR #11).
+- **Hecho:** cuenta AWS con presupuesto, repo público, Amplify Hosting con deploys de `main`, CI (lint, tests y build), 4 sandboxes, Cognito por email, las 5 vistas en UI (landing, mapa, búsqueda, perfil y registro de quien vende), login de quien vende (PR #9), esquema limpio con `catalogUrl` y muestrario de máximo 6 más storage de fotos en S3 (PR #10), la Lambda `searchNearby` con el cliente listo para el front (PR #11), el seed con 31 negocios (PR #13 y #14) y el backend de producción con esos datos y `npm run probar-privacidad` en verde (PR #15).
+- **Frontend (rama `LandingPagePulidoFront`):** landing pulida (NavBar flotante, hero con mapa estático en SVG y el logo sobre la zona aproximada, banda "Cómo funciona", categorías, tarjetas destacadas animadas y pie), `TopNav` compartida en mapa y búsqueda, vista `/nuestra-historia` enlazada desde el nav y el pie, y las imágenes del demo movidas de `public/figma` a `src/assets` (registradas en `src/lib/assets.ts`).
 - **En curso:** conectar la página pública al backend de producción.
-  - **Ya está:** el backend de producción (app Gen 2 `cerquita-backend-produccion`, se despliega solo desde `main`, PR #15) tiene los 31 negocios del seed y pasa `npm run probar-privacidad`.
+  - **Ya está:** la app Gen 2 `cerquita-backend-produccion` (rama `produccion`, workflow `backend-produccion.yml`, PR #15) tiene los 31 negocios del seed.
   - **Falta:** que la página lo use. La configuración completa no cabe en `AMPLIFY_OUTPUTS_JSON` (límite de 4096 bytes), así que `fix/config-comprimida` la lee comprimida desde `AMPLIFY_OUTPUTS_GZIP_BASE64`.
-- **El hueco grande:** el frontend todavía no usa la API: todo sale de `src/data/demo.ts` y las tablas están vacías hasta que corra el seed. El mapa es una imagen fija y faltan Location, la subida de fotos desde el onboarding y Bedrock. Ya está listo `useNearbyBusinesses` (`src/hooks/`) para conectar mapa y búsqueda; como "Uso de servicios AWS" vale 35%, conectarlo es la prioridad.
+- **El hueco grande:** el frontend todavía no usa la API (ninguna página llama a `useNearbyBusinesses`): todo sale de `src/data/demo.ts` y las tablas están vacías hasta que corra el seed. El mapa es una imagen fija y faltan Location, la subida de fotos desde el onboarding y Bedrock. Como "Uso de servicios AWS" vale 35%, conectar la página a la API es la prioridad.
 
 ---
 
@@ -54,7 +55,7 @@ Leyenda: ~~tachado~~ y `[x]` = hecho · `[~]` = parcial o en curso · `[ ]` = pe
 - **Panel del vendedor**: editar su negocio y productos.
 - **Privacidad**: el público solo recibe coordenadas aproximadas. Las exactas viven en otra tabla que solo lee su dueño.
 - **Datos semilla**: ~30 negocios realistas en 1 o 2 colonias para que la demo se vea viva.
-- **Nuestra Historia** (`/nuestra-historia`): página informativa del proyecto. Decisión de equipo del 13 dic: por ahora solo existe la vista y su enlace en la barra de navegación; el contenido se escribe después.
+- **Nuestra Historia** (`/nuestra-historia`): página informativa del proyecto. Decisión de equipo del 13 dic: por ahora solo existe la vista y su enlace en la barra de navegación y en el pie; el contenido se escribe después.
 
 ### Diferenciadores (en orden de prioridad, si da el tiempo)
 1. **Búsqueda con IA (Bedrock)**: texto libre a filtros estructurados.
@@ -187,38 +188,39 @@ cerquita/
 │       └── ai-search/              # Bedrock: texto libre → filtros
 ├── src/
 │   ├── main.tsx · App.tsx · router.tsx
+│   ├── config/brand.ts            # APP_NAME y APP_TAGLINE
 │   ├── theme/tokens.css · global.css
+│   ├── data/demo.ts               # datos fijos que usa el frontend mientras no hay API
+│   ├── assets/                   # imágenes del demo (se registran en lib/assets.ts)
 │   ├── lib/
-│   │   ├── amplify-client.ts       # generateClient<Schema>()
-│   │   ├── geo.ts                  # geohash, Haversine, vecinos
-│   │   ├── hours.ts                # ¿abierto ahora?, "cierra a las 8 pm"
-│   │   └── contact.ts              # links wa.me y tel:
+│   │   ├── amplify-client.ts     # generateClient<Schema>() y searchNearby
+│   │   ├── assets.ts             # nombre de archivo → URL del asset
+│   │   ├── geo.ts                # geohash, Haversine, vecinos
+│   │   ├── hours.ts              # ¿abierto ahora?, "cierra a las 8 pm"
+│   │   ├── contact.ts            # links wa.me y tel:
+│   │   └── showcase.ts           # muestrario: máximo 6 y "Desde $X"
 │   ├── hooks/
 │   │   ├── useGeolocation.ts
 │   │   └── useNearbyBusinesses.ts
 │   ├── components/
-│   │   ├── map/                    # CerquitaMap, ZoneCircle, VerifiedPin, LocateMeButton
-│   │   ├── business/               # BusinessCard, ContactButtons, HoursBadge, VerifiedBadge, ProductGrid
-│   │   ├── search/                 # SearchBar, FilterChips, AiSearchToggle
-│   │   └── layout/                 # BottomNav, Header, BottomSheet
+│   │   ├── TopNav.tsx · topnav.css        # nav de mapa y búsqueda
+│   │   ├── BusinessCard.tsx · business-card.css
+│   │   ├── business-morph-card.tsx · business-morph-card.css  # destacados de la landing
+│   │   ├── Icon.tsx
+│   │   └── layout/NavBar.tsx · nav-bar.css # nav de landing y páginas informativas
 │   └── pages/
-│       ├── Landing.tsx             # /
-│       ├── MapPage.tsx             # /mapa?q=
-│       ├── SearchPage.tsx          # /buscar?q=
-│       ├── BusinessProfile.tsx     # /negocio/:slug
-│       ├── seller/
-│       │   ├── SellerAuth.tsx      # /vender  (login y registro)
-│       │   ├── Onboarding.tsx      # /vender/nuevo  (3 pasos)
-│       │   └── Dashboard.tsx       # /vender/panel
-│       ├── admin/Verifications.tsx # /admin/verificaciones (grupo ADMINS)
-│       └── Privacy.tsx             # /privacidad
+│       ├── Landing.tsx · landing.css      # /
+│       ├── MapPage.tsx · map.css          # /mapa?q=
+│       ├── SearchPage.tsx · search.css    # /buscar?q=
+│       ├── ProfilePage.tsx · profile.css  # /negocio/:slug
+│       ├── StoryPage.tsx · story-page.css # /nuestra-historia
+│       ├── SellerAuth.tsx · seller-auth.css  # /vender
+│       └── SellerOnboarding.tsx · seller.css
 ├── scripts/
 │   └── seed.ts                     # Carga ~30 negocios demo con fotos
 ├── docs/
-│   ├── arquitectura.png            # Exportado desde el diagrama de arriba
-│   ├── privacidad.md
-│   └── bocetos/                    # Copia de los PNG de Stitch
-├── public/
+│   └── design.md
+├── public/                         # lo que Vite sirve tal cual: cerquita-inicio/, icons.svg, favicon
 ├── .gitignore                      # Incluye amplify_outputs.json, .env, .amplify/
 ├── package.json
 ├── README.md
@@ -300,8 +302,8 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 
 ### Fase 3 · Integración y pulido (Lunes 14 dic, hasta las 16:00 CDMX)
 - [ ] **Todos (mañana):** prueba completa en celular real con la URL pública; lista de bugs y repartirlos.
-- [ ] **P3:** pulido visual contra los bocetos, página `/privacidad`, favicon y título.
-- [~] **P3:** vista **"Nuestra Historia"** (`/nuestra-historia`): ruta, página mínima, logo en la barra de navegación y enlace en el nav *(decisión de equipo del 13 dic). Falta el contenido y el enlace en el pie de página.*
+- [~] *(Parcial: landing pulida contra la inspo en `LandingPagePulidoFront` —NavBar, hero, banda "Cómo funciona", categorías, destacados y pie—. Faltan `/privacidad`, favicon y título.)* **P3:** pulido visual contra los bocetos, página `/privacidad`, favicon y título.
+- [~] **P3:** vista **"Nuestra Historia"** (`/nuestra-historia`): ruta, página mínima, logo en la barra de navegación y enlace en el nav y en el pie *(decisión de equipo del 13 dic). Falta el contenido.*
 - [ ] **P1:** revisar costos, permisos IAM mínimos, que no haya secretos en el repo y que los logs estén limpios.
 - [ ] **P2:** cuenta demo de vendedor y cuenta admin listas para el video.
 - [ ] **P4:** **README** (ver sección 8) y exportar el diagrama a `docs/arquitectura.png`.
