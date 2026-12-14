@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mapStyleUrl, parsePlace, parseSuggestions } from './location'
+import { mapStyleUrl, parsePlace, parseSuggestions, shortPlaceName } from './location'
 
 describe('parsePlace', () => {
   it('toma el punto (lng, lat) y la colonia de District', () => {
@@ -58,5 +58,13 @@ describe('mapStyleUrl', () => {
     expect(mapStyleUrl({ apiKey: 'v1.public.abc', region: 'us-east-2', mapStyle: 'Standard' })).toBe(
       'https://maps.geo.us-east-2.amazonaws.com/v2/styles/Standard/descriptor?key=v1.public.abc',
     )
+  })
+})
+
+describe('shortPlaceName', () => {
+  it('deja las dos primeras partes de la dirección y respeta el límite', () => {
+    expect(shortPlaceName('Metro Etiopía, Av. Cuauhtémoc 1000, Narvarte, Benito Juárez, CDMX', 80)).toBe('Metro Etiopía, Av. Cuauhtémoc 1000')
+    expect(shortPlaceName('Parque Delta', 80)).toBe('Parque Delta')
+    expect(shortPlaceName('Una calle con un nombre muy largo, Colonia', 10)).toBe('Una calle')
   })
 })

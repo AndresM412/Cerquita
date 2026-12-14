@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import type { FormEvent, KeyboardEvent } from 'react'
+import type { KeyboardEvent } from 'react'
 import type { LatLng } from '../../lib/geo'
 import { autocompleteAddress, geocodeAddress, type GeocodedPlace, type PlaceSuggestion } from '../../lib/location'
 import { Icon } from '../Icon'
@@ -87,12 +87,13 @@ export function PlaceSearch({ onPick, placeholder, label, near, className }: Pro
     }
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    void choose(suggestions[active]?.label ?? suggestions[0]?.label ?? text)
-  }
-
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    // Enter busca aquí mismo: el buscador puede estar dentro de otro formulario (registro, edición)
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      void choose(suggestions[active]?.label ?? suggestions[0]?.label ?? text)
+      return
+    }
     if (!open || suggestions.length === 0) return
     if (event.key === 'ArrowDown') {
       event.preventDefault()
@@ -116,7 +117,7 @@ export function PlaceSearch({ onPick, placeholder, label, near, className }: Pro
   const showList = open && suggestions.length > 0
 
   return (
-    <form className={['place-search', className].filter(Boolean).join(' ')} role="search" onSubmit={handleSubmit}>
+    <div className={['place-search', className].filter(Boolean).join(' ')} role="search">
       <div className="place-search-box">
         <Icon name={busy ? 'locate' : 'pin'} size={18} className="place-search-icon" />
         <input
@@ -174,6 +175,6 @@ export function PlaceSearch({ onPick, placeholder, label, near, className }: Pro
           {message}
         </p>
       )}
-    </form>
+    </div>
   )
 }

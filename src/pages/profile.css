@@ -826,6 +826,7 @@
 .profile-points li { display: grid; gap: 2px; }
 .profile-points strong { color: var(--color-ink-soft); font-weight: 600; }
 .profile-point-meta { color: var(--color-text-aux); font-size: var(--fs-small); }
+.profile-point-details { color: var(--color-text-secondary); font-size: var(--fs-small); overflow-wrap: anywhere; }
 
 .profile-mobile-head .profile-hours { padding-top: 4px; }
 

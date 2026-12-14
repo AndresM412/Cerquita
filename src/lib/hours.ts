@@ -76,6 +76,37 @@ export function weeklySchedule(rawHours: unknown): { day: string; text: string }
   })
 }
 
+const SHORT_DAYS: Record<Day, string> = {
+  lun: 'Lun', mar: 'Mar', mie: 'Mié', jue: 'Jue', vie: 'Vie', sab: 'Sáb', dom: 'Dom',
+}
+
+/**
+ * Horario agrupado para leerlo rápido: los días con el mismo horario van juntos.
+ * [{ days: 'Lun a Mié, Vie', text: '9 am – 2 pm' }, { days: 'Jue, Dom', text: 'Cerrado' }]
+ * Tres o más días seguidos se escriben como rango; los cerrados van al final. Vacío si no hay horario.
+ */
+export function groupedSchedule(rawHours: unknown): { days: string; text: string }[] {
+  const week = weeklySchedule(rawHours)
+  if (!week.length) return []
+  const groups = new Map<string, number[]>()
+  week.forEach(({ text }, index) => groups.set(text, [...(groups.get(text) ?? []), index]))
+  const rows = [...groups].map(([text, indexes]) => ({ text, indexes }))
+  rows.sort((a, b) => Number(a.text === 'Cerrado') - Number(b.text === 'Cerrado') || a.indexes[0] - b.indexes[0])
+  return rows.map(({ text, indexes }) => ({ days: dayRuns(indexes), text }))
+}
+
+function dayRuns(indexes: number[]): string {
+  const runs: number[][] = []
+  for (const index of indexes) {
+    const last = runs[runs.length - 1]
+    if (last && index === last[last.length - 1] + 1) last.push(index)
+    else runs.push([index])
+  }
+  return runs.map((run) => run.length >= 3
+    ? SHORT_DAYS[DAYS[run[0]]] + ' a ' + SHORT_DAYS[DAYS[run[run.length - 1]]]
+    : run.map((index) => SHORT_DAYS[DAYS[index]]).join(', ')).join(', ')
+}
+
 /** ¿Está abierto en este momento? y cuándo cierra o abre. */
 export function getOpenStatus(rawHours: unknown, now: Date = new Date()): OpenStatus {
   const hours = parseHours(rawHours)
