@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { createSearchParams, Link, useNavigate } from 'react-router-dom'
 import { APP_NAME } from '../config/brand'
 import { BusinessMorphCard } from '../components/business-morph-card'
+import { BusinessStory } from '../components/BusinessStory'
 import { Footer } from '../components/layout/Footer'
 import { NavBar } from '../components/layout/NavBar'
 import { asset as imageAsset } from '../lib/assets'
@@ -172,6 +173,7 @@ export function Landing() {
               ))}
             </div>
           </section>
+          <div className="landing-story"><BusinessStory /></div>
         </div>
       </main>
 
