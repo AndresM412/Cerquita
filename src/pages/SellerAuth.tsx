@@ -11,13 +11,13 @@ I18n.setLanguage('es')
 export function SellerAuth() {
   return (
     <Authenticator>
-      {({ signOut }) => (
-        <>
-          <button type="button" onClick={signOut}>
-            Cerrar sesión
-          </button>
-          <SellerOnboarding />
-        </>
+      {({ user, signOut }) => (
+        <div className="seller-session">
+          <div className="seller-session-actions">
+            <button type="button" onClick={signOut}>Cerrar sesión</button>
+          </div>
+          <SellerOnboarding key={user?.userId} />
+        </div>
       )}
     </Authenticator>
   )

@@ -250,63 +250,103 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 ## 7. Plan paso a paso
 
 ### Fase 0 · Arranque (Viernes noche y sábado temprano, ~3 h)
+
 - [~] **Todos:** leer este roadmap y asignar nombres a P1 a P4. *(Parcial: los roles se repartieron de hecho, ver sección 6, pero los nombres no están en la tabla.)*
+
 - [x] ~~**P1:** crear (o elegir) la cuenta AWS del equipo.~~ *(Cuenta 467866783242.)* Como vimos en las Clases 1, 2 y 8: la cuenta nueva se crea solo con correo (o Google/GitHub), da 100 USD en créditos y se pueden ganar más créditos completando actividades como crear una app con Amplify.
+
 - [x] ~~**P1:** renombrar el proyecto a **"Cerquita"** e **invitar a los otros 3**~~ desde settings.aws.com → Team (cada quien crea su AWS Builder ID; la invitación vence en 14 días).
-- [x] ~~**P1:** crear un **presupuesto con alertas**~~ *(Budget "NeniMarket-presupuesto" de 5 USD/mes; gasto actual 0.006 USD.)* en Budgets y revisar los créditos en AWS Settings.
+
+- [x] ~~**P1:** crear un **presupuesto con alertas**~~ *(Budget "NeniMarket-presupuesto" de 5 USD/mes; gasto registrado previamente: 0.006 USD.)* en Budgets y revisar los créditos en AWS Settings.
+
 - [x] ~~**Todos:** `aws login --region us-east-2`~~ (AWS CLI 2.32 o mayor) y comprobar con `aws sts get-caller-identity` que cada quien entra a la cuenta correcta.
+
 - [ ] *(Sin evidencia todavía.)* **P1:** en el Playground de Bedrock (`us-east-2`), probar el modelo ligero que usaremos (los modelos ya vienen activados).
+
 - [x] ~~**P1:** crear repo **público** `cerquita`~~ *(`AndresM412/cerquita-hackaton`, público.)* en GitHub con el template de Amplify Gen 2 + React + Vite + TS; subir `ROADMAP.md`.
+
 - [x] ~~**P1:** conectar el repo a **Amplify Hosting**~~ *(App "cerquita-hackaton", deploys de `main` exitosos y previews por PR. Además hay CI en GitHub con lint, tests y build.)* y confirmar que la página "Hola Cerquita" ya está en línea. Ese es el link de la demo desde el día 1.
-- [x] ~~**Todos:** clonar, `npm install`, configurar credenciales y levantar su `npx ampx sandbox`.~~ *(Hay 4 sandboxes desplegados en la cuenta.)*
+
+- [x] ~~**Todos:** clonar, `npm install`, configurar credenciales y levantar su `npx ampx sandbox`.~~ *(El arranque se comprobó con los sandboxes del equipo. Luis sustituyó su sandbox `Usuario` por `luis`; producción usa un backend compartido independiente.)*
+
 - [x] ~~**P3:** crear `tokens.css`, `global.css`, el router con las rutas vacías y el `BottomNav`.~~ *(Se hizo `TopNav` en lugar de `BottomNav`.)*
 
-**✅ Fase 0 cumplida.** **Hecho cuando:** los 4 corren la app local con su sandbox y la URL de Amplify muestra la app.
+**Arranque técnico cumplido.** **Hecho cuando:** los 4 corren la app local y la URL de Amplify muestra la app. Quedan las tareas de organización y Bedrock indicadas arriba.
 
 ### Fase 1 · Cimientos (Sábado 12 dic)
+
 **Mañana**
-- [~] **P1:** `auth/resource.ts` (email, grupo `ADMINS`) y `data/resource.ts` con `Business`, `Product`, `PrivateLocation`, `VerificationRequest` y sus reglas de autorización. *(Lo de v1 está hecho: PR #4 con login por email y los 3 modelos con reglas de dueño; PR #10 quitó `Todo`, agregó `catalogUrl`, índices por `slug` y `businessId`, y lectura pública con y sin sesión. Quedan para la verificación, fuera de v1: grupo `ADMINS`, `VerificationRequest`, estados `PENDING`/`REJECTED` y que el dueño no pueda editar `verificationStatus`. `geohash5` no hace falta en v1: se usa Scan + Haversine.)*
+
+- [~] **P1:** `auth/resource.ts` (email, grupo `ADMINS`) y `data/resource.ts` con `Business`, `Product`, `PrivateLocation`, `VerificationRequest` y sus reglas de autorización. *(Lo de v1 está hecho: PR #4 con login por email y los 3 modelos con reglas de dueño; PR #10 quitó `Todo`, agregó `catalogUrl`, índices por `slug` y `businessId`, y lectura pública con y sin sesión. Quedan para la verificación, fuera de v1: grupo `ADMINS`, `VerificationRequest`, estados `PENDING`/`REJECTED` y que el dueño no pueda editar `verificationStatus`. `geohash5` no hace falta en v1: se usa Scan + Haversine. En `feat/registro-completo`, Luis agregó campos para código postal, puntos de entrega, descripción y presentación de productos y fecha de aceptación de privacidad; desplegados y probados en sandbox `luis`, pendientes de integrar en producción.)*
+
 - [~] **P1:** `storage/resource.ts` con `business-photos/` y `verification/{entity_id}/`. *(PR #10: `business-photos/{identityId}/` con lectura pública y escritura solo del dueño. `verification/` queda para la verificación. El bucket `nenimarket-fotos-hackathon-2026` creado a mano ya no se usa.)*
+
 - [x] *(PR #17: API key de Location v2 por ambiente, con permisos solo para mapa y direcciones y uso solo desde la URL pública y localhost; `lib/location.ts` con `mapStyleUrl()`, `geocodeAddress()` y `reverseGeocode()`. `feat/mapa`: `components/map/CerquitaMap` con MapLibre: busca desde tu ubicación (punto azul); arrastras el mapa y "Buscar en esta zona" cambia el origen; "Mi ubicación" regresa. Sin permiso arranca en Narvarte, y lejos de los negocios ofrece "Ver la zona de la demo". Solo México: el mapa no sale del país y, si abres desde otro país, arranca en la CDMX.)* **P2:** recurso de mapa de Amazon Location Service en `backend.ts` (o API key de Location) y `CerquitaMap` con MapLibre centrado en la ubicación del usuario.
+
 - [~] *(Parcial: `BusinessCard` y `lib/contact.ts` con links wa.me y tel: y sus tests. Lo demás está dentro de las páginas.)* **P3:** componentes `BusinessCard`, `ContactButtons` (wa.me y tel:), `HoursBadge`, `VerifiedBadge`, `FilterChips`, `SearchBar`.
+
 - [x] ~~**P4:** `SellerAuth` con el `Authenticator` de Amplify, traducido al español y con la paleta.~~ *(PR #9 de Luis.)*
 
 **Tarde**
+
 - [x] *(`npm run seed` carga 31 negocios: los 7 de `src/data/demo.ts` y 24 de `scripts/seed-data.ts`, incluidos los 4 destacados de la landing; 6 categorías, 3 con pin y 50 productos (PR #13 y #14). Cargado en producción y comprobado con `npm run probar-privacidad`.)* **P1:** `scripts/seed.ts` con ~30 negocios (comida, postres, belleza, ropa, servicios) en 1 o 2 colonias y fotos en S3.
+
 - [x] ~~**P1:** Lambda `searchNearby` (geohash + Haversine + filtros) expuesta como query en AppSync.~~ *(PR #11: Scan + Haversine, filtra por texto y categoría, ordena por distancia y regresa máximo 50; pública. Cliente listo en `src/lib/amplify-client.ts` y `useNearbyBusinesses`.)*
+
 - [x] *(`feat/mapa`: cada negocio de `searchNearby` es un pin; los de área (no verificados) muestran su círculo de ~500 m solo al seleccionarlos, así no se enciman. Tocar un pin selecciona su tarjeta y pasar por una tarjeta marca su pin; los pines que comparten zona se separan unos píxeles en pantalla, sin cambiar coordenadas. Lógica en `lib/map-features.ts` con tests.)* **P2:** dibujar círculos de zona aproximada y pines verificados; hacer clic en un marcador abre la tarjeta.
+
 - [x] ~~**P3:** `Landing` completa y `BusinessProfile` con datos semilla.~~ *(PR #6 y #8, con datos demo fijos en el frontend.)*
-- [~] *(UI de onboarding en 4 pasos hecha en PR #8, pero no guarda nada en el backend.)* **P4:** `Onboarding` paso 1 (datos del negocio: nombre, categoría, WhatsApp, horario, pagos, entrega).
+
+- [~] **P4:** `Onboarding` con datos del negocio, horario, pagos y entrega. *(UI inicial en PR #8. Luis implementó en `feat/registro-completo` el guardado real mediante AppSync en DynamoDB, incluidos contactos, catálogo, código postal y puntos de entrega con ventanas de 15 minutos. Probado en sandbox `luis`; pendiente PR y validación en producción.)*
 
 **Noche:** ~~primer merge a `main` y probar la URL pública~~ ✅. **Hecho cuando:** se ve el mapa con negocios semilla y se abre su perfil. *(Se cumple visualmente con datos fijos; falta que vengan de la API.)*
 
 ### Fase 2 · Funcionalidades (Domingo 13 dic)
+
 **Mañana**
-- [~] *(Solo la UI del paso 2; no hay Lambda.)* **P2:** Lambda `saveLocation` (exacta → `PrivateLocation`; aproximada + colonia → `Business`) y paso 2 del onboarding: escribir la dirección o mover el pin, con una explicación clara de qué se mostrará públicamente.
+
+- [~] **P2:** guardar la ubicación privada y mostrar una zona aproximada del negocio. *(Luis conectó el registro con `geocodeAddress()` y AppSync en `feat/registro-completo`: coordenadas exactas y dirección en `PrivateLocation`; coordenadas aproximadas en `Business`. El MVP funciona sin Lambda `saveLocation`. Probado en sandbox `luis`; quedan la integración del mapa y la validación en producción.)*
+
 - [~] *(`MapPage` y su lista ya usan `searchNearby` (`feat/mapa`). Falta `SearchPage`: `useNearbyBusinesses({ ...DEFAULT_ORIGIN, text: q })`, PR #11.)* **P3:** `SearchPage` con lista, filtros y orden por distancia; conectar `MapPage` y la lista inferior (bottom sheet) a `searchNearby`.
-- [~] *(UI del paso 3 hecha; sin subida a S3 y sin Dashboard.)* **P4:** paso 3 del onboarding (fotos y productos a S3) y `Dashboard` para editar.
-- [x] *(Probado en sandbox con los datos semilla: sin sesión, `PrivateLocation` responde "Unauthorized" y `searchNearby`, el perfil y el muestrario no regresan `owner` ni coordenadas exactas.)* **P1:** apoyar integración, revisar reglas de autorización y probar que `PrivateLocation` **no** sale en consultas públicas.
+
+- [~] **P4:** paso 3 del onboarding y `Dashboard` para editar. *(Luis implementó en `feat/registro-completo` fotos opcionales con validación y reducción de tamaño, subida a S3 y guardado de productos en DynamoDB. El registro exige entre 1 y 6 productos y al menos un punto de entrega. Guardado comprobado en sandbox `luis`; suite de 29 pruebas aprobada, lint sin advertencias y build exitoso. Pendientes PR, validación en producción y Dashboard.)*
+
+- [x] *(Probado en sandbox con los datos semilla: sin sesión, `PrivateLocation` responde "Unauthorized" y `searchNearby`, el perfil y el muestrario no regresan `owner` ni coordenadas exactas. Repetido en sandbox `luis` después de guardar un registro real: 32 negocios encontrados, direcciones privadas bloqueadas y ninguna identidad de dueño expuesta en la búsqueda.)* **P1:** apoyar integración, revisar reglas de autorización y probar que `PrivateLocation` **no** sale en consultas públicas.
 
 **Tarde**
+
 - [ ] **P4:** Lambda `ai-search` con Bedrock (prompt que devuelve JSON con categorías y filtros) y el toggle "Buscar con IA" en el `SearchBar`.
+
 - [ ] **P4:** asistente "Mejorar mi descripción" en el onboarding: Lambda `describe-product` que manda la foto a Rekognition (etiquetas + moderación) y las etiquetas a Bedrock.
+
 - [ ] **P1 + P4:** verificación: subir comprobante → evento S3 → Lambda `verify-address` → Bedrock lee la imagen ("¿cuál es la dirección de este comprobante?") → comparar con la dirección registrada → `PENDING`; página `admin/Verifications` para aprobar o rechazar (el documento se abre con URL prefirmada); regla de ciclo de vida de 7 días en el bucket.
+
 - [x] *(`feat/mapa`: `showsExactPin()` en `lib/map-features.ts`; los 3 negocios con pin del seed salen como pin y los demás como zona.)* **P2:** al quedar `VERIFIED` y con `showExactLocation`, el mapa muestra el pin exacto.
+
 - [~] *(En `/mapa` ya están los estados, el filtro "Abierto ahora" con `lib/hours.ts` (hora de CDMX, con tests) y "Verificados", "Envío a domicilio" y "< 1 km". Falta en búsqueda y el botón "Cómo llegar".)* **P3:** estados vacíos, cargando y error; filtro "Abierto ahora"; botón "Cómo llegar" (link a la app de mapas del teléfono con la zona o el pin).
 
-**Noche:** merge de todo a `main`. **Hecho cuando:** un vendedor nuevo se registra, publica su negocio y aparece en el mapa como zona aproximada, y la búsqueda con IA regresa resultados.
+**Noche:** merge de todo a `main`. **Hecho cuando:** un vendedor nuevo se registra, publica su negocio y aparece en el mapa como zona aproximada, y la búsqueda con IA regresa resultados. *(El guardado completo del registro ya se comprobó en sandbox `luis`; la integración con producción, el mapa y la búsqueda con IA conservan sus pendientes.)*
 
 ### Fase 3 · Integración y pulido (Lunes 14 dic, hasta las 16:00 CDMX)
+
 - [ ] **Todos (mañana):** prueba completa en celular real con la URL pública; lista de bugs y repartirlos.
-- [ ] **P3:** pulido visual contra los bocetos, página `/privacidad`, favicon y título.
+
+- [~] **P3:** pulido visual contra los bocetos, página `/privacidad`, favicon y título. *(Luis agregó `/privacidad`, consentimiento obligatorio en el registro y fecha de aceptación en `PrivateLocation`, probados en sandbox `luis` dentro de `feat/registro-completo`. Pendiente integrar mediante PR; los demás elementos conservan su estado.)*
+
 - [ ] **P1:** revisar costos, permisos IAM mínimos, que no haya secretos en el repo y que los logs estén limpios.
+
 - [ ] **P2:** cuenta demo de vendedor y cuenta admin listas para el video.
+
 - [ ] **P4:** **README** (ver sección 8) y exportar el diagrama a `docs/arquitectura.png`.
+
 - [ ] **16:00 CDMX: code freeze.** Después solo se corrigen bugs que rompan la demo.
 
 ### Fase 4 · Video y entrega (Lunes 14 dic, 16:00 a 21:00 CDMX)
+
 - [ ] Grabar el video siguiendo el guion de la sección 9. **Cronometrar: máximo 4:45 para tener margen.**
+
 - [ ] Revisar que el repo sea público, el README tenga el link de la demo y el video esté accesible (YouTube no listado o Drive con permiso público).
+
 - [ ] **Entregar por el canal oficial antes de las 21:00 CDMX** con los 4 integrantes registrados.
 
 ---

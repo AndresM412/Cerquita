@@ -9,6 +9,14 @@ import { searchNearby } from '../functions/search-nearby/resource';
  * Escribir siempre requiere ser dueño (authMode 'userPool').
  */
 const schema = a.schema({
+  // Los puntos heredan los permisos del negocio; no son registros independientes.
+  DeliveryPointInfo: a.customType({
+    name: a.string().required(),
+    type: a.string().required(),
+    days: a.string().array(),
+    startTime: a.string(),
+    endTime: a.string(),
+  }),
   Business: a
     .model({
       // Nadie puede cambiar de dueño un negocio
@@ -35,6 +43,8 @@ const schema = a.schema({
       publicLat: a.float(),
       publicLng: a.float(),
       zoneLabel: a.string(),
+      postalCode: a.string(),
+      deliveryPoints: a.ref('DeliveryPointInfo').array(),
 
       // v1: solo se asigna en el seed o a mano en DynamoDB
       verificationStatus: a.enum(['NONE', 'VERIFIED']),
@@ -54,6 +64,8 @@ const schema = a.schema({
       owner: a.string().authorization((allow) => [allow.owner().to(['read', 'delete'])]),
       businessId: a.id().required(),
       name: a.string().required(),
+      description: a.string(),
+      presentation: a.string(),
       price: a.float(), // opcional; se muestra como "Desde $X"
       photoKey: a.string(),
       available: a.boolean(),
@@ -74,6 +86,8 @@ const schema = a.schema({
       lat: a.float(),
       lng: a.float(),
       addressText: a.string(),
+      // Evidencia de aceptación: solo la persona dueña puede consultarla.
+      privacyAcceptedAt: a.datetime(),
     })
     .authorization((allow) => [allow.owner()]),
 
