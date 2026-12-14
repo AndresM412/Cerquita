@@ -18,7 +18,9 @@
 Leyenda: ~~tachado~~ y `[x]` = hecho · `[~]` = parcial o en curso · `[ ]` = pendiente.
 
 - **Hecho:** cuenta AWS con presupuesto, repo público, Amplify Hosting con deploys de `main`, CI (lint, tests y build), 4 sandboxes, Cognito por email, las 5 vistas en UI (landing, mapa, búsqueda, perfil y onboarding de 4 pasos), login de quien vende (PR #9), esquema limpio con `catalogUrl` y muestrario de máximo 6 más storage de fotos en S3 (PR #10), y la Lambda `searchNearby` con el cliente listo para el front (PR #11).
-- **En curso:** backend de producción. La página pública (app Gen 3) solo tenía el login del sandbox de Luis y ninguna base de datos. `feat/backend-produccion` agrega un workflow que despliega `amplify/` en la app Gen 2 `cerquita-backend-produccion` en cada cambio del backend que entra a `main`. Después: cargar los 31 negocios del seed y apuntar la variable `AMPLIFY_OUTPUTS_JSON` a ese backend.
+- **En curso:** conectar la página pública al backend de producción.
+  - **Ya está:** el backend de producción (app Gen 2 `cerquita-backend-produccion`, se despliega solo desde `main`, PR #15) tiene los 31 negocios del seed y pasa `npm run probar-privacidad`.
+  - **Falta:** que la página lo use. La configuración completa no cabe en `AMPLIFY_OUTPUTS_JSON` (límite de 4096 bytes), así que `fix/config-comprimida` la lee comprimida desde `AMPLIFY_OUTPUTS_GZIP_BASE64`.
 - **El hueco grande:** el frontend todavía no usa la API: todo sale de `src/data/demo.ts` y las tablas están vacías hasta que corra el seed. El mapa es una imagen fija y faltan Location, la subida de fotos desde el onboarding y Bedrock. Ya está listo `useNearbyBusinesses` (`src/hooks/`) para conectar mapa y búsqueda; como "Uso de servicios AWS" vale 35%, conectarlo es la prioridad.
 
 ---
