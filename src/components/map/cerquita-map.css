@@ -21,9 +21,9 @@
 }
 
 /*
- * Pines de negocio:
- *  .is-exact → ubicación verificada: relleno morado con palomita
- *  .is-area  → ubicación aproximada: blanco con borde morado (al seleccionarlo aparece su círculo)
+ * Pines de negocio (imágenes de marca):
+ *  .is-exact → ubicación verificada
+ *  .is-area  → ubicación aproximada (al seleccionarlo aparece su círculo)
  */
 .cerquita-map-pin {
   display: flex;
@@ -37,26 +37,18 @@
 
 .cerquita-map-pin-dot {
   display: grid;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  box-shadow: var(--shadow-md);
+  width: 46px;
+  height: 46px;
   place-items: center;
   transition: transform 0.15s ease;
 }
 
-.cerquita-map-pin.is-exact .cerquita-map-pin-dot {
-  width: 34px;
-  height: 34px;
-  border: 2px solid var(--color-surface);
-  background: var(--color-primary);
-  color: var(--color-surface);
-}
-
-.cerquita-map-pin.is-area .cerquita-map-pin-dot {
-  border: 2px solid var(--color-primary);
-  background: var(--color-surface);
-  color: var(--color-primary);
+.cerquita-map-pin-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
 }
 
 .cerquita-map-pin:hover .cerquita-map-pin-dot {
@@ -65,12 +57,6 @@
 
 .cerquita-map-pin.is-selected .cerquita-map-pin-dot {
   transform: scale(1.2);
-  box-shadow: 0 0 0 4px var(--color-primary-ring), var(--shadow-lg);
-}
-
-.cerquita-map-pin.is-area.is-selected .cerquita-map-pin-dot {
-  background: var(--color-primary);
-  color: var(--color-surface);
 }
 
 .cerquita-map-pin-label {
@@ -136,7 +122,7 @@
 .cerquita-map-search-area {
   position: absolute;
   z-index: 3;
-  top: 76px;
+  bottom: 84px;
   left: 50%;
   display: inline-flex;
   align-items: center;
@@ -217,27 +203,81 @@
 
 .cerquita-map-legend-pin {
   display: grid;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
+  width: 20px;
+  height: 20px;
   place-items: center;
 }
 
-.cerquita-map-legend-pin.is-area {
-  border: 1.5px solid var(--color-primary);
-  background: var(--color-surface);
-  color: var(--color-primary);
+.cerquita-map-legend-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
-.cerquita-map-legend-pin.is-exact {
-  background: var(--color-primary);
-  color: var(--color-surface);
+/* En celular la leyenda se abre con este botón para no tapar el mapa */
+.cerquita-map-legend-toggle {
+  position: absolute;
+  z-index: 2;
+  bottom: 28px;
+  left: 16px;
+  display: none;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface-translucent);
+  box-shadow: var(--shadow-md);
+  color: var(--color-slate-700);
+  cursor: pointer;
+  place-items: center;
 }
 
-@media (max-width: 560px) {
+@media (max-width: 720px) {
   .cerquita-map-legend {
+    display: none;
     gap: 8px;
     padding: 8px 12px;
     font-size: 11px;
+  }
+
+  .cerquita-map-legend.is-open {
+    display: inline-flex;
+  }
+
+  .cerquita-map-legend-toggle {
+    display: grid;
+  }
+
+  /* En celular el zoom es con dos dedos */
+  .cerquita-map-controls .cerquita-map-zoom {
+    display: none;
+  }
+
+  /* Buscar lugar: píldora corta que se expande al tocarla */
+  .cerquita-map-place-search {
+    right: auto;
+    width: 46px;
+    transition: width 0.2s ease;
+  }
+
+  .cerquita-map-place-search:focus-within {
+    width: calc(100% - 88px);
+  }
+
+  .cerquita-map-place-search .place-search-box {
+    position: relative;
+    padding-left: 0;
+  }
+
+  .cerquita-map-place-search .place-search-icon {
+    position: absolute;
+    left: 14px;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .cerquita-map-place-search .place-search-box input {
+    padding-left: 44px;
   }
 }

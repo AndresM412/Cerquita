@@ -78,7 +78,7 @@ export function selectedZone(businesses: MapBusiness[], selectedId?: string | nu
 }
 
 /** Separación en pantalla entre pines que comparten punto */
-export const PIN_SPREAD_PX = 18
+export const PIN_SPREAD_PX = 26
 
 /**
  * Los negocios de la misma zona comparten punto público, así que sus pines quedarían encimados.
