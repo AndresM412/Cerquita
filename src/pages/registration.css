@@ -7,11 +7,64 @@
 .registration-page .seller-category { text-align: left; }
 .registration-photo-field { display: grid; gap: 12px; }
 .registration-photo { display: block; width: 100%; max-height: 280px; object-fit: contain; border-radius: var(--radius-photo); background: var(--color-surface-2); }
+.registration-business-photo { align-items: center; }
+.registration-photo-placeholder { display: grid; place-items: center; background: var(--color-primary-soft); color: var(--color-primary-text); }
+.registration-preview-placeholder { flex: none; width: 64px; height: 64px; border-radius: 8px; }
+.registration-photo-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.registration-photo-actions .registration-photo-picker { position: relative; border-color: var(--color-primary); cursor: pointer; }
+.registration-photo-picker:focus-within { outline: 2px solid var(--color-primary-text); outline-offset: 2px; }
+.registration-business-preview { overflow-wrap: anywhere; }
+.registration-business-preview > div:last-child { min-width: 0; }
 .registration-checkboxes { display: flex; flex-wrap: wrap; gap: 14px; }
 .registration-checkboxes label, .registration-check { display: flex; align-items: flex-start; gap: 9px; line-height: 1.6; }
 .registration-checkboxes input, .registration-check input { margin-top: 6px; accent-color: var(--color-primary); flex-shrink: 0; }
 .registration-check { margin-top: 20px; }
 .registration-product-tabs, .registration-product-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-block: 16px; }
+.registration-showcase { display: grid; gap: 24px; }
+.registration-showcase-heading { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.registration-showcase-heading .seller-card-lead { margin-bottom: 0; }
+.registration-showcase-selector .seller-day { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.registration-showcase-content {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto 1fr;
+  grid-template-areas: 'photo fields' 'preview fields';
+  align-items: start;
+  gap: 24px 32px;
+}
+.registration-showcase-photo { grid-area: photo; }
+.registration-showcase-fields { grid-area: fields; }
+.registration-price-options,
+.registration-price-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.registration-price-options .registration-price-choice { display: flex; gap: 8px; align-items: flex-start; padding: 12px; cursor: pointer; }
+.registration-price-choice input { flex: none; margin: 3px 0 0; accent-color: var(--color-primary-text); }
+.registration-price-choice small { display: block; margin-top: 3px; color: var(--color-text-secondary); }
+.registration-price-amount { position: relative; }
+.registration-price-amount span { position: absolute; top: 50%; transform: translateY(-50%); color: var(--color-text-secondary); pointer-events: none; }
+.registration-price-amount span:first-child { left: 12px; }
+.registration-price-amount span:last-child { right: 12px; font-size: 11px; }
+.registration-price-amount .seller-input { padding-inline: 26px 42px; }
+.registration-price-amount .seller-input::-webkit-inner-spin-button { appearance: none; }
+
+@media (max-width: 420px) {
+  .registration-price-options,
+  .registration-price-row { grid-template-columns: minmax(0, 1fr); }
+}
+.registration-product-preview { grid-area: preview; }
+.registration-product-photo { background: var(--color-surface-2); }
+.registration-product-photo > img { max-height: none; object-fit: cover; }
+.registration-product-photo-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; aspect-ratio: 1.45; color: var(--color-text-secondary); }
+.registration-product-photo .seller-photo-button:focus-within { outline: 2px solid var(--color-primary-text); outline-offset: 2px; }
+.registration-product-preview-placeholder { display: grid; place-items: center; flex: none; width: 72px; height: 72px; border-radius: 8px; background: var(--color-primary-soft); color: var(--color-primary-text); }
+.registration-product-preview .seller-preview-product > div:last-child { min-width: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 900px) {
+  .registration-showcase-content {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas: 'photo' 'fields' 'preview';
+  }
+}
 .registration-zone { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; color: var(--color-title); }
 .registration-zone > svg { color: var(--color-primary-text); }
 .registration-time-output { display: block; padding: 12px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-primary-wash); color: var(--color-title); }
