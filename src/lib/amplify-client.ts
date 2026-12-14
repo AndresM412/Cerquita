@@ -34,7 +34,7 @@ const PUBLIC_BUSINESS_FIELDS = [
   'hours', 'paymentMethods', 'delivery', 'photoKeys',
   'publicLat', 'publicLng', 'zoneLabel', 'verificationStatus', 'showExactLocation',
 ] as const
-const PUBLIC_PRODUCT_FIELDS = ['id', 'businessId', 'name', 'price', 'photoKey', 'available'] as const
+const PUBLIC_PRODUCT_FIELDS = ['id', 'businessId', 'name', 'description', 'price', 'photoKey', 'available'] as const
 
 export type NearbyBusiness = Schema['NearbyBusiness']['type']
 export type Business = SelectionSet<Schema['Business']['type'], typeof PUBLIC_BUSINESS_FIELDS>
@@ -76,6 +76,14 @@ export async function listShowcase(businessId: string): Promise<Product[]> {
     { selectionSet: PUBLIC_PRODUCT_FIELDS },
   )
   if (errors?.length) throw new Error(errors.map((e) => e.message).join('; '))
+  return data
+}
+
+type PublishShowcaseInput = Parameters<DataClient['mutations']['publishShowcase']>[0]
+
+export async function publishShowcase(input: PublishShowcaseInput): Promise<string> {
+  const { data, errors } = await getSellerClient().mutations.publishShowcase(input)
+  if (errors?.length || !data) throw new Error(errors?.[0]?.message ?? 'No se pudo publicar.')
   return data
 }
 

@@ -1,12 +1,131 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { getProfile } from '../data/demo'
+import { getBusinessBySlug, listShowcase, photoUrl, type Business, type Product } from '../lib/amplify-client'
 import { phoneLink, whatsappLink } from '../lib/contact'
+import { formatFromPrice } from '../lib/showcase'
 import './profile.css'
 
 export function ProfilePage() {
   const { slug = '' } = useParams()
+  return <ProfileLoader key={slug} slug={slug} />
+}
+
+type PublicProduct = Product & { image?: string }
+type ProfileState = { status: 'loading' | 'error' | 'missing' }
+  | { status: 'ready'; business: Business; products: PublicProduct[] }
+
+function ProfileLoader({ slug }: { slug: string }) {
+  const [state, setState] = useState<ProfileState>({ status: 'loading' })
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    let active = true
+    async function load() {
+      try {
+        const business = await getBusinessBySlug(slug)
+        if (!business) {
+          if (active) setState({ status: 'missing' })
+          return
+        }
+        const showcase = await listShowcase(business.id)
+        const products = await Promise.all(showcase.filter((product) => product.available !== false).map(async (product) => ({
+          ...product,
+          image: product.photoKey ? await photoUrl(product.photoKey).catch(() => undefined) : undefined,
+        })))
+        if (active) setState({ status: 'ready', business, products })
+      } catch {
+        if (active) setState({ status: 'error' })
+      }
+    }
+    void load()
+    return () => { active = false }
+  }, [attempt, slug])
+
+  if (state.status === 'ready') return <PublishedProfile business={state.business} products={state.products} />
+  if (state.status === 'missing') return <DemoProfile slug={slug} />
+  return (
+    <main className="route-notice">
+      {state.status === 'loading' ? <p role="status">Cargando negocio…</p> : <>
+        <h1>No pudimos cargar este negocio</h1>
+        <button type="button" onClick={() => {
+          setState({ status: 'loading' })
+          setAttempt((current) => current + 1)
+        }}>Intentar de nuevo</button>
+      </>}
+      <Link to="/buscar">Volver a la búsqueda</Link>
+    </main>
+  )
+}
+
+function PublishedProfile({ business, products }: { business: Business; products: PublicProduct[] }) {
+  const [copied, setCopied] = useState(false)
+  const whatsapp = whatsappLink(business.whatsapp, `Hola, vi ${business.name} en Cerquita. ¿Me puedes dar más información?`)
+  const handle = business.instagram?.replace(/^@/, '')
+  const catalogUrl = /^https?:\/\//i.test(business.catalogUrl ?? '') ? business.catalogUrl : null
+
+  return (
+    <div className="profile-page">
+      <header className="profile-topbar">
+        <Link className="profile-back" to="/buscar"><Icon name="arrow-left" size={20} /> Explorar</Link>
+      </header>
+      <main className="profile-main profile-grid">
+        <div className="profile-column">
+          <section className="profile-card">
+            <h1>{business.name}</h1>
+            <p className="profile-subtitle">{business.category}</p>
+            {business.description && <p>{business.description}</p>}
+          </section>
+          <h2>Muestrario</h2>
+          <section className="profile-products" aria-label="Muestrario">
+            {products.length ? products.map((product) => {
+              const price = formatFromPrice(product.price)
+              return (
+                <article key={product.id} className="profile-product">
+                  {product.image && <img src={product.image} alt={`Foto de ${product.name}`} loading="lazy" />}
+                  <div className="profile-product-body">
+                    <h3>{product.name}</h3>
+                    {product.description && <p>{product.description}</p>}
+                    {price && <span className="profile-price">{price}</span>}
+                  </div>
+                </article>
+              )
+            }) : <p className="profile-empty">Este negocio todavía no publica productos.</p>}
+          </section>
+        </div>
+        <aside className="profile-sidebar" aria-label="Información del negocio">
+          {business.zoneLabel && <section className="profile-card">
+            <h2>Zona</h2>
+            <p className="profile-address">{business.zoneLabel}</p>
+          </section>}
+          <section className="profile-card">
+            <h2>Contacto</h2>
+            <ul className="profile-details">
+              <li><a href={whatsapp} target="_blank" rel="noreferrer">Pedir por WhatsApp</a></li>
+              {business.phone && <li><a href={phoneLink(business.phone)}>Llamar</a></li>}
+              {handle && <li><a href={`https://instagram.com/${encodeURIComponent(handle)}`} target="_blank" rel="noreferrer">Instagram</a></li>}
+              {catalogUrl && <li><a href={catalogUrl} target="_blank" rel="noreferrer">Ver catálogo completo</a></li>}
+            </ul>
+            <button type="button" className="profile-action" onClick={async () => {
+              try {
+                if (navigator.share) await navigator.share({ title: business.name, url: window.location.href })
+                else {
+                  await navigator.clipboard.writeText(window.location.href)
+                  setCopied(true)
+                }
+              } catch { setCopied(false) }
+            }}>{copied ? '¡Copiado!' : 'Compartir'}</button>
+          </section>
+        </aside>
+      </main>
+      <a className="profile-cta-bar" href={whatsapp} target="_blank" rel="noreferrer">
+        <Icon name="whatsapp" size={20} /> Pedir por WhatsApp
+      </a>
+    </div>
+  )
+}
+
+function DemoProfile({ slug }: { slug: string }) {
   const profile = getProfile(slug)
   const navigate = useNavigate()
   const [tab, setTab] = useState<'productos' | 'acerca'>('productos')

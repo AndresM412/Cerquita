@@ -1,14 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { getCurrentUser } from 'aws-amplify/auth'
 import { Icon } from '../components/Icon'
 import type { IconName } from '../components/Icon'
+import { getBusinessBySlug, listShowcase, publishShowcase } from '../lib/amplify-client'
+import { normalizePhone } from '../lib/contact'
+import { MAX_PHOTO_INPUT_BYTES, prepareProductPhoto, PRODUCT_PHOTO_TYPES } from '../lib/product-photo'
+import { canAddShowcaseProduct, MAX_PRODUCT_DESCRIPTION } from '../lib/showcase'
 import {
   asset,
   categoryOptions,
-  initialDeliveryPoints,
-  weekDays,
-  type DeliveryPoint,
 } from '../data/demo'
 import './seller.css'
 
@@ -18,11 +20,10 @@ const stepTitles = [
   'Tu negocio',
   'Tu ubicación',
   'Tu primer producto',
-  'Puntos de entrega',
+  'Revisar publicación',
 ]
 
 type PriceMode = 'fixed' | 'variable'
-type LocationMode = 'zone' | 'exact'
 
 type ProductDraft = {
   title: string
@@ -44,76 +45,58 @@ const EMPTY_PRODUCT: ProductDraft = {
 
 export function SellerOnboarding() {
   const navigate = useNavigate()
-  const [params, setParams] = useSearchParams()
-  const initialStep = (() => {
-    const value = params.get('paso')
-    if (value === 'listo') return TOTAL_STEPS + 1
-    const parsed = Number(value)
-    return parsed >= 1 && parsed <= TOTAL_STEPS ? parsed : 1
-  })()
-  const [step, setStep] = useState(initialStep)
+  const [step, setStep] = useState(1)
+  const [publishedSlug, setPublishedSlug] = useState<string | null>(null)
+  const [productFile, setProductFile] = useState<File | null>(null)
+  const [publishing, setPublishing] = useState(false)
+  const [productCount, setProductCount] = useState(0)
+  const publishLock = useRef(false)
+  const draftId = useRef<string | null>(null)
 
   // Paso 1 · negocio
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('signup')
   const [authHint, setAuthHint] = useState('')
-  const [name, setName] = useState('Postres de Karla')
+  const [name, setName] = useState('')
   const [category, setCategory] = useState<string>('Postres y repostería')
-  const [description, setDescription] = useState(
-    'Pasteles artesanales y flanes hechos cada mañana con ingredientes naturales.',
-  )
-  const [photo, setPhoto] = useState(asset('seller-avatar.png'))
-  const [whatsapp, setWhatsapp] = useState('+52 55 1234 5678')
-  const [instagram, setInstagram] = useState('@postresdekarla.mx')
+  const [description, setDescription] = useState('')
+  const photo = asset('seller-avatar.png')
+  const [whatsapp, setWhatsapp] = useState('')
+  const [instagram, setInstagram] = useState('')
   const [extraMethod, setExtraMethod] = useState('')
   const [extraAdded, setExtraAdded] = useState(false)
 
   // Paso 2 · ubicación
-  const [locationMode, setLocationMode] = useState<LocationMode>('zone')
   const [colonia, setColonia] = useState('')
-  const [proofName, setProofName] = useState('')
 
   // Paso 3 · producto
-  const [product, setProduct] = useState<ProductDraft | null>({
-    title: 'Pastel Tres Leches Clásico',
-    description:
-      'Bizcocho esponjoso bañado en tres leches con crema batida natural y fresas frescas.',
-    price: '280',
-    priceMode: 'fixed',
-    presentation: 'Por pieza',
-    photo: asset('profile-product-1.png'),
-  })
+  const [product, setProduct] = useState<ProductDraft | null>(EMPTY_PRODUCT)
   const [productError, setProductError] = useState('')
 
-  // Paso 4 · puntos de entrega
-  const [points, setPoints] = useState<DeliveryPoint[]>(initialDeliveryPoints)
-  const [pointName, setPointName] = useState('')
-  const [pointType, setPointType] = useState<DeliveryPoint['type']>('Punto público')
-  const [pointDays, setPointDays] = useState<string[]>(['Mar', 'Jue'])
-  const [pointFrom, setPointFrom] = useState('4:00 pm')
-  const [pointTo, setPointTo] = useState('6:30 pm')
-  const [pointError, setPointError] = useState('')
   const [stepError, setStepError] = useState('')
 
   const businessName = name.trim() || 'Tu negocio'
+  const productPreview = product?.photo
+
+  useEffect(() => () => {
+    if (productPreview?.startsWith('blob:')) URL.revokeObjectURL(productPreview)
+  }, [productPreview])
 
   function goTo(next: number) {
     setStepError('')
     setStep(next)
-    setParams(next === TOTAL_STEPS + 1 ? { paso: 'listo' } : { paso: String(next) })
     window.scrollTo({ top: 0 })
-  }
-
-  function handlePhoto(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
-    if (file) setPhoto(URL.createObjectURL(file))
   }
 
   function handleProductPhoto(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     if (!file) return
-    setProduct((current) =>
-      current ? { ...current, photo: URL.createObjectURL(file) } : current,
-    )
+    if (!PRODUCT_PHOTO_TYPES.includes(file.type) || !file.size || file.size > MAX_PHOTO_INPUT_BYTES) {
+      setProductError('Elige una foto JPG, PNG o WEBP de hasta 5 MB.')
+      return
+    }
+    setProductError('')
+    setProductFile(file)
+    updateProduct({ photo: URL.createObjectURL(file) })
   }
 
   function updateProduct(patch: Partial<ProductDraft>) {
@@ -125,16 +108,16 @@ export function SellerOnboarding() {
       setStepError('Escribe el nombre de tu negocio para continuar.')
       return
     }
-    if (!whatsapp.trim()) {
-      setStepError('El WhatsApp es obligatorio: es como te van a escribir.')
+    if (!/^[1-9]\d{9,14}$/.test(normalizePhone(whatsapp))) {
+      setStepError('Escribe un número de WhatsApp válido con lada de país.')
       return
     }
     goTo(2)
   }
 
   function nextFromLocation() {
-    if (locationMode === 'exact' && !proofName) {
-      setStepError('Sube tu comprobante de domicilio para mostrar la ubicación exacta.')
+    if (!colonia.trim()) {
+      setStepError('Escribe solo tu colonia o código postal. Este dato será público.')
       return
     }
     goTo(3)
@@ -145,39 +128,55 @@ export function SellerOnboarding() {
       setProductError('Ponle un título a tu producto o elige “Omitir por ahora”.')
       return
     }
+    if (product && !productFile) {
+      setProductError('Elige una foto del producto o elige “Omitir por ahora”.')
+      return
+    }
     setProductError('')
     goTo(4)
   }
 
-  function addPoint() {
-    if (!pointName.trim()) {
-      setPointError('Escribe el lugar o punto de referencia.')
-      return
+  async function confirmPublication() {
+    if (publishLock.current) return
+    publishLock.current = true
+    setPublishing(true)
+    setStepError('')
+    try {
+      let count = 0
+      if (product) {
+        if (!productFile || !product.title.trim()) throw new Error('Agrega un título y una foto del producto.')
+        const { userId } = await getCurrentUser()
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(userId))
+        const id = Array.from(new Uint8Array(digest).slice(0, 16), (byte) => byte.toString(16).padStart(2, '0')).join('')
+        const existing = await getBusinessBySlug(`seller-${id}`)
+        count = existing ? (await listShowcase(existing.id)).length : 0
+        if (!canAddShowcaseProduct(count) && !draftId.current) {
+          throw new Error('Tu muestrario ya tiene el máximo de 6 productos.')
+        }
+      }
+      const price = product?.price.trim() ? Number(product.price) : undefined
+      if (price != null && (!Number.isFinite(price) || price < 0)) throw new Error('Escribe un precio válido.')
+      const encoded = product && productFile ? await prepareProductPhoto(productFile) : undefined
+      if (product) draftId.current ??= crypto.randomUUID()
+      const slug = await publishShowcase({
+        businessName: name,
+        category,
+        businessDescription: description,
+        whatsapp,
+        instagram,
+        zoneLabel: colonia,
+        ...(product && { productId: draftId.current, productName: product.title,
+          productDescription: product.description, price, photo: encoded }),
+      })
+      setPublishedSlug(slug)
+      setProductCount(product ? count + 1 : 0)
+      goTo(TOTAL_STEPS + 1)
+    } catch (error) {
+      setStepError(error instanceof Error ? error.message : 'No pudimos publicar. Intenta de nuevo.')
+    } finally {
+      publishLock.current = false
+      setPublishing(false)
     }
-    if (pointDays.length === 0) {
-      setPointError('Elige al menos un día disponible.')
-      return
-    }
-    setPoints((current) => [
-      ...current,
-      {
-        name: pointName.trim(),
-        schedule: `${pointDays.join(' y ')} · ${pointFrom} – ${pointTo}`,
-        type: pointType,
-      },
-    ])
-    setPointName('')
-    setPointError('')
-  }
-
-  function removePoint(index: number) {
-    setPoints((current) => current.filter((_, i) => i !== index))
-  }
-
-  function toggleDay(day: string) {
-    setPointDays((current) =>
-      current.includes(day) ? current.filter((item) => item !== day) : [...current, day],
-    )
   }
 
   const progress = step === TOTAL_STEPS + 1 ? 100 : (step / TOTAL_STEPS) * 100
@@ -322,31 +321,6 @@ export function SellerOnboarding() {
 
             <div className="seller-stack">
               <section className="seller-card">
-                <h2>Foto de perfil del negocio</h2>
-                <p className="seller-card-lead">
-                  Sube tu logotipo o una foto real de tus productos. Genera más confianza en tu
-                  colonia.
-                </p>
-                <div className="seller-photo-row">
-                  <img className="seller-photo-thumb" src={photo} alt="" />
-                  <div className="seller-photo-info">
-                    <strong>Foto cargada correctamente</strong>
-                    <span>JPG o PNG, formato cuadrado recomendado (máx. 5 MB).</span>
-                    <label className="seller-btn seller-btn-outline seller-btn-small">
-                      <Icon name="camera" size={18} />
-                      Cambiar foto
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="visually-hidden"
-                        onChange={handlePhoto}
-                      />
-                    </label>
-                  </div>
-                </div>
-              </section>
-
-              <section className="seller-card">
                 <h2>Métodos de contacto</h2>
                 <p className="seller-card-lead">
                   Agrega al menos un medio para que tus clientes te escriban. WhatsApp es
@@ -473,58 +447,11 @@ export function SellerOnboarding() {
           <div className="seller-columns">
             <div className="seller-stack">
               <section className="seller-card">
-                <h1>¿Cómo quieres mostrar tu ubicación?</h1>
+                <h1>¿En qué zona está tu negocio?</h1>
                 <p className="seller-card-lead">
-                  Elige qué tan precisa será tu dirección para tus clientes cercanos.
+                  En el perfil se mostrará solo la colonia o el código postal que indiques.
                 </p>
-
-                <div className="seller-choices" role="radiogroup" aria-label="Precisión de la ubicación">
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={locationMode === 'zone'}
-                    className={
-                      locationMode === 'zone' ? 'seller-choice is-selected' : 'seller-choice'
-                    }
-                    onClick={() => setLocationMode('zone')}
-                  >
-                    <span className="seller-radio" aria-hidden="true" />
-                    <span>
-                      <strong>Zona aproximada (recomendado)</strong>
-                      <span className="seller-choice-text">
-                        Muestra un radio de ~500 m alrededor de tu zona. Ideal para vender desde
-                        casa, sin comprobante.
-                      </span>
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={locationMode === 'exact'}
-                    className={
-                      locationMode === 'exact' ? 'seller-choice is-selected' : 'seller-choice'
-                    }
-                    onClick={() => setLocationMode('exact')}
-                  >
-                    <span className="seller-radio" aria-hidden="true" />
-                    <span>
-                      <span className="seller-choice-title">
-                        <strong>Ubicación exacta</strong>
-                        <span className="seller-chip seller-chip-green">
-                          <Icon name="check-circle" size={13} />
-                          Verificado
-                        </span>
-                      </span>
-                      <span className="seller-choice-text">
-                        Muestra tu punto exacto en el mapa para entregas o visitas en local.
-                        Requiere comprobante.
-                      </span>
-                    </span>
-                  </button>
-                </div>
               </section>
-
               <section className="seller-card seller-info-card">
                 <span className="seller-info-icon">
                   <Icon name="shield" size={20} />
@@ -542,7 +469,7 @@ export function SellerOnboarding() {
             <div className="seller-stack">
               <section className="seller-card">
                 <label className="seller-field" htmlFor="colonia">
-                  Colonia / Código postal
+                  Colonia o código postal (público)
                 </label>
                 <div className="seller-input-wrap">
                   <Icon name="pin" size={18} className="seller-input-icon" />
@@ -551,61 +478,13 @@ export function SellerOnboarding() {
                     value={colonia}
                     onChange={(event) => setColonia(event.target.value)}
                     placeholder="Ej. Narvarte Poniente, 03020"
+                    maxLength={100}
                   />
                 </div>
 
-                <div className="seller-map">
-                  <img src={asset('seller-map.png')} alt="Vista previa del mapa de la zona" />
-                  <span
-                    className={locationMode === 'exact' ? 'seller-map-radius is-exact' : 'seller-map-radius'}
-                    aria-hidden="true"
-                  />
-                  <span className="seller-map-pin" aria-hidden="true">
-                    <Icon name="storefront" size={18} />
-                  </span>
-                </div>
-                <p className="seller-map-note">
-                  <span className="seller-map-dot" />
-                  {locationMode === 'exact' ? 'Ubicación exacta verificada' : 'Radio aproximado ~500 m'}
-                </p>
+                <p className="seller-help">No escribas tu calle, número ni dirección particular.</p>
               </section>
 
-              <section className="seller-card seller-proof">
-                <span className="seller-info-icon">
-                  <Icon name="calendar" size={20} />
-                </span>
-                <div className="seller-proof-body">
-                  <h2>
-                    Sube tu comprobante de domicilio
-                    <span className="seller-required">
-                      {locationMode === 'exact' ? ' (obligatorio para ubicación exacta)' : ' (opcional)'}
-                    </span>
-                  </h2>
-                  <p>Recibo de luz, agua o teléfono (PDF, JPG o PNG, máx. 5 MB).</p>
-                  {proofName && (
-                    <p className="seller-proof-file">
-                      <Icon name="check-circle" size={16} />
-                      {proofName}
-                    </p>
-                  )}
-                </div>
-                <label className="seller-btn seller-btn-outline">
-                  <Icon name="upload" size={18} />
-                  {proofName ? 'Cambiar' : 'Subir'}
-                  <input
-                    type="file"
-                    accept="image/*,.pdf"
-                    className="visually-hidden"
-                    onChange={(event) => {
-                      const file = event.target.files?.[0]
-                      if (file) {
-                        setProofName(file.name)
-                        setStepError('')
-                      }
-                    }}
-                  />
-                </label>
-              </section>
             </div>
           </div>
         )}
@@ -625,7 +504,7 @@ export function SellerOnboarding() {
                     Cambiar foto
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="image/jpeg,image/png,image/webp"
                       className="visually-hidden"
                       onChange={handleProductPhoto}
                     />
@@ -674,21 +553,8 @@ export function SellerOnboarding() {
                     Descripción
                   </label>
                   <div className="seller-label-tools">
-                    <button
-                      type="button"
-                      className="seller-ai-btn"
-                      onClick={() =>
-                        updateProduct({
-                          description:
-                            'Bizcocho esponjoso bañado en tres leches, con crema batida natural y fresas frescas de temporada. Ideal para 8 a 10 personas.',
-                        })
-                      }
-                    >
-                      <Icon name="sparkles" size={16} />
-                      Generar con IA
-                    </button>
                     <span className="seller-counter">
-                      {(product?.description ?? '').length} / 240
+                      {(product?.description ?? '').length} / {MAX_PRODUCT_DESCRIPTION}
                     </span>
                   </div>
                 </div>
@@ -696,7 +562,7 @@ export function SellerOnboarding() {
                   id="product-description"
                   className="seller-textarea"
                   rows={4}
-                  maxLength={240}
+                  maxLength={MAX_PRODUCT_DESCRIPTION}
                   value={product?.description ?? ''}
                   onChange={(event) => updateProduct({ description: event.target.value })}
                   placeholder="Cuéntale a tus clientes qué incluye y cómo sabe."
@@ -786,162 +652,16 @@ export function SellerOnboarding() {
         )}
 
         {step === 4 && (
-          <div className="seller-columns">
-            <div className="seller-stack">
-              <section className="seller-card">
-                <h1>Establece tus puntos de entrega</h1>
-                <p className="seller-card-lead">
-                  Define los lugares y horarios donde tus clientes pueden recoger sus pedidos.
-                </p>
-
-                <label className="seller-field" htmlFor="point-name">
-                  Lugar o punto de referencia
-                </label>
-                <div className="seller-input-wrap">
-                  <Icon name="pin" size={18} className="seller-input-icon" />
-                  <input
-                    id="point-name"
-                    value={pointName}
-                    onChange={(event) => setPointName(event.target.value)}
-                    placeholder="Ej. Metro Etiopía, Parque Hundido o Mi taller"
-                  />
-                </div>
-
-                <span className="seller-field">Tipo de entrega</span>
-                <div className="seller-price-choices" role="radiogroup" aria-label="Tipo de entrega">
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={pointType === 'Punto público'}
-                    className={
-                      pointType === 'Punto público' ? 'seller-choice is-selected' : 'seller-choice'
-                    }
-                    onClick={() => setPointType('Punto público')}
-                  >
-                    <span className="seller-radio" aria-hidden="true" />
-                    <span>
-                      <strong>Punto público</strong>
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={pointType === 'Recolección'}
-                    className={
-                      pointType === 'Recolección' ? 'seller-choice is-selected' : 'seller-choice'
-                    }
-                    onClick={() => setPointType('Recolección')}
-                  >
-                    <span className="seller-radio" aria-hidden="true" />
-                    <span>
-                      <strong>Recolección</strong>
-                    </span>
-                  </button>
-                </div>
-
-                <span className="seller-field">Días disponibles</span>
-                <div className="seller-days" role="group" aria-label="Días disponibles">
-                  {weekDays.map((day) => (
-                    <button
-                      key={day}
-                      type="button"
-                      className={pointDays.includes(day) ? 'seller-day is-selected' : 'seller-day'}
-                      aria-pressed={pointDays.includes(day)}
-                      onClick={() => toggleDay(day)}
-                    >
-                      {day}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="seller-time-row">
-                  <div>
-                    <label className="seller-field" htmlFor="point-from">
-                      Desde
-                    </label>
-                    <input
-                      id="point-from"
-                      className="seller-input"
-                      value={pointFrom}
-                      onChange={(event) => setPointFrom(event.target.value)}
-                    />
-                  </div>
-                  <div>
-                    <label className="seller-field" htmlFor="point-to">
-                      Hasta
-                    </label>
-                    <input
-                      id="point-to"
-                      className="seller-input"
-                      value={pointTo}
-                      onChange={(event) => setPointTo(event.target.value)}
-                    />
-                  </div>
-                </div>
-
-                <button type="button" className="seller-add-point" onClick={addPoint}>
-                  <Icon name="plus" size={18} />
-                  Agregar punto de entrega
-                </button>
-                {pointError && <p className="seller-error">{pointError}</p>}
-              </section>
-
-              <section className="seller-card seller-info-card">
-                <span className="seller-info-icon">
-                  <Icon name="info" size={20} />
-                </span>
-                <div>
-                  <h2>Control total sobre tus entregas</h2>
-                  <p>
-                    Tus clientes verán estas opciones en tu perfil antes de hacer su pedido.
-                    Puedes editarlas o pausarlas en cualquier momento.
-                  </p>
-                </div>
-              </section>
-            </div>
-
-            <div className="seller-stack">
-              <section className="seller-card">
-                <div className="seller-card-head">
-                  <div>
-                    <h2>Puntos establecidos</h2>
-                    <p className="seller-card-lead">Opciones visibles para tus compradores</p>
-                  </div>
-                  <span className="seller-chip">
-                    {points.length} {points.length === 1 ? 'activo' : 'activos'}
-                  </span>
-                </div>
-
-                <ul className="seller-points">
-                  {points.map((point, index) => (
-                    <li key={`${point.name}-${index}`} className="seller-point">
-                      <span className="seller-point-icon">
-                        <Icon name={point.type === 'Recolección' ? 'home' : 'pin'} size={18} />
-                      </span>
-                      <div className="seller-point-body">
-                        <strong>{point.name}</strong>
-                        <span>{point.schedule}</span>
-                        <span className="seller-chip seller-chip-small">{point.type}</span>
-                      </div>
-                      <button
-                        type="button"
-                        className="seller-icon-btn"
-                        aria-label={`Quitar ${point.name}`}
-                        onClick={() => removePoint(index)}
-                      >
-                        <Icon name="trash" size={18} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                {points.length === 0 && (
-                  <p className="seller-empty">
-                    Aún no agregas puntos. Puedes publicar tu negocio y agregarlos después.
-                  </p>
-                )}
-              </section>
-            </div>
-          </div>
+          <section className="seller-card seller-stack">
+            <h1>Revisa antes de publicar</h1>
+            <p>{businessName} · {colonia.trim()} · WhatsApp: {whatsapp.trim()}</p>
+            {product ? (
+              <div className="seller-preview-product">
+                <img src={product.photo} alt="" />
+                <div><strong>{product.title}</strong><p>{product.description}</p></div>
+              </div>
+            ) : <p>Publicarás tu perfil sin productos por ahora.</p>}
+          </section>
         )}
 
         {completed && (
@@ -953,8 +673,7 @@ export function SellerOnboarding() {
             </span>
             <h1>¡Tu negocio ya está en Cerquita!</h1>
             <p className="seller-completed-lead">
-              {businessName} quedó publicado junto con tu primer producto. Tus vecinos ya pueden
-              encontrarte en el mapa y enviarte mensaje.
+              El perfil público de {businessName} ya está disponible{product ? ' con tu producto' : ''}.
             </p>
 
             <section className="seller-card seller-summary">
@@ -977,7 +696,7 @@ export function SellerOnboarding() {
                     </span>
                     <span className="seller-chip">
                       <Icon name="pin" size={13} />
-                      {colonia.trim() || 'Narvarte Poniente'} · ~500 m
+                      {colonia.trim()}
                     </span>
                   </div>
                 </div>
@@ -985,7 +704,7 @@ export function SellerOnboarding() {
 
               <hr className="seller-divider" />
 
-              <span className="seller-summary-label">Primer producto publicado</span>
+              <span className="seller-summary-label">Producto publicado</span>
               {product ? (
                 <div className="seller-summary-product">
                   <img src={product.photo} alt="" />
@@ -1038,14 +757,17 @@ export function SellerOnboarding() {
               <button
                 type="button"
                 className="seller-btn seller-btn-outline"
+                disabled={!canAddShowcaseProduct(productCount)}
                 onClick={() => {
+                  draftId.current = null
+                  setProductFile(null)
                   setProduct(EMPTY_PRODUCT)
                   goTo(3)
                 }}
               >
                 Subir otro producto
               </button>
-              <Link className="seller-btn seller-btn-primary" to="/negocio/postres-de-karla">
+              <Link className="seller-btn seller-btn-primary" to={`/negocio/${publishedSlug}`}>
                 Ver mi perfil de negocio
                 <Icon name="arrow-right" size={18} />
               </Link>
@@ -1055,6 +777,7 @@ export function SellerOnboarding() {
               <button
                 type="button"
                 className="seller-btn seller-btn-outline"
+                disabled={publishing}
                 onClick={() => {
                   if (step === 1) {
                     navigate('/')
@@ -1072,6 +795,7 @@ export function SellerOnboarding() {
                     type="button"
                     className="seller-btn seller-btn-ghost"
                     onClick={() => {
+                      setProductFile(null)
                       setProduct(null)
                       setProductError('')
                       goTo(4)
@@ -1083,14 +807,15 @@ export function SellerOnboarding() {
                 <button
                   type="button"
                   className="seller-btn seller-btn-primary"
+                  disabled={publishing}
                   onClick={() => {
                     if (step === 1) nextFromBusiness()
                     else if (step === 2) nextFromLocation()
                     else if (step === 3) nextFromProduct()
-                    else goTo(TOTAL_STEPS + 1)
+                    else void confirmPublication()
                   }}
                 >
-                  Continuar
+                  {publishing ? 'Publicando…' : step === TOTAL_STEPS ? 'Publicar' : 'Continuar'}
                 </button>
               </div>
             </>
