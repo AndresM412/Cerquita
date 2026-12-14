@@ -59,6 +59,23 @@ export function formatTime(time: string): string {
   return m ? `${hour12}:${String(m).padStart(2, '0')} ${suffix}` : `${hour12} ${suffix}`
 }
 
+const DAY_NAMES: Record<Day, string> = {
+  lun: 'Lunes', mar: 'Martes', mie: 'Miércoles', jue: 'Jueves', vie: 'Viernes', sab: 'Sábado', dom: 'Domingo',
+}
+
+/** Horario de la semana para mostrarlo: [{ day: 'Lunes', text: '9 am – 6 pm' }]. Vacío si no hay horario. */
+export function weeklySchedule(rawHours: unknown): { day: string; text: string }[] {
+  const hours = parseHours(rawHours)
+  if (!hours || !DAYS.some((day) => hours[day]?.length)) return []
+  return DAYS.map((day) => {
+    const ranges = hours[day] ?? []
+    return {
+      day: DAY_NAMES[day],
+      text: ranges.length ? ranges.map(([start, end]) => `${formatTime(start)} – ${formatTime(end)}`).join(', ') : 'Cerrado',
+    }
+  })
+}
+
 /** ¿Está abierto en este momento? y cuándo cierra o abre. */
 export function getOpenStatus(rawHours: unknown, now: Date = new Date()): OpenStatus {
   const hours = parseHours(rawHours)

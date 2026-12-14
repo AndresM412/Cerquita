@@ -16,6 +16,22 @@ export function whatsappLink(phone: string, message?: string): string {
   return message ? `${base}?text=${encodeURIComponent(message)}` : base;
 }
 
+/** Perfil de Instagram a partir de "@usuario", "usuario" o un enlace completo; null si no se puede leer. */
+export function instagramLink(value: string): string | null {
+  const text = value.trim();
+  if (/^https?:\/\//i.test(text)) return text;
+  const handle = text.replace(/^@/, '');
+  return /^[\w.]{1,30}$/.test(handle) ? `https://instagram.com/${handle}` : null;
+}
+
+/**
+ * Mapa externo en el punto PÚBLICO del negocio (aproximado salvo negocios verificados).
+ * Nunca recibe la ubicación de PrivateLocation.
+ */
+export function publicMapLink(publicLat: number, publicLng: number): string {
+  return `https://www.google.com/maps/search/?api=1&query=${publicLat.toFixed(5)},${publicLng.toFixed(5)}`;
+}
+
 /** Link para llamar desde el celular (tel:). */
 export function phoneLink(phone: string): string {
   const digits = normalizePhone(phone);

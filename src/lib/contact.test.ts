@@ -1,5 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { normalizePhone, phoneLink, whatsappLink } from './contact';
+import { instagramLink, normalizePhone, phoneLink, publicMapLink, whatsappLink } from './contact';
+
+describe('instagramLink', () => {
+  it('acepta @usuario, usuario o un enlace completo', () => {
+    expect(instagramLink('@postres.karla')).toBe('https://instagram.com/postres.karla');
+    expect(instagramLink('https://instagram.com/x')).toBe('https://instagram.com/x');
+  });
+
+  it('regresa null si no parece un usuario', () => {
+    expect(instagramLink('no es usuario')).toBeNull();
+  });
+});
+
+describe('publicMapLink', () => {
+  it('abre el mapa en el punto público', () => {
+    expect(publicMapLink(19.3907, -99.15)).toBe('https://www.google.com/maps/search/?api=1&query=19.39070,-99.15000');
+  });
+});
 
 describe('normalizePhone', () => {
   it('quita espacios, guiones, paréntesis y el signo +', () => {
