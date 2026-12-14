@@ -1,5 +1,6 @@
 import { type ClientSchema, a, defineData } from '@aws-amplify/backend';
 import { searchNearby } from '../functions/search-nearby/resource';
+import { aiSearch } from '../functions/ai-search/resource';
 
 /**
  * Quién puede leer:
@@ -16,6 +17,8 @@ const schema = a.schema({
     days: a.string().array(),
     startTime: a.string(),
     endTime: a.string(),
+    // Referencias públicas para encontrar el punto: "frente a la farmacia, junto al quiosco"
+    details: a.string(),
   }),
   Business: a
     .model({
@@ -115,6 +118,29 @@ const schema = a.schema({
     showExactLocation: a.boolean(),
     distanceKm: a.float().required(),
   }),
+
+  AiSearchResult: a.customType({
+    usedAI: a.boolean().required(),
+    category: a.string(),
+    keywords: a.string().array().required(),
+    openNow: a.boolean(),
+    delivery: a.boolean(),
+  }),
+
+  // Solo interpreta texto. No lee tablas, no recibe coordenadas ni datos privados.
+  aiSearch: a
+    .query()
+    .arguments({
+      text: a.string().required(),
+      categories: a.string().array().required(),
+    })
+    .returns(a.ref('AiSearchResult'))
+    .authorization((allow) => [
+      allow.guest(),
+      allow.authenticated('identityPool'),
+      allow.authenticated(),
+    ])
+    .handler(a.handler.function(aiSearch)),
 
   // Negocios cerca de un punto, ordenados por distancia (máx. 50). Ver amplify/functions/search-nearby
   searchNearby: a

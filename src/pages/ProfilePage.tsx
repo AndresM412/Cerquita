@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { AccountDeleteDialog, BusinessEditDialog } from '../components/BusinessDialogs'
+import { AccountDeleteDialog } from '../components/BusinessDialogs'
 import { Icon } from '../components/Icon'
 import { ProfileProductDialog, type ProductAction } from '../components/ProfileProductDialog'
 import { SellerAccessLinks } from '../components/SellerAccessLinks'
@@ -10,7 +10,7 @@ import { usePhotoUrl } from '../hooks/usePhotoUrl'
 import { useOwnProfile } from '../hooks/useOwnProfile'
 import { getBusinessBySlug, listShowcase, type Business, type Product } from '../lib/amplify-client'
 import { instagramLink, normalizePhone, phoneLink, publicMapLink, whatsappLink } from '../lib/contact'
-import { getOpenStatus, weeklySchedule } from '../lib/hours'
+import { getOpenStatus, groupedSchedule, weeklySchedule } from '../lib/hours'
 import { deliveryPointSchedule, deliveryText, paymentText } from '../lib/profile-details'
 import { formatFromPrice, MAX_SHOWCASE_PRODUCTS } from '../lib/showcase'
 import './profile.css'
@@ -125,7 +125,7 @@ function PublishedProfile({ business, products, onChange }: { business: Business
   const canEdit = useOwnProfile(business.slug)
   const navigate = useNavigate()
   const [action, setAction] = useState<ProductAction | null>(null)
-  const [businessAction, setBusinessAction] = useState<'edit' | 'delete' | null>(null)
+  const [businessAction, setBusinessAction] = useState<'delete' | null>(null)
   const visible = canEdit ? products : products.filter(({ available }) => available !== false)
   const [tab, setTab] = useState<'productos' | 'acerca'>('productos')
   const { copied, share } = useShare(business.name, business.description)
@@ -157,7 +157,7 @@ function PublishedProfile({ business, products, onChange }: { business: Business
   // Acciones de la persona dueña: al pie de la tarjeta del negocio (en celular, bajo el encabezado)
   const ownerActions = <div className="profile-owner" role="group" aria-label="Administrar tu negocio">
     <span className="profile-owner-label">Tu negocio</span>
-    <button type="button" className="seller-btn seller-btn-primary seller-btn-small" onClick={() => setBusinessAction('edit')}><Icon name="pencil" size={14} /> Editar</button>
+    <button type="button" className="seller-btn seller-btn-primary seller-btn-small" onClick={() => navigate('/vender/editar')}><Icon name="pencil" size={14} /> Editar</button>
     <button type="button" className="seller-btn seller-btn-outline seller-btn-small is-danger" onClick={() => setBusinessAction('delete')}><Icon name="trash" size={14} /> Eliminar cuenta</button>
   </div>
 
@@ -199,7 +199,7 @@ function PublishedProfile({ business, products, onChange }: { business: Business
             <span className="profile-cover-empty-icon" aria-hidden="true"><Icon name="storefront" size={40} /></span>
             <strong>{business.name}</strong>
             <span>{business.category}</span>
-            {canEdit && <button type="button" className="seller-btn seller-btn-outline seller-btn-small" onClick={() => setBusinessAction('edit')}>
+            {canEdit && <button type="button" className="seller-btn seller-btn-outline seller-btn-small" onClick={() => navigate('/vender/editar')}>
               <Icon name="camera" size={16} /> Agregar foto del negocio
             </button>}
           </section>}
@@ -249,7 +249,7 @@ function PublishedProfile({ business, products, onChange }: { business: Business
             {business.description && <p>{business.description}</p>}
             <dl>
               <div><dt>Horario</dt><dd>{week.length ? <ul className="profile-week">
-                {week.map(({ day, text }) => <li key={day}><span>{day}</span><span>{text}</span></li>)}
+                {groupedSchedule(business.hours).map(({ days, text }) => <li key={days}><span>{days}</span><span>{text}</span></li>)}
               </ul> : 'Pregunta por WhatsApp su horario.'}</dd></div>
               {business.zoneLabel && <div><dt>Zona aproximada</dt><dd>{business.zoneLabel}</dd></div>}
               {payments && <div><dt>Pagos</dt><dd>{payments}</dd></div>}
@@ -314,6 +314,7 @@ function PublishedProfile({ business, products, onChange }: { business: Business
               {points.map((point, index) => <li key={`${point.name}-${index}`}>
                 <strong>{point.name}</strong>
                 <span className="profile-point-meta">{[point.type, deliveryPointSchedule(point)].filter(Boolean).join(' · ')}</span>
+                {point.details && <span className="profile-point-details">{point.details}</span>}
               </li>)}
             </ul>
           </section>}
@@ -322,10 +323,6 @@ function PublishedProfile({ business, products, onChange }: { business: Business
     </main>
     {canEdit && action && <ProfileProductDialog slug={business.slug} action={action} onClose={() => setAction(null)} onSaved={() => {
       setAction(null)
-      onChange()
-    }} />}
-    {canEdit && businessAction === 'edit' && <BusinessEditDialog business={business} onClose={() => setBusinessAction(null)} onSaved={() => {
-      setBusinessAction(null)
       onChange()
     }} />}
     {canEdit && businessAction === 'delete' && <AccountDeleteDialog business={business} onClose={() => setBusinessAction(null)}

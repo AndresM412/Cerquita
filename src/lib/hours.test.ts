@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { formatTime, getOpenStatus, mexicoCityTime, weeklySchedule } from './hours'
+import { formatTime, getOpenStatus, groupedSchedule, mexicoCityTime, weeklySchedule } from './hours'
+
+describe('groupedSchedule', () => {
+  it('junta los días con el mismo horario y escribe los seguidos como rango', () => {
+    const hours = { lun: [['09:00', '14:00']], mar: [['09:00', '14:00']], mie: [['09:00', '14:00']], vie: [['09:00', '14:00']], sab: [['10:00', '14:00'], ['16:00', '20:00']] }
+    expect(groupedSchedule(JSON.stringify(hours))).toEqual([
+      { days: 'Lun a Mié, Vie', text: '9 am – 2 pm' },
+      { days: 'Sáb', text: '10 am – 2 pm, 4 pm – 8 pm' },
+      { days: 'Jue, Dom', text: 'Cerrado' },
+    ])
+  })
+
+  it('no inventa horario si no hay y junta dos días sin rango', () => {
+    expect(groupedSchedule(null)).toEqual([])
+    expect(groupedSchedule({ lun: [['08:00', '12:00']], mar: [['08:00', '12:00']] })[0]).toEqual({ days: 'Lun, Mar', text: '8 am – 12 pm' })
+  })
+})
 
 // Lunes 14 dic 2026, 15:00 en CDMX (UTC-6) = 21:00 UTC
 const mondayAfternoon = new Date('2026-12-14T21:00:00Z')

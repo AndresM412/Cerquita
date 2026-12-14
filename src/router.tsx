@@ -19,6 +19,7 @@ export function AppRoutes() {
       <Route path="vender" element={<SellerAuth />} />
       <Route path="vender/nuevo" element={<SellerAuth />} />
       <Route path="vender/panel" element={<SellerAuth />} />
+      <Route path="vender/editar" element={<SellerAuth />} />
       <Route path="privacidad" element={<Privacy />} />
       <Route path="*" element={
         <main className="route-notice">
