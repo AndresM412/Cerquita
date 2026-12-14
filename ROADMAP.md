@@ -339,7 +339,7 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 - [ ] **Todos (mañana):** prueba completa en celular real con la URL pública; lista de bugs y repartirlos.
 - [~] **P3:** vista **"Nuestra Historia"** (`/nuestra-historia`): ruta, página mínima, logo en la barra de navegación y enlace en el nav y en el pie *(decisión de equipo del 13 dic). Falta el contenido.*
 
-- [~] **P3:** pulido visual contra los bocetos, página `/privacidad`, favicon y título. *(Luis agregó `/privacidad`, consentimiento obligatorio en el registro y fecha de aceptación en `PrivateLocation`, probados en sandbox `luis` dentro de `feat/registro-completo`. Pendiente integrar mediante PR. La rama `LandingPagePulidoFront` ya pulió landing, NavBar compartida y colores de Mapa y Buscar; faltan favicon y título.)*
+- [~] **P3:** pulido visual contra los bocetos, página `/privacidad`, favicon y título. *(Luis agregó `/privacidad`, consentimiento obligatorio en el registro y fecha de aceptación en `PrivateLocation`, probados en sandbox `luis` dentro de `feat/registro-completo`. Pendiente integrar mediante PR. La rama `LandingPagePulidoFront` ya pulió landing, NavBar compartida y colores de Mapa y Buscar; faltan favicon y título. En `fix/altura-fotos-busqueda` (PR pendiente), Luis acotó las fotos de las tarjetas de búsqueda a 192 px de alto, con recorte sin deformación y sin desbordar sobre el texto; pendiente revisión visual en local y preview.)*
 - [ ] **P1:** revisar costos, permisos IAM mínimos, que no haya secretos en el repo y que los logs estén limpios.
 
 - [ ] **P2:** cuenta demo de vendedor y cuenta admin listas para el video.

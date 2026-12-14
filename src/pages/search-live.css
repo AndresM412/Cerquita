@@ -51,10 +51,23 @@
   color: var(--color-danger);
 }
 
+/* La foto queda dentro de su área sin empujar ni cubrir el contenido de la tarjeta. */
 .search-page .search-live-photo {
+  position: relative;
   display: grid;
   place-items: center;
+  flex: 0 0 192px;
+  height: 192px;
+  overflow: hidden;
   color: var(--color-text-aux);
+}
+
+.search-page .search-live-photo > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .search-live-photo-fallback {
