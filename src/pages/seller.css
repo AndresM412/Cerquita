@@ -221,6 +221,8 @@ select:focus {
   line-height: 18px;
 }
 
+.seller-char-count { margin-top: 4px; text-align: right; }
+
 /* Acceso */
 .seller-auth-tabs {
   display: grid;

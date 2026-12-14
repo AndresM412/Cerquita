@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePhotoUrl } from '../hooks/usePhotoUrl'
 import { validatePhoto } from '../lib/photos'
-import type { ProductDraft } from '../lib/registration'
+import { LIMITS, type ProductDraft } from '../lib/registration'
 
 export function PhotoInput({ id, label, file, existingPath, onChange }: {
   id: string; label: string; file?: File; existingPath?: string | null; onChange: (file: File | undefined) => void
@@ -39,16 +39,23 @@ export function PhotoInput({ id, label, file, existingPath, onChange }: {
   </div>
 }
 
+/** "45 / 160" debajo de un campo de texto largo. */
+export function CharCount({ value, max }: { value: string; max: number }) {
+  return <p className="seller-help seller-char-count" aria-live="polite">{value.length} / {max} caracteres</p>
+}
+
 export function ShowcaseFields({ product, onChange }: { product: ProductDraft; onChange: (patch: Partial<ProductDraft>) => void }) {
   const presentations = ['Por pieza', 'Por porción', 'Por caja', 'Por docena', 'Por pedido']
   if (product.presentation && !presentations.includes(product.presentation)) presentations.unshift(product.presentation)
   return <>
     <label className="seller-field" htmlFor="product-name">Nombre del producto</label>
-    <input className="seller-input" id="product-name" required maxLength={120} value={product.name} onChange={e => onChange({ name: e.target.value })} />
+    <input className="seller-input" id="product-name" required maxLength={LIMITS.productName} value={product.name} onChange={e => onChange({ name: e.target.value })} />
+    <CharCount value={product.name} max={LIMITS.productName} />
     <label className="seller-field" htmlFor="product-description">Descripción (opcional)</label>
-    <textarea className="seller-textarea" id="product-description" rows={4} maxLength={240} value={product.description} onChange={e => onChange({ description: e.target.value })} />
+    <textarea className="seller-textarea" id="product-description" rows={4} maxLength={LIMITS.productDescription} value={product.description} onChange={e => onChange({ description: e.target.value })} />
+    <CharCount value={product.description} max={LIMITS.productDescription} />
     <label className="seller-field" htmlFor="product-price">Precio desde, en MXN (opcional)</label>
-    <input className="seller-input" id="product-price" type="number" min="0.01" step="0.01" value={product.price} onChange={e => onChange({ price: e.target.value })} />
+    <input className="seller-input" id="product-price" type="number" min="0.01" max={LIMITS.maxPrice} step="0.01" value={product.price} onChange={e => onChange({ price: e.target.value })} />
     <label className="seller-field" htmlFor="product-presentation">Presentación</label>
     <select className="seller-input seller-select" id="product-presentation" value={product.presentation} onChange={e => onChange({ presentation: e.target.value })}>
       {presentations.map(value => <option key={value}>{value}</option>)}
