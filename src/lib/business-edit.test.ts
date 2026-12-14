@@ -1,13 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { deleteBusiness, draftFromBusiness, prepareBusinessEdit, saveBusinessEdit } from './business-edit'
+import { deleteAccount, deleteBusiness, draftFromBusiness, prepareBusinessEdit, saveBusinessEdit } from './business-edit'
 
 const mocks = vi.hoisted(() => ({
-  own: vi.fn(), calls: [] as string[], remove: vi.fn(), upload: vi.fn(),
+  own: vi.fn(), calls: [] as string[], remove: vi.fn(), upload: vi.fn(), failUser: false,
   business: { get: vi.fn(), update: vi.fn(), delete: vi.fn() },
   product: { list: vi.fn(), delete: vi.fn() },
   location: { list: vi.fn(), delete: vi.fn() },
 }))
-vi.mock('aws-amplify/auth', () => ({ getCurrentUser: async () => ({ userId: 'cuenta', username: 'nombre' }) }))
+vi.mock('aws-amplify/auth', () => ({
+  getCurrentUser: async () => ({ userId: 'cuenta', username: 'nombre' }),
+  deleteUser: async () => { mocks.calls.push('cuenta'); if (mocks.failUser) throw new Error('Cognito') },
+}))
 vi.mock('aws-amplify/storage', () => ({ remove: mocks.remove }))
 vi.mock('./photos', () => ({ uploadBusinessPhoto: mocks.upload, validatePhoto: () => {} }))
 vi.mock('./amplify-client', () => ({
@@ -70,6 +73,20 @@ describe('guardar y borrar', () => {
     await deleteBusiness('mi-negocio')
     expect(mocks.calls).toEqual(['producto:p1', 'producto:p2', 'ubicacion:l1', 'negocio:negocio'])
     expect(mocks.remove.mock.calls.map(([input]) => input.path)).toEqual(['vieja.jpg', 'p1.jpg'])
+  })
+
+  it('al eliminar la cuenta borra primero el negocio y al final el usuario', async () => {
+    mocks.failUser = false
+    mocks.product.list.mockResolvedValue({ data: [] })
+    mocks.location.list.mockResolvedValue({ data: [] })
+    await deleteAccount('mi-negocio')
+    expect(mocks.calls).toEqual(['negocio:negocio', 'cuenta'])
+  })
+
+  it('avisa si el negocio se borró pero la cuenta no', async () => {
+    mocks.failUser = true
+    await expect(deleteAccount(null)).rejects.toThrow('Tu negocio ya se borró')
+    mocks.failUser = false
   })
 
   it('no toca nada si la cuenta no es dueña del negocio', async () => {

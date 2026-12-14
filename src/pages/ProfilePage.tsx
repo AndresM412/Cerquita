@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { BusinessDeleteDialog, BusinessEditDialog } from '../components/BusinessDialogs'
+import { AccountDeleteDialog, BusinessEditDialog } from '../components/BusinessDialogs'
 import { Icon } from '../components/Icon'
 import { ProfileProductDialog, type ProductAction } from '../components/ProfileProductDialog'
 import { SellerAccessLinks } from '../components/SellerAccessLinks'
@@ -158,7 +158,7 @@ function PublishedProfile({ business, products, onChange }: { business: Business
   const ownerActions = <div className="profile-owner" role="group" aria-label="Administrar tu negocio">
     <span className="profile-owner-label">Tu negocio</span>
     <button type="button" className="seller-btn seller-btn-primary seller-btn-small" onClick={() => setBusinessAction('edit')}><Icon name="pencil" size={14} /> Editar</button>
-    <button type="button" className="seller-btn seller-btn-outline seller-btn-small is-danger" onClick={() => setBusinessAction('delete')}><Icon name="trash" size={14} /> Eliminar</button>
+    <button type="button" className="seller-btn seller-btn-outline seller-btn-small is-danger" onClick={() => setBusinessAction('delete')}><Icon name="trash" size={14} /> Eliminar cuenta</button>
   </div>
 
   return <div className="profile-page">
@@ -328,8 +328,8 @@ function PublishedProfile({ business, products, onChange }: { business: Business
       setBusinessAction(null)
       onChange()
     }} />}
-    {canEdit && businessAction === 'delete' && <BusinessDeleteDialog business={business} onClose={() => setBusinessAction(null)}
-      onDeleted={() => navigate('/vender', { replace: true })} />}
+    {canEdit && businessAction === 'delete' && <AccountDeleteDialog business={business} onClose={() => setBusinessAction(null)}
+      onDeleted={() => navigate('/', { replace: true })} />}
     {whatsapp && <a className="profile-cta-bar" href={whatsapp} target="_blank" rel="noreferrer">
       <Icon name="whatsapp" size={20} /> Pedir por WhatsApp
     </a>}
