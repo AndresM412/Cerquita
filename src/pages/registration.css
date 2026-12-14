@@ -1,0 +1,39 @@
+.registration-page form { display: contents; }
+.registration-fields { border: 0; min-width: 0; margin: 0; padding: 0; }
+.registration-page .seller-input { width: 100%; box-sizing: border-box; }
+.registration-page .seller-textarea { width: 100%; box-sizing: border-box; }
+.registration-page .seller-field { margin-top: 18px; }
+.registration-page button:disabled { opacity: .6; cursor: wait; }
+.registration-page .seller-category { text-align: left; }
+.registration-photo-field { display: grid; gap: 12px; }
+.registration-photo { display: block; width: 100%; max-height: 280px; object-fit: contain; border-radius: var(--radius-photo); background: var(--color-surface-2); }
+.registration-checkboxes { display: flex; flex-wrap: wrap; gap: 14px; }
+.registration-checkboxes label, .registration-check { display: flex; align-items: flex-start; gap: 9px; line-height: 1.6; }
+.registration-checkboxes input, .registration-check input { margin-top: 6px; accent-color: var(--color-primary); flex-shrink: 0; }
+.registration-check { margin-top: 20px; }
+.registration-product-tabs, .registration-product-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-block: 16px; }
+.registration-zone { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; color: var(--color-title); }
+.registration-zone > svg { color: var(--color-primary-text); }
+.registration-time-output { display: block; padding: 12px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-primary-wash); color: var(--color-title); }
+.registration-point-list { list-style: none; margin: 16px 0; padding: 0; display: grid; gap: 14px; }
+.registration-point-list li { display: grid; gap: 7px; padding: 16px; border: 1px solid var(--color-line); border-radius: var(--radius-card); }
+.registration-point-list button { justify-self: start; }
+.registration-success { display: grid; gap: 16px; max-width: 720px; margin-inline: auto; text-align: center; }
+.registration-success > svg { justify-self: center; color: var(--color-success-strong); }
+.registration-success a { justify-self: center; }
+.registration-saving { text-align: center; padding: 8px 20px; color: var(--color-text-secondary); }
+.registration-privacy { max-width: 760px; padding: 32px 20px; margin-inline: auto; color: var(--color-text); font-family: var(--font-body); line-height: 1.7; }
+.registration-privacy h1, .registration-privacy h2 { font-family: var(--font-display); color: var(--color-title); }
+.registration-privacy h2 { margin-top: 28px; }
+.registration-privacy a, .registration-check a { color: var(--color-primary-text); text-decoration: underline; }
+.seller-session { width: 100%; }
+.seller-session-actions { display: flex; justify-content: flex-end; padding: 10px 24px; background: var(--color-surface); }
+[data-amplify-authenticator]:has(.seller-session) { display: block; width: 100%; }
+@media (max-width: 520px) {
+  .registration-page .seller-topbar { grid-template-columns: 1fr; gap: 8px; padding: 16px; }
+  .registration-page .seller-brand { justify-self: center; }
+  .registration-page .seller-topbar-spacer { display: none; }
+  .registration-page .seller-days { flex-wrap: wrap; }
+  .registration-page .seller-footer-inner { gap: 12px; }
+  .registration-page .seller-btn { white-space: normal; text-align: center; }
+}
