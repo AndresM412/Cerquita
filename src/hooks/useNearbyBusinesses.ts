@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { searchNearby, type NearbyBusiness, type SearchNearbyParams } from '../lib/amplify-client'
+import { DEMO_CENTER } from '../lib/map-features'
 
 /** Centro de la demo (Col. Narvarte) cuando no hay permiso de ubicación. */
-export const DEFAULT_ORIGIN = { lat: 19.3925, lng: -99.1555 }
+export const DEFAULT_ORIGIN = DEMO_CENTER
 
 type Result = {
   key: string

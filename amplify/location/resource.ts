@@ -17,7 +17,10 @@ export const MAP_STYLE = 'Standard'
  */
 const ALLOWED_REFERERS = [
   'https://cerquita-hackaton.amplify.app/*',
-  'https://*.cerquita-hackaton.amplify.app/*', // vistas previas de los PR
+  // Vistas previas de los PR: Amplify Gen 3 las publica como pr-21-xxxx--cerquita-hackaton.amplify.app
+  // (con "--", no como subdominio)
+  'https://*--cerquita-hackaton.amplify.app/*',
+  'https://*.cerquita-hackaton.amplify.app/*',
   'http://localhost:*',
   'http://127.0.0.1:*',
 ]

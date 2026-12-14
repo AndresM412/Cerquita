@@ -19,8 +19,8 @@ Leyenda: ~~tachado~~ y `[x]` = hecho · `[~]` = parcial o en curso · `[ ]` = pe
 
 - **Hecho:** cuenta AWS con presupuesto, repo público, Amplify Hosting con deploys de `main`, CI (lint, tests y build), 4 sandboxes, Cognito por email, las 5 vistas en UI (landing, mapa, búsqueda, perfil y onboarding de 4 pasos), login de quien vende (PR #9), esquema limpio con `catalogUrl` y muestrario de máximo 6 más storage de fotos en S3 (PR #10), y la Lambda `searchNearby` con el cliente listo para el front (PR #11).
 - **Producción:** la página pública ya usa su propio backend (app Gen 2 `cerquita-backend-produccion`, PR #15 y #16): login, datos (31 negocios del seed, pasa `npm run probar-privacidad`), búsqueda y fotos. La configuración va comprimida en `AMPLIFY_OUTPUTS_GZIP_BASE64` porque la consola limita las variables a 4096 bytes.
-- **En curso:** Amazon Location (`feat/location`): API key para el mapa y para convertir direcciones en coordenadas y colonia; en el front, `src/lib/location.ts`.
-- **El hueco grande:** el frontend todavía no usa la API: todo sale de `src/data/demo.ts`. Faltan el mapa con MapLibre, que el onboarding guarde (ubicación y fotos) y Bedrock. Para mapa y búsqueda ya están listos `useNearbyBusinesses` y `lib/location.ts`; como "Uso de servicios AWS" vale 35%, conectarlos es la prioridad.
+- **Mapa real (`feat/mapa`):** Amazon Location en producción (PR #17) y `/mapa` ya usa la API: MapLibre con dos tipos de pin (exacto para verificados; de área para los demás, que al tocarlo muestra su círculo de ~500 m), lista por distancia sincronizada con el mapa, filtros y estados de carga, vacío y error.
+- **El hueco grande:** búsqueda, perfil y panel todavía salen de `src/data/demo.ts` (el equipo los está conectando). Faltan que el onboarding guarde (ubicación y fotos) y Bedrock. Para la ubicación ya está listo `lib/location.ts` (`geocodeAddress`, `reverseGeocode`).
 
 ---
 
@@ -267,14 +267,14 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 **Mañana**
 - [~] **P1:** `auth/resource.ts` (email, grupo `ADMINS`) y `data/resource.ts` con `Business`, `Product`, `PrivateLocation`, `VerificationRequest` y sus reglas de autorización. *(Lo de v1 está hecho: PR #4 con login por email y los 3 modelos con reglas de dueño; PR #10 quitó `Todo`, agregó `catalogUrl`, índices por `slug` y `businessId`, y lectura pública con y sin sesión. Quedan para la verificación, fuera de v1: grupo `ADMINS`, `VerificationRequest`, estados `PENDING`/`REJECTED` y que el dueño no pueda editar `verificationStatus`. `geohash5` no hace falta en v1: se usa Scan + Haversine.)*
 - [~] **P1:** `storage/resource.ts` con `business-photos/` y `verification/{entity_id}/`. *(PR #10: `business-photos/{identityId}/` con lectura pública y escritura solo del dueño. `verification/` queda para la verificación. El bucket `nenimarket-fotos-hackathon-2026` creado a mano ya no se usa.)*
-- [~] *(Backend listo en `feat/location`: API key de Location v2 por ambiente, con permisos solo para mapa y direcciones y uso solo desde la URL pública y localhost. En el front, `lib/location.ts` con `mapStyleUrl()`, `geocodeAddress()` y `reverseGeocode()`. Falta: instalar MapLibre y el componente `CerquitaMap`.)* **P2:** recurso de mapa de Amazon Location Service en `backend.ts` (o API key de Location) y `CerquitaMap` con MapLibre centrado en la ubicación del usuario.
+- [x] *(PR #17: API key de Location v2 por ambiente, con permisos solo para mapa y direcciones y uso solo desde la URL pública y localhost; `lib/location.ts` con `mapStyleUrl()`, `geocodeAddress()` y `reverseGeocode()`. `feat/mapa`: `components/map/CerquitaMap` con MapLibre: busca desde tu ubicación (punto azul); arrastras el mapa y "Buscar en esta zona" cambia el origen; "Mi ubicación" regresa. Sin permiso arranca en Narvarte, y lejos de los negocios ofrece "Ver la zona de la demo". Solo México: el mapa no sale del país y, si abres desde otro país, arranca en la CDMX.)* **P2:** recurso de mapa de Amazon Location Service en `backend.ts` (o API key de Location) y `CerquitaMap` con MapLibre centrado en la ubicación del usuario.
 - [~] *(Parcial: `BusinessCard` y `lib/contact.ts` con links wa.me y tel: y sus tests. Lo demás está dentro de las páginas.)* **P3:** componentes `BusinessCard`, `ContactButtons` (wa.me y tel:), `HoursBadge`, `VerifiedBadge`, `FilterChips`, `SearchBar`.
 - [x] ~~**P4:** `SellerAuth` con el `Authenticator` de Amplify, traducido al español y con la paleta.~~ *(PR #9 de Luis.)*
 
 **Tarde**
 - [x] *(`npm run seed` carga 31 negocios: los 7 de `src/data/demo.ts` y 24 de `scripts/seed-data.ts`, incluidos los 4 destacados de la landing; 6 categorías, 3 con pin y 50 productos (PR #13 y #14). Cargado en producción y comprobado con `npm run probar-privacidad`.)* **P1:** `scripts/seed.ts` con ~30 negocios (comida, postres, belleza, ropa, servicios) en 1 o 2 colonias y fotos en S3.
 - [x] ~~**P1:** Lambda `searchNearby` (geohash + Haversine + filtros) expuesta como query en AppSync.~~ *(PR #11: Scan + Haversine, filtra por texto y categoría, ordena por distancia y regresa máximo 50; pública. Cliente listo en `src/lib/amplify-client.ts` y `useNearbyBusinesses`.)*
-- [~] *(Solo maqueta visual sobre una imagen fija, sin datos reales.)* **P2:** dibujar círculos de zona aproximada y pines verificados; hacer clic en un marcador abre la tarjeta.
+- [x] *(`feat/mapa`: cada negocio de `searchNearby` es un pin; los de área (no verificados) muestran su círculo de ~500 m solo al seleccionarlos, así no se enciman. Tocar un pin selecciona su tarjeta y pasar por una tarjeta marca su pin; los pines que comparten zona se separan unos píxeles en pantalla, sin cambiar coordenadas. Lógica en `lib/map-features.ts` con tests.)* **P2:** dibujar círculos de zona aproximada y pines verificados; hacer clic en un marcador abre la tarjeta.
 - [x] ~~**P3:** `Landing` completa y `BusinessProfile` con datos semilla.~~ *(PR #6 y #8, con datos demo fijos en el frontend.)*
 - [~] *(UI de onboarding en 4 pasos hecha en PR #8, pero no guarda nada en el backend.)* **P4:** `Onboarding` paso 1 (datos del negocio: nombre, categoría, WhatsApp, horario, pagos, entrega).
 
@@ -283,7 +283,7 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 ### Fase 2 · Funcionalidades (Domingo 13 dic)
 **Mañana**
 - [~] *(Solo la UI del paso 2; no hay Lambda.)* **P2:** Lambda `saveLocation` (exacta → `PrivateLocation`; aproximada + colonia → `Business`) y paso 2 del onboarding: escribir la dirección o mover el pin, con una explicación clara de qué se mostrará públicamente.
-- [~] *(UI de resultados con tarjetas hecha, con datos fijos; falta conectar a la API. Ya se puede: `useNearbyBusinesses({ ...DEFAULT_ORIGIN, text: q })`, PR #11.)* **P3:** `SearchPage` con lista, filtros y orden por distancia; conectar `MapPage` y la lista inferior (bottom sheet) a `searchNearby`.
+- [~] *(`MapPage` y su lista ya usan `searchNearby` (`feat/mapa`). Falta `SearchPage`: `useNearbyBusinesses({ ...DEFAULT_ORIGIN, text: q })`, PR #11.)* **P3:** `SearchPage` con lista, filtros y orden por distancia; conectar `MapPage` y la lista inferior (bottom sheet) a `searchNearby`.
 - [~] *(UI del paso 3 hecha; sin subida a S3 y sin Dashboard.)* **P4:** paso 3 del onboarding (fotos y productos a S3) y `Dashboard` para editar.
 - [x] *(Probado en sandbox con los datos semilla: sin sesión, `PrivateLocation` responde "Unauthorized" y `searchNearby`, el perfil y el muestrario no regresan `owner` ni coordenadas exactas.)* **P1:** apoyar integración, revisar reglas de autorización y probar que `PrivateLocation` **no** sale en consultas públicas.
 
@@ -291,8 +291,8 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 - [ ] **P4:** Lambda `ai-search` con Bedrock (prompt que devuelve JSON con categorías y filtros) y el toggle "Buscar con IA" en el `SearchBar`.
 - [ ] **P4:** asistente "Mejorar mi descripción" en el onboarding: Lambda `describe-product` que manda la foto a Rekognition (etiquetas + moderación) y las etiquetas a Bedrock.
 - [ ] **P1 + P4:** verificación: subir comprobante → evento S3 → Lambda `verify-address` → Bedrock lee la imagen ("¿cuál es la dirección de este comprobante?") → comparar con la dirección registrada → `PENDING`; página `admin/Verifications` para aprobar o rechazar (el documento se abre con URL prefirmada); regla de ciclo de vida de 7 días en el bucket.
-- [ ] **P2:** al quedar `VERIFIED` y con `showExactLocation`, el mapa muestra el pin exacto.
-- [ ] **P3:** estados vacíos, cargando y error; filtro "Abierto ahora"; botón "Cómo llegar" (link a la app de mapas del teléfono con la zona o el pin).
+- [x] *(`feat/mapa`: `showsExactPin()` en `lib/map-features.ts`; los 3 negocios con pin del seed salen como pin y los demás como zona.)* **P2:** al quedar `VERIFIED` y con `showExactLocation`, el mapa muestra el pin exacto.
+- [~] *(En `/mapa` ya están los estados, el filtro "Abierto ahora" con `lib/hours.ts` (hora de CDMX, con tests) y "Verificados", "Envío a domicilio" y "< 1 km". Falta en búsqueda y el botón "Cómo llegar".)* **P3:** estados vacíos, cargando y error; filtro "Abierto ahora"; botón "Cómo llegar" (link a la app de mapas del teléfono con la zona o el pin).
 
 **Noche:** merge de todo a `main`. **Hecho cuando:** un vendedor nuevo se registra, publica su negocio y aparece en el mapa como zona aproximada, y la búsqueda con IA regresa resultados.
 
