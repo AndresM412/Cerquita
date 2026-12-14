@@ -1,0 +1,12 @@
+.search-ai-note {
+  padding: 12px 16px;
+  border-radius: var(--radius-card);
+  background: var(--color-primary-soft);
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.search-page .search-bar-btn:disabled {
+  cursor: wait;
+  opacity: .7;
+}
