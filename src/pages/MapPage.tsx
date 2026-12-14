@@ -10,7 +10,9 @@ import type { NearbyBusiness } from '../lib/amplify-client'
 import type { LatLng } from '../lib/geo'
 import { getOpenStatus } from '../lib/hours'
 import {
+  DEFAULT_SEARCH_RADIUS_KM,
   DEMO_CENTER,
+  MAX_SEARCH_RADIUS_KM,
   formatDistance,
   isFarFromDemo,
   resolveOrigin,
@@ -21,8 +23,6 @@ import './map.css'
 
 // MapLibre pesa: se descarga solo al abrir el mapa, no en la landing
 const CerquitaMap = lazy(() => import('../components/map/CerquitaMap').then((m) => ({ default: m.CerquitaMap })))
-
-const SEARCH_RADIUS_KM = 5
 
 const FILTERS = {
   'Abierto ahora': (b: NearbyBusiness) => getOpenStatus(b.hours).open,
@@ -45,8 +45,11 @@ export function MapPage() {
   const geo = useGeolocation()
   /** Punto elegido con "Buscar en esta zona" (o "Ver la zona de la demo"); null = tu ubicación */
   const [explore, setExplore] = useState<LatLng | null>(null)
+  /** Con "Buscar en esta zona" el radio cubre lo que se ve; si no, el de siempre */
+  const [exploreRadius, setExploreRadius] = useState(DEFAULT_SEARCH_RADIUS_KM)
   const { origin, kind, outsideMexico } = resolveOrigin(explore, geo.position)
-  const { businesses, loading, error } = useNearbyBusinesses({ ...origin, text, radiusKm: SEARCH_RADIUS_KM })
+  const radiusKm = kind === 'explore' ? exploreRadius : DEFAULT_SEARCH_RADIUS_KM
+  const { businesses, loading, error } = useNearbyBusinesses({ ...origin, text, radiusKm })
 
   const visible = useMemo(
     () =>
@@ -62,8 +65,9 @@ export function MapPage() {
     if (id) cardRefs.current.get(id)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }
 
-  function searchFrom(point: LatLng | null) {
+  function searchFrom(point: LatLng | null, radius = DEFAULT_SEARCH_RADIUS_KM) {
     setExplore(point)
+    setExploreRadius(radius)
     setSelectedId(null)
   }
 
@@ -135,6 +139,7 @@ export function MapPage() {
             kind={kind}
             geoStatus={geo.status}
             outsideMexico={outsideMexico}
+            radiusKm={radiusKm}
             canGoBack={!!geo.position && !outsideMexico}
             onGoBack={goToMyLocation}
           />
@@ -187,6 +192,7 @@ export function MapPage() {
               businesses={visible}
               origin={origin}
               originKind={kind}
+              radiusKm={radiusKm}
               selectedId={selectedId}
               onSelect={selectFromMap}
               onLocate={goToMyLocation}
@@ -203,15 +209,20 @@ type OriginNoticeProps = {
   kind: OriginKind
   geoStatus: GeolocationState['status']
   outsideMexico: boolean
+  radiusKm: number
   canGoBack: boolean
   onGoBack: () => void
 }
 
-/** Explica desde dónde se están buscando los negocios. */
-function OriginNotice({ kind, geoStatus, outsideMexico, canGoBack, onGoBack }: OriginNoticeProps) {
+/** Explica desde dónde (y qué tan lejos) se están buscando los negocios. */
+function OriginNotice({ kind, geoStatus, outsideMexico, radiusKm, canGoBack, onGoBack }: OriginNoticeProps) {
   let message: string
-  if (kind === 'user') message = 'Negocios cerca de tu ubicación.'
-  else if (kind === 'explore') message = 'Buscando alrededor del lugar que elegiste en el mapa.'
+  if (kind === 'user') message = `Negocios a ${radiusKm} km de tu ubicación.`
+  else if (kind === 'explore')
+    message =
+      radiusKm >= MAX_SEARCH_RADIUS_KM
+        ? `Buscando a ${radiusKm} km del centro del mapa (lo más lejos posible). Acerca el mapa para ver una zona con más detalle.`
+        : `Buscando a ${radiusKm} km del centro del mapa.`
   else if (outsideMexico)
     message = 'Cerquita por ahora funciona solo en México: te mostramos la Ciudad de México. Busca otro lugar arriba del mapa.'
   else if (geoStatus === 'asking') message = 'Buscando tu ubicación…'

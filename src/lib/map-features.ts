@@ -156,6 +156,24 @@ export function movedEnough(from: LatLng, to: LatLng): boolean {
   return distanceKm(from, to) >= SEARCH_AREA_MIN_KM
 }
 
+/** Radio al abrir el mapa o al elegir un lugar en la barra de búsqueda */
+export const DEFAULT_SEARCH_RADIUS_KM = 5
+/** El máximo que acepta searchNearby */
+export const MAX_SEARCH_RADIUS_KM = 25
+
+/**
+ * Radio para "Buscar en esta zona": la distancia del centro a una esquina de lo que se ve,
+ * así entra todo lo visible. Entre 1 km y el máximo de searchNearby.
+ */
+export function radiusForView(center: LatLng, corner: LatLng): number {
+  return Math.min(MAX_SEARCH_RADIUS_KM, Math.max(1, Math.ceil(distanceKm(center, corner))))
+}
+
+/** Lo que se ve cambió lo suficiente (se movió o se acercó/alejó) como para volver a buscar. */
+export function viewChanged(origin: LatLng, radiusKm: number, view: { center: LatLng; radiusKm: number }): boolean {
+  return movedEnough(origin, view.center) || Math.abs(view.radiusKm - radiusKm) >= 1
+}
+
 /** "350 m" o "1.2 km" */
 export function formatDistance(km: number): string {
   if (km < 1) return `${Math.max(50, Math.round((km * 1000) / 50) * 50)} m`

@@ -10,9 +10,25 @@ import {
   isFarFromDemo,
   isInMexico,
   movedEnough,
+  radiusForView,
   resolveOrigin,
+  viewChanged,
   type MapBusiness,
 } from './map-features'
+
+describe('radio de búsqueda según lo que se ve', () => {
+  it('cubre hasta la esquina, redondeado hacia arriba, entre 1 km y 25 km', () => {
+    expect(radiusForView(DEMO_CENTER, { lat: DEMO_CENTER.lat + 0.03, lng: DEMO_CENTER.lng + 0.03 })).toBe(5) // ~4.6 km
+    expect(radiusForView(DEMO_CENTER, { lat: DEMO_CENTER.lat + 0.001, lng: DEMO_CENTER.lng })).toBe(1)
+    expect(radiusForView(DEMO_CENTER, { lat: DEMO_CENTER.lat + 2, lng: DEMO_CENTER.lng + 2 })).toBe(25)
+  })
+
+  it('ofrece volver a buscar si se movió o si se alejó o acercó', () => {
+    expect(viewChanged(DEMO_CENTER, 5, { center: DEMO_CENTER, radiusKm: 5 })).toBe(false)
+    expect(viewChanged(DEMO_CENTER, 5, { center: DEMO_CENTER, radiusKm: 12 })).toBe(true)
+    expect(viewChanged(DEMO_CENTER, 5, { center: { lat: DEMO_CENTER.lat + 0.01, lng: DEMO_CENTER.lng }, radiusKm: 5 })).toBe(true)
+  })
+})
 
 const zone = { lat: 19.39, lng: -99.155 }
 const businesses: MapBusiness[] = [
