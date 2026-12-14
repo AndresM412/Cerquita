@@ -1,86 +1,191 @@
 import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { BusinessCard } from '../components/BusinessCard'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { TopNav } from '../components/TopNav'
-import { searchBusinesses, subcategories } from '../data/demo'
+import { APP_NAME } from '../config/brand'
+import { useGeolocation } from '../hooks/useGeolocation'
+import { useNearbyBusinesses } from '../hooks/useNearbyBusinesses'
+import { usePhotoUrl } from '../hooks/usePhotoUrl'
+import type { NearbyBusiness } from '../lib/amplify-client'
+import { normalizePhone, whatsappLink } from '../lib/contact'
+import { getOpenStatus, parseHours } from '../lib/hours'
+import { DEMO_CENTER, formatDistance, resolveOrigin } from '../lib/map-features'
+import { filterSearchResults, getSearchCategories } from '../lib/search-results'
+import '../components/business-card.css'
 import './search.css'
+import './search-live.css'
+
+const SEARCH_RADIUS_KM = 5
 
 export function SearchPage() {
-  const [params, setParams] = useSearchParams()
-  const [query, setQuery] = useState(params.get('q') ?? 'Postres')
-  const [subcategory, setSubcategory] = useState('Pasteles')
-  const navigate = useNavigate()
+  const [attempt, setAttempt] = useState(0)
+  return <SearchResults key={attempt} onRetry={() => setAttempt((value) => value + 1)} />
+}
 
-  function submitSearch() {
-    setParams(query.trim() ? { q: query.trim() } : {})
+function SearchResults({ onRetry }: { onRetry: () => void }) {
+  const [params, setParams] = useSearchParams()
+  const text = params.get('q')?.trim() ?? ''
+  const category = params.get('category')?.trim() ?? ''
+  const filters = {
+    openNow: params.get('open') === '1',
+    delivery: params.get('delivery') === '1',
+    verified: params.get('verified') === '1',
   }
+  const geo = useGeolocation()
+  const [useDemo, setUseDemo] = useState(false)
+  const { origin, kind, outsideMexico } = resolveOrigin(useDemo ? DEMO_CENTER : null, geo.position)
+  const result = useNearbyBusinesses({ ...origin, text, category, radiusKm: SEARCH_RADIUS_KM })
+  // La lista de categorías no cambia al escribir ni al elegir una: sale de los negocios de la zona.
+  const nearby = useNearbyBusinesses({ ...origin, radiusKm: SEARCH_RADIUS_KM })
+  const categories = getSearchCategories(nearby.businesses, category)
+  const visible = filterSearchResults(result.businesses, filters)
+  const loading = result.loading || (!useDemo && geo.status === 'asking')
+  const hasFilters = !!category || filters.openNow || filters.delivery || filters.verified
+  const mapParams = new URLSearchParams()
+  if (text) mapParams.set('q', text)
+  const mapHref = mapParams.size ? `/mapa?${mapParams.toString()}` : '/mapa'
+
+  function changeParam(name: string, value: string) {
+    const next = new URLSearchParams(params)
+    if (value) next.set(name, value)
+    else next.delete(name)
+    setParams(next)
+  }
+
+  function clearFilters() {
+    const next = new URLSearchParams(params)
+    for (const name of ['category', 'open', 'delivery', 'verified']) next.delete(name)
+    setParams(next)
+  }
+
+  let locationMessage = 'Sin acceso a tu ubicación: buscamos en Narvarte, CDMX.'
+  if (kind === 'user') locationMessage = 'Buscamos hasta 5 km de tu ubicación.'
+  else if (useDemo) locationMessage = 'Buscamos hasta 5 km de Narvarte, CDMX (zona de la demo).'
+  else if (outsideMexico) locationMessage = 'Por ahora buscamos en México: te mostramos Narvarte, CDMX.'
+  else if (geo.status === 'asking') locationMessage = 'Buscando tu ubicación…'
 
   return (
     <div className="search-page">
-      <TopNav
-        active="buscar"
-        searchValue={query}
-        onSearchChange={setQuery}
-        onSearchSubmit={submitSearch}
-        searchPlaceholder="Buscar negocios o productos"
-      />
+      <SearchNavigation key={text} initialQuery={text} onSubmit={(query) => changeParam('q', query.trim())} />
 
       <main className="search-main">
-        <div className="search-subchips" role="group" aria-label="Subcategorías">
-          {subcategories.map((item) => (
-            <button
-              key={item}
-              type="button"
-              className={subcategory === item ? 'search-subchip is-active' : 'search-subchip'}
-              aria-pressed={subcategory === item}
-              onClick={() => setSubcategory(item)}
-            >
-              {item}
+        <div className="search-subchips" role="group" aria-label="Categorías de negocios en esta zona">
+          {['', ...categories].map((item) => (
+            <button key={item} type="button"
+              className={category === item ? 'search-subchip is-active' : 'search-subchip'}
+              aria-pressed={category === item} onClick={() => changeParam('category', item)}>
+              {item || 'Todas'}
             </button>
           ))}
         </div>
 
-        <div className="search-status">
-          <div>
-            <h1>28 resultados cerca de Col. Roma</h1>
-            <p>Emprendimientos locales de repostería y postres artesanales</p>
-          </div>
+        <div className="search-live-filters" role="group" aria-label="Filtros de búsqueda">
+          <label><input type="checkbox" checked={filters.openNow}
+            onChange={(event) => changeParam('open', event.target.checked ? '1' : '')} />Abierto ahora</label>
+          <label><input type="checkbox" checked={filters.delivery}
+            onChange={(event) => changeParam('delivery', event.target.checked ? '1' : '')} />Envío a domicilio</label>
+          <label><input type="checkbox" checked={filters.verified}
+            onChange={(event) => changeParam('verified', event.target.checked ? '1' : '')} />Verificados</label>
+          {hasFilters && <button type="button" className="search-live-action" onClick={clearFilters}>Quitar filtros</button>}
+        </div>
 
-          <div className="search-controls">
-            <button type="button" className="search-sort">
-              Ordenar: Más cercanos
-              <Icon name="chevron-down" size={18} />
+        <div className="search-live-notice">
+          <span>{locationMessage}</span>
+          {geo.status !== 'unavailable' && (
+            <button type="button" className="search-live-action" onClick={() => { setUseDemo(false); geo.locate() }}>
+              Usar mi ubicación
             </button>
+          )}
+        </div>
 
+        <div className="search-status">
+          <div aria-live="polite">
+            <h1>{loading ? 'Buscando negocios…' : result.error ? 'No pudimos completar la búsqueda' :
+              `${visible.length} ${visible.length === 1 ? 'resultado' : 'resultados'} ${kind === 'user' ? 'cerca de ti' : 'en esta zona'}`}</h1>
+            <p>{text ? `Búsqueda: “${text}”. ` : ''}Por nombre, categoría, descripción y etiquetas del negocio.</p>
+          </div>
+          <div className="search-controls">
+            <span className="search-sort">Más cercanos primero</span>
             <div className="search-view" role="group" aria-label="Vista de resultados">
-              <button type="button" className="search-view-btn is-active">
-                <Icon name="list" size={18} />
-                Lista
-              </button>
-              <button
-                type="button"
-                className="search-view-btn"
-                onClick={() => navigate('/mapa')}
-              >
-                <Icon name="map" size={18} />
-                Mapa
-              </button>
+              <span className="search-view-btn is-active" aria-current="page"><Icon name="list" size={18} />Lista</span>
+              <Link className="search-view-btn" to={mapHref}><Icon name="map" size={18} />Mapa</Link>
             </div>
           </div>
         </div>
 
-        <div className="search-grid">
-          {searchBusinesses.map((business) => (
-            <BusinessCard key={business.slug} business={business} />
-          ))}
-        </div>
+        <section aria-label="Resultados de búsqueda" aria-busy={loading}>
+          {loading ? <p className="search-live-state" role="status">Consultando negocios…</p> : result.error ? (
+            <div className="search-live-state search-live-error" role="alert">
+              <p>No pudimos cargar los negocios. Revisa tu conexión e inténtalo de nuevo.</p>
+              <button type="button" className="search-live-action" onClick={onRetry}>Reintentar</button>
+            </div>
+          ) : visible.length === 0 ? (
+            <div className="search-live-state">
+              <p>No encontramos negocios que coincidan en esta zona. Prueba otra palabra o quita los filtros.</p>
+              {(text || hasFilters) && <button type="button" className="search-live-action" onClick={() => setParams({})}>Ver todos en esta zona</button>}
+              {kind === 'user' && <button type="button" className="search-live-action" onClick={() => setUseDemo(true)}>Ver la zona de la demo (CDMX)</button>}
+            </div>
+          ) : (
+            <div className="search-grid">
+              {visible.map((business) => <SearchBusinessCard key={business.id} business={business} />)}
+            </div>
+          )}
+          {!loading && !result.error && result.businesses.length >= 50 && (
+            <p className="search-live-notice">Mostramos hasta 50 negocios por búsqueda. Usa una palabra o categoría más específica para acotar los resultados.</p>
+          )}
+        </section>
 
-        <Link className="search-fab" to="/mapa">
-          <Icon name="map" size={18} />
-          Ver en mapa
-        </Link>
+        <Link className="search-fab" to={mapHref}><Icon name="map" size={18} />Ver en mapa</Link>
       </main>
     </div>
+  )
+}
+
+/** La búsqueda escrita se conserva hasta enviarla; atrás/adelante restaura el texto de la URL. */
+function SearchNavigation({ initialQuery, onSubmit }: { initialQuery: string; onSubmit: (query: string) => void }) {
+  const [query, setQuery] = useState(initialQuery)
+  return <TopNav active="buscar" searchValue={query} onSearchChange={setQuery}
+    onSearchSubmit={() => onSubmit(query)} searchPlaceholder="Buscar por nombre, categoría o descripción" />
+}
+
+function SearchBusinessCard({ business }: { business: NearbyBusiness }) {
+  const photo = usePhotoUrl(business.photoKeys?.[0])
+  const [failedPhoto, setFailedPhoto] = useState<string | null>(null)
+  const distance = typeof business.distanceKm === 'number' && Number.isFinite(business.distanceKm)
+    ? `${formatDistance(business.distanceKm)} aprox.` : 'Distancia no disponible'
+  const status = getOpenStatus(business.hours)
+  const schedule = parseHours(business.hours)
+  const hasHours = schedule !== null && Object.keys(schedule).length > 0
+  const tags = [...new Set((business.tags ?? []).filter((tag): tag is string => !!tag?.trim()))]
+  const whatsapp = business.whatsapp && normalizePhone(business.whatsapp) ?
+    whatsappLink(business.whatsapp, `Hola, vi ${business.name} en ${APP_NAME}. ¿Me puedes dar más información?`) : null
+
+  return (
+    <article className="biz-card">
+      <div className="biz-card-media search-live-photo">
+        {photo && failedPhoto !== photo ? (
+          <img src={photo} alt={`Foto de ${business.name}`} loading="lazy" onError={() => setFailedPhoto(photo)} />
+        ) : <span className="search-live-photo-fallback"><Icon name="storefront" size={36} />Sin foto</span>}
+        {business.verificationStatus === 'VERIFIED' && <span className="biz-card-badge">Verificado</span>}
+      </div>
+      <div className="biz-card-body">
+        <div className="biz-card-title"><h3>{business.name}</h3></div>
+        {business.category && <p className="biz-card-meta">{business.category}</p>}
+        <p className="biz-card-meta"><Icon name="pin" size={16} />{distance}
+          {business.zoneLabel && <> · {business.zoneLabel}</>}</p>
+        <span className={status.open ? 'biz-status is-open' : 'biz-status'}>
+          <span className="biz-status-dot" />
+          {!hasHours ? 'Horario no indicado' : status.open ? `Abierto ahora${status.closesAt ? ` · cierra ${status.closesAt}` : ''}` :
+            `Cerrado${status.opensAt ? ` · abre ${status.opensAt}` : ''}`}
+        </span>
+        {business.description && <p className="search-live-description">{business.description}</p>}
+        {tags.length > 0 && <div className="biz-tags">{tags.map((tag) => <span className="biz-tag" key={tag}>{tag}</span>)}</div>}
+        <div className="biz-card-actions">
+          {whatsapp && <a className="biz-action biz-action-outline" href={whatsapp} target="_blank" rel="noreferrer">
+            <Icon name="whatsapp" size={18} />WhatsApp</a>}
+          {business.slug && <Link className="biz-action biz-action-solid" to={`/negocio/${encodeURIComponent(business.slug)}`}>Ver perfil</Link>}
+        </div>
+      </div>
+    </article>
   )
 }

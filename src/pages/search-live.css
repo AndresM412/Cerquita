@@ -1,0 +1,86 @@
+.search-live-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.search-live-filters label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search-live-filters input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--color-primary);
+}
+
+.search-live-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.search-live-action {
+  border: 0;
+  background: transparent;
+  color: var(--color-primary-text);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.search-live-state {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  padding: 28px;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+}
+
+.search-live-error {
+  color: var(--color-danger);
+}
+
+.search-page .search-live-photo {
+  display: grid;
+  place-items: center;
+  color: var(--color-text-aux);
+}
+
+.search-live-photo-fallback {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.search-live-description {
+  margin-block: 6px 10px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.search-page .biz-card-title h3,
+.search-page .biz-card-meta,
+.search-page .biz-tag {
+  overflow-wrap: anywhere;
+}
+
+.search-page .biz-card-meta {
+  flex-wrap: wrap;
+}
+
+.search-page .search-view-btn {
+  text-decoration: none;
+}

@@ -20,7 +20,7 @@ Leyenda: ~~tachado~~ y `[x]` = hecho · `[~]` = parcial o en curso · `[ ]` = pe
 - **Hecho:** cuenta AWS con presupuesto, repo público, Amplify Hosting con deploys de `main`, CI (lint, tests y build), 4 sandboxes, Cognito por email, las 5 vistas en UI (landing, mapa, búsqueda, perfil y onboarding de 4 pasos), login de quien vende (PR #9), esquema limpio con `catalogUrl` y muestrario de máximo 6 más storage de fotos en S3 (PR #10), y la Lambda `searchNearby` con el cliente listo para el front (PR #11).
 - **Producción:** la página pública ya usa su propio backend (app Gen 2 `cerquita-backend-produccion`, PR #15 y #16): login, datos (31 negocios del seed, pasa `npm run probar-privacidad`), búsqueda y fotos. La configuración va comprimida en `AMPLIFY_OUTPUTS_GZIP_BASE64` porque la consola limita las variables a 4096 bytes.
 - **Mapa real (`feat/mapa`):** Amazon Location en producción (PR #17) y `/mapa` ya usa la API: MapLibre con dos tipos de pin (exacto para verificados; de área para los demás, que al tocarlo muestra su círculo de ~500 m), lista por distancia sincronizada con el mapa, filtros y estados de carga, vacío y error.
-- **El hueco grande:** búsqueda, perfil y panel todavía salen de `src/data/demo.ts` (el equipo los está conectando). Faltan que el onboarding guarde (ubicación y fotos) y Bedrock. Para la ubicación ya está listo `lib/location.ts` (`geocodeAddress`, `reverseGeocode`).
+- **Búsqueda en integración (`feat/busqueda-real`, PR pendiente):** `/buscar` consulta `searchNearby` por texto y categoría, muestra fotos de S3 y contacto real por WhatsApp; agrega filtros de abierto ahora, envío y verificados, orden por distancia y estados de carga, vacío y error. Pendiente validar en local y en la URL de preview. Perfil y panel se trabajan por separado; Bedrock sigue fuera de esta tarea.
 
 ---
 
@@ -307,7 +307,7 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 
 - [~] **P2:** guardar la ubicación privada y mostrar una zona aproximada del negocio. *(Luis conectó el registro con `geocodeAddress()` y AppSync en `feat/registro-completo`: coordenadas exactas y dirección en `PrivateLocation`; coordenadas aproximadas en `Business`. El MVP funciona sin Lambda `saveLocation`. Probado en sandbox `luis`; quedan la integración del mapa y la validación en producción.)*
 
-- [~] *(`MapPage` y su lista ya usan `searchNearby` (`feat/mapa`). Falta `SearchPage`: `useNearbyBusinesses({ ...DEFAULT_ORIGIN, text: q })`, PR #11.)* **P3:** `SearchPage` con lista, filtros y orden por distancia; conectar `MapPage` y la lista inferior (bottom sheet) a `searchNearby`.
+- [~] *(`MapPage` y su lista ya usan `searchNearby` (`feat/mapa`). Luis conectó `SearchPage` en `feat/busqueda-real` con texto y categoría en la API, ubicación del navegador o Narvarte como respaldo, filtros de abierto ahora, envío y verificados, fotos de S3, contacto real y orden por distancia. Pendientes comprobaciones en local y preview y revisión del PR; no modifica el mapa ni el perfil.)* **P3:** `SearchPage` con lista, filtros y orden por distancia; conectar `MapPage` y la lista inferior (bottom sheet) a `searchNearby`.
 
 - [~] **P4:** paso 3 del onboarding y `Dashboard` para editar. *(Luis implementó en `feat/registro-completo` fotos opcionales con validación y reducción de tamaño, subida a S3 y guardado de productos en DynamoDB. El registro exige entre 1 y 6 productos y al menos un punto de entrega. Guardado comprobado en sandbox `luis`; suite de 29 pruebas aprobada, lint sin advertencias y build exitoso. Pendientes PR, validación en producción y Dashboard.)*
 
@@ -323,7 +323,7 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 
 - [x] *(`feat/mapa`: `showsExactPin()` en `lib/map-features.ts`; los 3 negocios con pin del seed salen como pin y los demás como zona.)* **P2:** al quedar `VERIFIED` y con `showExactLocation`, el mapa muestra el pin exacto.
 
-- [~] *(En `/mapa` ya están los estados, el filtro "Abierto ahora" con `lib/hours.ts` (hora de CDMX, con tests) y "Verificados", "Envío a domicilio" y "< 1 km". Falta en búsqueda y el botón "Cómo llegar".)* **P3:** estados vacíos, cargando y error; filtro "Abierto ahora"; botón "Cómo llegar" (link a la app de mapas del teléfono con la zona o el pin).
+- [~] *(En `/mapa` ya están los estados, el filtro "Abierto ahora" con `lib/hours.ts` (hora de CDMX, con tests) y "Verificados", "Envío a domicilio" y "< 1 km". En `feat/busqueda-real`, Luis agregó a `/buscar` los estados de carga, vacío y error con reintento y filtros de abierto ahora, envío y verificados; pendientes de validar e integrar mediante PR. Sigue pendiente el botón "Cómo llegar".)* **P3:** estados vacíos, cargando y error; filtro "Abierto ahora"; botón "Cómo llegar" (link a la app de mapas del teléfono con la zona o el pin).
 
 **Noche:** merge de todo a `main`. **Hecho cuando:** un vendedor nuevo se registra, publica su negocio y aparece en el mapa como zona aproximada, y la búsqueda con IA regresa resultados. *(El guardado completo del registro ya se comprobó en sandbox `luis`; la integración con producción, el mapa y la búsqueda con IA conservan sus pendientes.)*
 
