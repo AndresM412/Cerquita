@@ -24,6 +24,8 @@ dist-ssr
 *.sln
 *.sw?
 
+# Mockups descargados de Stitch (solo referencia local)
+MockupsTemp/
 
 # amplify
 node_modules
