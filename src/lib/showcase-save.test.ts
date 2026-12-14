@@ -24,8 +24,22 @@ describe('edición de un muestrario publicado', () => {
     mocks.list.mockResolvedValue({ data: [{ id: 'actual', owner, photoKey: 'foto.jpg' }, { id: 'retirado', owner }, { id: 'otro', owner }] })
     await saveShowcase('mi-negocio', [draft('actual'), draft('nuevo')], ['actual', 'retirado'])
     expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ id: 'actual', photoKey: 'foto.jpg', price: 50 }), expect.anything())
-    expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ id: 'nuevo', businessId: 'negocio' }), expect.anything())
+    expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ businessId: 'negocio', name: 'Producto nuevo' }), expect.anything())
+    expect(mocks.create.mock.calls[0][0]).not.toHaveProperty('id')
     expect(mocks.delete).toHaveBeenCalledExactlyOnceWith({ id: 'retirado' }, expect.anything())
+  })
+
+  it('al reintentar quita el producto que sí se creó con el id que generó AWS', async () => {
+    const attempted = new Set<string>()
+    mocks.list.mockResolvedValueOnce({ data: [] })
+    mocks.create.mockResolvedValueOnce({ data: { id: 'generado-1' } }).mockResolvedValueOnce({ data: null, errors: [{ message: 'falla' }] })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    await expect(saveShowcase('mi-negocio', [draft('a'), draft('b')], [], attempted)).rejects.toThrow('No pudimos guardar')
+    expect(attempted).toEqual(new Set(['generado-1']))
+
+    mocks.list.mockResolvedValueOnce({ data: [{ id: 'generado-1', owner }] })
+    await saveShowcase('mi-negocio', [draft('a'), draft('b')], [], attempted)
+    expect(mocks.delete).toHaveBeenCalledWith({ id: 'generado-1' }, expect.anything())
   })
 
   it('rechaza una cuenta que no es dueña antes de consultar ni escribir productos', async () => {

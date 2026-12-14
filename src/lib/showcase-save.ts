@@ -42,7 +42,10 @@ export async function saveShowcase(slug: string, drafts: ProductDraft[], origina
   }
 
   function confirm(response: { data?: unknown; errors?: readonly { message: string }[] }, action: string) {
-    if (response.errors?.length || response.data == null) throw new Error(`${action}. Puedes reintentar.`)
+    if (response.errors?.length || response.data == null) {
+      console.error(action, response.errors)
+      throw new Error(`${action}. Puedes reintentar.`)
+    }
   }
 
   const uploads = new Map<string, string>()
@@ -53,11 +56,13 @@ export async function saveShowcase(slug: string, drafts: ProductDraft[], origina
     const previous = stored.get(id)
     const values = { ...fields, description: fields.description ?? null, price: fields.price ?? null,
       photoKey: uploads.get(id) ?? previous?.photoKey ?? null }
-    if (!previous) attemptedAdds.add(id)
+    // AppSync no deja que el navegador escoja el id de un producto nuevo ("Unauthorized on [id]"):
+    // se crea sin id y se anota el que generó AWS, para que un reintento quite lo que sí se guardó
     const result = previous
       ? await client.models.Product.update({ id, ...values }, { selectionSet: ['id'] })
-      : await client.models.Product.create({ id, businessId: business.id, available, ...values }, { selectionSet: ['id'] })
+      : await client.models.Product.create({ businessId: business.id, available, ...values }, { selectionSet: ['id'] })
     confirm(result, `No pudimos guardar ${fields.name}`)
+    if (!previous && result.data) attemptedAdds.add(result.data.id)
   }
   for (const id of removed) {
     confirm(await client.models.Product.delete({ id }, { selectionSet: ['id'] }), 'No pudimos quitar el producto')
