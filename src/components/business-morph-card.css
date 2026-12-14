@@ -84,8 +84,9 @@
 
 .bmc-inkl .bmc-t,
 .bmc-inkl .bmc-sv { color: var(--color-on-dark); }
-.bmc-inkd .bmc-t,
-.bmc-inkd .bmc-sv { color: var(--color-title); }
+/* Cara clara (al abrir): nombre en navy de marca y categoría/CTA en morado. */
+.bmc-inkd .bmc-t { color: var(--color-menu); }
+.bmc-inkd .bmc-sv { color: var(--color-primary-text); }
 .bmc-inkl .bmc-sl { color: var(--color-on-dark-soft); }
 .bmc-inkd .bmc-sl { color: var(--color-text-aux); }
 
@@ -157,7 +158,7 @@
 }
 .bmc-btn > .bmc-bl { position: absolute; inset: 0; display: grid; place-items: center; padding: 0 20px; }
 .bmc-btn > .bmc-bl-l { color: var(--color-on-dark); }
-.bmc-btn > .bmc-bl-d { color: var(--color-title); }
+.bmc-btn > .bmc-bl-d { color: var(--color-menu); }
 .bmc-btn:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 
 .bmc-btnshadow {

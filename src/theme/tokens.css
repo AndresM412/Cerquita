@@ -79,4 +79,13 @@
   --radius-control: 12px;
   --shadow-nav: 0 16px 32px -24px rgb(9 24 77 / 30%), 0 2px 6px -4px rgb(9 24 77 / 12%);
   --shadow-cta: 0 10px 18px -10px rgb(123 91 242 / 70%);
+
+  /* Banda "Cómo funciona" y pie de página de la inspo */
+  --color-band-base: color-mix(in srgb, var(--color-menu) 68%, var(--color-primary));
+  --color-glass-soft: rgb(255 255 255 / 7%);
+  --color-glass-border: rgb(255 255 255 / 22%);
+  --color-band-glow: rgb(123 91 242 / 58%);
+  --color-band-glow-soft: rgb(123 91 242 / 30%);
+  --color-whatsapp-soft: rgb(37 211 102 / 14%);
+  --color-whatsapp-border: rgb(37 211 102 / 45%);
 }
