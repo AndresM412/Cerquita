@@ -1,0 +1,158 @@
+/* Barra de navegación flotante, según la inspo de la landing: una tarjeta blanca
+   sobre el fondo de la página, con enlaces al centro y el CTA a la derecha. */
+.nav-bar {
+  padding-block: 16px 4px;
+}
+
+.nav-bar a {
+  text-decoration: none;
+}
+
+.nav-bar-container {
+  width: min(100% - 32px, 1216px);
+  margin-inline: auto;
+}
+
+.nav-bar-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-photo);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-nav);
+}
+
+.nav-bar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-menu);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 24px;
+  letter-spacing: -.02em;
+}
+
+.nav-bar-logo {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+/* Las rutas activas las marca NavLink con aria-current="page". */
+.nav-bar-links {
+  order: 1;
+  flex-basis: 100%;
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  color: var(--color-menu);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.nav-bar-links a {
+  padding: 6px 0 4px;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+
+.nav-bar-links a[aria-current],
+.nav-bar-links a:hover {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.nav-bar-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: var(--radius-control);
+  background: var(--color-primary);
+  box-shadow: var(--shadow-cta);
+  color: var(--color-primary-contrast);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.nav-bar-cta:hover {
+  filter: brightness(1.07);
+}
+
+.nav-bar-login {
+  color: var(--color-menu);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.nav-bar-login:hover {
+  color: var(--color-primary);
+}
+
+/* Con cuatro enlaces, debajo de 420 px hay que apretar la fila para que no se salga de la pantalla. */
+@media (max-width: 419px) {
+  .nav-bar-links {
+    gap: 12px;
+    font-size: 14px;
+  }
+
+  .nav-bar-cta {
+    gap: 6px;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+}
+
+@media (min-width: 620px) {
+  .nav-bar-card {
+    padding: 0 20px;
+    min-height: 64px;
+  }
+}
+
+/* A partir de 900 px todo cabe en un renglón: el subrayado del enlace activo
+   queda al ras del borde inferior de la tarjeta, como en la inspo. */
+@media (min-width: 900px) {
+  .nav-bar {
+    padding-block: 24px 8px;
+  }
+
+  /* Tres columnas iguales: así el grupo de enlaces queda centrado en la tarjeta
+     y no en el espacio que sobra entre la marca y el botón. */
+  .nav-bar-card {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+
+  .nav-bar-brand {
+    justify-self: start;
+  }
+
+  .nav-bar-access {
+    justify-self: end;
+  }
+
+  .nav-bar-links {
+    order: 0;
+    flex-basis: auto;
+    align-self: stretch;
+    align-items: stretch;
+    justify-self: center;
+    gap: 28px;
+  }
+
+  .nav-bar-links a {
+    display: inline-flex;
+    align-items: center;
+    padding: 0;
+  }
+}

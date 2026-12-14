@@ -36,6 +36,7 @@ Hackathon AWS desde Cero (Código Facilito). **Code freeze: lun 14 dic, 16:00 CD
 | 8 | **Privacidad por diseño**: el público solo recibe coordenadas aproximadas | (transversal) |
 | 9 | **Datos semilla**: ~30 negocios en 2 colonias de CDMX | `scripts/seed.ts` |
 | 10 | Página de aviso de privacidad | `/privacidad` |
+| 11 | **Nuestra Historia**: página informativa del proyecto (decisión de equipo del 13 dic). En v1 solo existe la vista, enlazada desde la barra de navegación y, cuando se edite el pie, también desde ahí. El contenido se escribe después | `/nuestra-historia` |
 
 ### Muestrario, no catálogo
 
