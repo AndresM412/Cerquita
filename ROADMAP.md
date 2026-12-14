@@ -23,6 +23,8 @@ Leyenda: ~~tachado~~ y `[x]` = hecho · `[~]` = parcial o en curso · `[ ]` = pe
 - **Búsqueda en integración (`feat/busqueda-real`, PR pendiente):** `/buscar` consulta `searchNearby` por texto y categoría, muestra fotos de S3 y contacto real por WhatsApp; agrega filtros de abierto ahora, envío y verificados, orden por distancia y estados de carga, vacío y error. Pendiente validar en local y en la URL de preview. Perfil y panel se trabajan por separado; Bedrock sigue fuera de esta tarea.
 - **Pulido visual (`LandingPagePulidoFront`, en curso):** landing pulida contra la inspo, `NavBar` compartida en todas las páginas, pie compartido (Inicio, Buscar y Nuestra Historia) y colores homologados en Mapa y Buscar. Al integrar se conservó la versión nueva de main para mapa y búsqueda, así que falta reaplicar lo visual sobre ellas.
 
+- **IA en integración (`feat/busqueda-ia`, PR pendiente):** Lambda `aiSearch` con Amazon Nova 2 Lite mediante el perfil US desde Ohio; interpreta categorías existentes, palabras y filtros. `/buscar` intenta primero la búsqueda normal y solo interpreta con IA si termina sin coincidencias; no hay casilla. Los filtros de presentación no disparan IA. Si no está disponible, conserva la búsqueda normal. Entrada y salida acotadas; sin acceso a tablas ni direcciones privadas. Prueba de consola del modelo aprobada; pendientes instalación, checks locales, sandbox y despliegue compartido.
+
 ---
 
 ## 1. Qué nos califican y cómo lo atacamos
@@ -323,7 +325,7 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 
 **Tarde**
 
-- [ ] **P4:** Lambda `ai-search` con Bedrock (prompt que devuelve JSON con categorías y filtros) y el toggle "Buscar con IA" en el `SearchBar`.
+- [~] **P4:** Lambda `ai-search` con Bedrock e interpretación automática cuando la búsqueda normal no tiene coincidencias. *(Luis preparó `feat/busqueda-ia` con Amazon Nova 2 Lite, perfil `us.amazon.nova-2-lite-v1:0`, validación de categorías, palabras y filtros y activación automática solo tras cero coincidencias normales. Sin casilla; conserva la búsqueda normal si la IA falla. Prueba del modelo en consola aprobada; pendientes checks locales, prueba en sandbox y despliegue compartido. PR pendiente.)*
 
 - [ ] **P4:** asistente "Mejorar mi descripción" en el onboarding: Lambda `describe-product` que manda la foto a Rekognition (etiquetas + moderación) y las etiquetas a Bedrock.
 

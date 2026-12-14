@@ -50,7 +50,7 @@ Cerquita sirve para que **encuentren** el negocio; la venta sigue en el WhatsApp
 
 ### Extra de v1 (solo cuando 1 a 10 funcionen en la URL pública)
 
-- **Búsqueda con IA (Bedrock)**: Lambda `aiSearch` que convierte texto libre ("algo dulce para un cumpleaños") en `{ categorias, palabras, filtros }` y alimenta la búsqueda normal. Si falla o no hay acceso al modelo, la búsqueda normal sigue funcionando y la UI no muestra el toggle.
+- **Búsqueda con IA (Bedrock)**: primero se ejecuta la búsqueda normal. Solo si termina correctamente sin coincidencias, la Lambda `aiSearch` interpreta el texto libre en categorías, palabras y filtros y se buscan negocios reales. No hay casilla ni toggle: la activación es automática. Que un filtro de horario, envío o verificación deje vacía la lista no dispara la IA. Si el modelo falla o no está disponible, se conserva la búsqueda normal.
 
 ### Fuera de v1 (no construir; se mencionan en el video como siguientes pasos)
 
