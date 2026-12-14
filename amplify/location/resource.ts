@@ -39,6 +39,9 @@ export function createLocationApiKey(stack: Stack) {
     keyName,
     description: 'Cerquita: mapa y búsqueda de direcciones desde el navegador',
     noExpiry: true,
+    // AWS no deja cambiar las restricciones de una key usada en los últimos 7 días sin
+    // confirmarlo; sin esto, agregar un sitio a la lista hace fallar el despliegue
+    forceUpdate: true,
     restrictions: {
       allowActions: [
         'geo-maps:GetTile',
