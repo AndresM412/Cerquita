@@ -34,7 +34,7 @@ const PUBLIC_BUSINESS_FIELDS = [
   'hours', 'paymentMethods', 'delivery', 'photoKeys',
   'publicLat', 'publicLng', 'zoneLabel', 'verificationStatus', 'showExactLocation',
 ] as const
-const PUBLIC_PRODUCT_FIELDS = ['id', 'businessId', 'name', 'price', 'photoKey', 'available'] as const
+const PUBLIC_PRODUCT_FIELDS = ['id', 'businessId', 'name', 'description', 'presentation', 'price', 'photoKey', 'available'] as const
 
 export type NearbyBusiness = Schema['NearbyBusiness']['type']
 export type Business = SelectionSet<Schema['Business']['type'], typeof PUBLIC_BUSINESS_FIELDS>
@@ -67,6 +67,24 @@ export async function getBusinessBySlug(slug: string): Promise<Business | null> 
   )
   if (errors?.length) throw new Error(errors.map((e) => e.message).join('; '))
   return data[0] ?? null
+}
+
+/** Negocio asociado a la sesión, sin depender del formato de su ID o slug. */
+export async function getOwnBusiness(user: { userId: string; username: string }, slug?: string) {
+  const owners = [...new Set([`${user.userId}::${user.username}`, user.userId, user.username])]
+  let nextToken: string | null | undefined
+  do {
+    const page = await getSellerClient().models.Business.list({
+      filter: { ...(slug !== undefined && { slug: { eq: slug } }), or: owners.map((owner) => ({ owner: { eq: owner } })) },
+      selectionSet: ['id', 'name', 'slug', 'owner'],
+      nextToken,
+    })
+    if (page.errors?.length) throw new Error(page.errors[0].message)
+    const business = page.data.find((item) => item.owner && owners.includes(item.owner) && (slug === undefined || item.slug === slug))
+    if (business) return { id: business.id, name: business.name, slug: business.slug }
+    nextToken = page.nextToken
+  } while (nextToken)
+  return null
 }
 
 /** Muestrario de un negocio. */

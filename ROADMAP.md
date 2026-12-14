@@ -299,6 +299,9 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 
 - [~] **P4:** `Onboarding` con datos del negocio, horario, pagos y entrega. *(UI inicial en PR #8. Luis implementó en `feat/registro-completo` el guardado real mediante AppSync en DynamoDB, incluidos contactos, catálogo, código postal y puntos de entrega con ventanas de 15 minutos. Probado en sandbox `luis`; pendiente PR y validación en producción.)*
 
+  - `feat/flujo-acceso-perfil`: mantiene el registro del PR #20 y distingue entre una cuenta nueva y una con negocio. La portada enlaza al perfil público, que lee el muestrario real. Pendiente validar ambos recorridos en navegador.
+  - La cuenta dueña puede agregar productos desde el encabezado del muestrario y editar o eliminar desde cada tarjeta, sin salir del perfil. Pendiente verificar en navegador con dos cuentas.
+
 **Noche:** ~~primer merge a `main` y probar la URL pública~~ ✅. **Hecho cuando:** se ve el mapa con negocios semilla y se abre su perfil. *(Se cumple visualmente con datos fijos; falta que vengan de la API.)*
 
 ### Fase 2 · Funcionalidades (Domingo 13 dic)

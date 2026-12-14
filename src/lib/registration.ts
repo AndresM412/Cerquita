@@ -112,27 +112,8 @@ export function prepareRegistration(input: RegistrationDraft, token: string, pri
   }
   if (!input.deliveryPoints.length) throw new Error('Agrega al menos un punto de entrega.')
   if (input.deliveryPoints.length > 20) throw new Error('Puedes registrar hasta 20 puntos de entrega.')
-  if (new Set(input.products.map(product => product.draftId)).size !== input.products.length) {
-    throw new Error('Hay un producto repetido en el formulario.')
-  }
   if (input.businessPhoto) validatePhoto(input.businessPhoto)
-
-  const products = input.products.map(product => {
-    if (!/^[a-zA-Z0-9-]+$/.test(product.draftId)) throw new Error('El identificador del producto no es válido.')
-    const price = product.price.trim() ? Number(product.price) : undefined
-    if (price !== undefined && (!/^\d+(?:\.\d{1,2})?$/.test(product.price.trim()) || !Number.isFinite(price) || price <= 0)) {
-      throw new Error('El precio debe ser mayor que cero y tener como máximo dos decimales.')
-    }
-    if (product.photo) validatePhoto(product.photo)
-    return {
-      draftId: product.draftId,
-      name: requiredText(product.name, 'el nombre del producto', 120),
-      description: optionalText(product.description, 240),
-      presentation: requiredText(product.presentation, 'la presentación del producto', 80),
-      price,
-      available: true,
-    }
-  })
+  const products = prepareShowcaseProducts(input.products)
 
   const deliveryPoints = input.deliveryPoints.map(point => {
     if (!['Punto público', 'Recolección'].includes(point.type)) throw new Error('Selecciona un tipo de entrega válido.')
@@ -198,4 +179,31 @@ export function prepareRegistration(input: RegistrationDraft, token: string, pri
     },
     products,
   }
+}
+
+export function newProduct(): ProductDraft {
+  return { draftId: crypto.randomUUID(), name: '', description: '', presentation: 'Por pieza', price: '' }
+}
+
+export function prepareShowcaseProducts(products: ProductDraft[]) {
+  if (products.length > MAX_SHOWCASE_PRODUCTS) throw new Error(`Puedes guardar hasta ${MAX_SHOWCASE_PRODUCTS} productos.`)
+  if (new Set(products.map(product => product.draftId)).size !== products.length) {
+    throw new Error('Hay un producto repetido en el formulario.')
+  }
+  return products.map(product => {
+    if (!/^[a-zA-Z0-9-]+$/.test(product.draftId)) throw new Error('El identificador del producto no es válido.')
+    const price = product.price.trim() ? Number(product.price) : undefined
+    if (price !== undefined && (!/^\d+(?:\.\d{1,2})?$/.test(product.price.trim()) || !Number.isFinite(price) || price <= 0)) {
+      throw new Error('El precio debe ser mayor que cero y tener como máximo dos decimales.')
+    }
+    if (product.photo) validatePhoto(product.photo)
+    return {
+      draftId: product.draftId,
+      name: requiredText(product.name, 'el nombre del producto', 120),
+      description: optionalText(product.description, 240),
+      presentation: requiredText(product.presentation, 'la presentación del producto', 80),
+      price,
+      available: true,
+    }
+  })
 }

@@ -1,15 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import type { IconName } from '../components/Icon'
 import { APP_NAME } from '../config/brand'
 import { categoryOptions } from '../data/demo'
 import { geocodeAddress, type GeocodedPlace } from '../lib/location'
-import { validatePhoto } from '../lib/photos'
+import { PhotoInput, ShowcaseFields } from '../components/ShowcaseFields'
 import { MAX_SHOWCASE_PRODUCTS } from '../lib/showcase'
 import {
-  DELIVERY_DAYS, deliveryEndTime,
+  DELIVERY_DAYS, deliveryEndTime, newProduct,
   type DeliveryDay, type DeliveryPointDraft, type ProductDraft, type RegistrationDraft,
 } from '../lib/registration'
 import {
@@ -26,52 +26,8 @@ const PAYMENT_OPTIONS = [
   ['efectivo', 'Efectivo'], ['transferencia', 'Transferencia'], ['tarjeta', 'Tarjeta'],
 ] as const
 
-function newProduct(): ProductDraft {
-  return { draftId: crypto.randomUUID(), name: '', description: '', presentation: 'Por pieza', price: '' }
-}
-
-function PhotoInput({ id, label, file, onChange }: {
-  id: string; label: string; file?: File; onChange: (file: File | undefined) => void
-}) {
-  const previewRef = useRef<HTMLImageElement>(null)
-  const [error, setError] = useState('')
-  const inputRef = useRef<HTMLInputElement>(null)
-  useEffect(() => {
-    const image = previewRef.current
-    if (!file || !image) return
-    const url = URL.createObjectURL(file)
-    image.src = url
-    return () => {
-      image.removeAttribute('src')
-      URL.revokeObjectURL(url)
-    }
-  }, [file])
-  return (
-    <div className="registration-photo-field">
-      <label className="seller-field" htmlFor={id}>{label} (opcional)</label>
-      {file && <img ref={previewRef} className="registration-photo" alt={label + ': vista previa'} />}
-      <input id={id} ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp"
-        onChange={event => {
-          const selected = event.target.files?.[0]
-          if (!selected) return
-          try { validatePhoto(selected); setError(''); onChange(selected) }
-          catch (issue) {
-            setError(issue instanceof Error ? issue.message : 'No pudimos abrir esa foto.')
-            event.target.value = ''
-          }
-        }} />
-      <p className="seller-help">JPG, PNG o WebP, máximo 5 MB. La foto será pública en tu negocio.</p>
-      {file && <button type="button" className="seller-btn seller-btn-outline seller-btn-small"
-        onClick={() => {
-          onChange(undefined); setError('')
-          if (inputRef.current) inputRef.current.value = ''
-        }}>Quitar foto</button>}
-      {error && <p className="seller-error" role="alert">{error}</p>}
-    </div>
-  )
-}
-
 export function SellerOnboarding() {
+  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const [step, setStep] = useState(() => {
     const parsed = Number(params.get('paso'))
@@ -114,7 +70,11 @@ export function SellerOnboarding() {
 
   function goTo(next: number) {
     if (savingRef.current) return
-    setError(''); setStep(next); setParams({ paso: String(next) })
+    setError(''); setStep(next); setParams((current) => {
+      const updated = new URLSearchParams(current)
+      updated.set('paso', String(next))
+      return updated
+    })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
   function invalidateLocation() {
@@ -183,7 +143,11 @@ export function SellerOnboarding() {
       goTo(4); return
     }
     savingRef.current = true; setSaving(true)
-    try { setResult(await saveRegistration(draft(), progress)) }
+    try {
+      const saved = await saveRegistration(draft(), progress)
+      setResult(saved)
+      navigate(`/negocio/${encodeURIComponent(saved.slug)}`, { replace: true })
+    }
     catch (issue) { setError(issue instanceof Error ? issue.message : 'No pudimos completar el registro. Puedes reintentar en esta página.') }
     finally { savingRef.current = false; setSaving(false) }
   }
@@ -216,7 +180,7 @@ export function SellerOnboarding() {
             <p>Guardamos los datos de {result.name}, su zona pública, la ubicación privada y los puntos de entrega.</p>
             <p>Productos guardados en el muestrario: {result.productCount}.</p>
             <p>Las fotos que seleccionaste también quedaron asociadas al negocio y a sus productos.</p>
-            <Link className="seller-btn seller-btn-primary" to="/">Volver al inicio</Link>
+            <Link className="seller-btn seller-btn-primary" to={`/negocio/${encodeURIComponent(result.slug)}`}>Ver mi negocio</Link>
           </section>
         </main>
       ) : (
@@ -327,16 +291,7 @@ export function SellerOnboarding() {
                   </section>
                   <section className="seller-card">
                     <h2>Producto {selectedProduct + 1} de {products.length}</h2>
-                    <label className="seller-field" htmlFor="product-name">Nombre del producto</label>
-                    <input className="seller-input" id="product-name" required maxLength={120} value={product.name} onChange={e => updateProduct({ name: e.target.value })} />
-                    <label className="seller-field" htmlFor="product-description">Descripción (opcional)</label>
-                    <textarea className="seller-textarea" id="product-description" rows={4} maxLength={240} value={product.description} onChange={e => updateProduct({ description: e.target.value })} />
-                    <label className="seller-field" htmlFor="product-price">Precio desde, en MXN (opcional)</label>
-                    <input className="seller-input" id="product-price" type="number" min="0.01" step="0.01" value={product.price} onChange={e => updateProduct({ price: e.target.value })} />
-                    <label className="seller-field" htmlFor="product-presentation">Presentación</label>
-                    <select className="seller-input seller-select" id="product-presentation" value={product.presentation} onChange={e => updateProduct({ presentation: e.target.value })}>
-                      {['Por pieza', 'Por porción', 'Por caja', 'Por docena', 'Por pedido'].map(value => <option key={value}>{value}</option>)}
-                    </select>
+                    <ShowcaseFields product={product} onChange={updateProduct} />
                   </section>
                 </div>
               )}

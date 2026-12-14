@@ -31,6 +31,7 @@ export type IconName =
   | 'home'
   | 'camera'
   | 'trash'
+  | 'pencil'
   | 'upload'
   | 'info'
   | 'shield'
@@ -268,6 +269,8 @@ export function Icon({ name, size = 20, ...props }: IconProps) {
           <circle cx="12" cy="13" r="3.5" />
         </svg>
       )
+    case 'pencil':
+      return <svg {...common}><path d="m14 6 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z" /></svg>
     case 'trash':
       return (
         <svg {...common}>
