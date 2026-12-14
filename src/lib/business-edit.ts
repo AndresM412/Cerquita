@@ -1,12 +1,18 @@
 import { deleteUser, getCurrentUser } from 'aws-amplify/auth'
 import { remove } from 'aws-amplify/storage'
 import { getOwnBusiness, getSellerClient } from './amplify-client'
+import { toPublicLocation } from './geo'
 import { uploadBusinessPhoto, validatePhoto } from './photos'
 import {
-  contactPhone, DELIVERY_DAYS, LIMITS, optionalText, optionalUrl, requiredText, type DeliveryDay,
+  contactPhone, DELIVERY_DAYS, deliveryModes, LIMITS, optionalText, optionalUrl, prepareDeliveryPoints, requiredText,
+  type DeliveryPointDraft,
 } from './registration'
+import { scheduleFromHours, scheduleToHours, type WeekSchedule } from './schedule'
 
-/** Lo que la persona dueña puede cambiar desde su perfil. La URL (slug) y la ubicación no cambian. */
+/** Zona elegida con "Buscar mi zona": coordenadas exactas (privadas) y colonia (pública). */
+export type EditLocation = { lat: number; lng: number; zoneLabel: string }
+
+/** Todo lo que la persona dueña puede cambiar de su negocio. Solo la URL (slug) es fija. */
 export type BusinessEditDraft = {
   name: string
   category: string
@@ -19,13 +25,20 @@ export type BusinessEditDraft = {
   catalogUrl: string
   paymentMethods: string[]
   homeDelivery: boolean
-  days: DeliveryDay[]
-  opens: string
-  closes: string
+  schedule: WeekSchedule
   photo?: File
+  postalCode: string
+  /** Dirección o referencia privada: solo se guarda en PrivateLocation */
+  address: string
+  location: EditLocation | null
+  /** true si cambió el código postal o la dirección: hay que volver a buscar la zona */
+  locationChanged: boolean
+  points: DeliveryPointDraft[]
 }
 
-type StoredBusiness = {
+type StoredPoint = { name?: string | null; type?: string | null; days?: (string | null)[] | null; startTime?: string | null; details?: string | null }
+
+export type StoredBusiness = {
   name: string
   category: string
   description?: string | null
@@ -38,30 +51,35 @@ type StoredBusiness = {
   hours?: unknown
   paymentMethods?: (string | null)[] | null
   delivery?: (string | null)[] | null
+  photoKeys?: (string | null)[] | null
+  postalCode?: string | null
+  zoneLabel?: string | null
+  deliveryPoints?: (StoredPoint | null)[] | null
 }
 
-const DAY_KEYS: Record<DeliveryDay, string> = {
-  Lun: 'lun', Mar: 'mar', Mié: 'mie', Jue: 'jue', Vie: 'vie', Sáb: 'sab', Dom: 'dom',
-}
+export type StoredPrivateLocation = { lat?: number | null; lng?: number | null; addressText?: string | null }
+
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 const PAYMENTS = ['efectivo', 'transferencia', 'tarjeta']
 
-function parseHours(value: unknown): Record<string, string[][]> {
-  try {
-    const parsed = typeof value === 'string' ? JSON.parse(value) : value
-    return parsed && typeof parsed === 'object' ? parsed as Record<string, string[][]> : {}
-  } catch {
-    return {}
+const texts = (values?: (string | null)[] | null) => (values ?? []).filter((value): value is string => !!value)
+
+function pointFromStored(point: StoredPoint): DeliveryPointDraft | null {
+  if (!point.name) return null
+  return {
+    name: point.name,
+    type: point.type === 'Recolección' ? 'Recolección' : 'Punto público',
+    days: DELIVERY_DAYS.filter((day) => texts(point.days).includes(day)),
+    startTime: point.startTime && TIME.test(point.startTime) ? point.startTime : '16:00',
+    details: point.details ?? '',
   }
 }
 
-const texts = (values?: (string | null)[] | null) => (values ?? []).filter((value): value is string => !!value)
-
-/** Llena el formulario con lo que ya está guardado. El registro usa un solo horario para todos los días. */
-export function draftFromBusiness(business: StoredBusiness): BusinessEditDraft {
-  const hours = parseHours(business.hours)
-  const days = DELIVERY_DAYS.filter((day) => Array.isArray(hours[DAY_KEYS[day]]) && hours[DAY_KEYS[day]].length > 0)
-  const first = days.length ? hours[DAY_KEYS[days[0]]][0] : undefined
+/** Llena el formulario con lo que ya está guardado. */
+export function draftFromBusiness(business: StoredBusiness, privateLocation?: StoredPrivateLocation | null): BusinessEditDraft {
+  const exact = privateLocation?.lat != null && privateLocation.lng != null
+    ? { lat: privateLocation.lat, lng: privateLocation.lng, zoneLabel: business.zoneLabel ?? '' }
+    : null
   return {
     name: business.name,
     category: business.category,
@@ -74,49 +92,65 @@ export function draftFromBusiness(business: StoredBusiness): BusinessEditDraft {
     catalogUrl: business.catalogUrl ?? '',
     paymentMethods: texts(business.paymentMethods),
     homeDelivery: texts(business.delivery).includes('domicilio'),
-    days,
-    opens: first?.[0] && TIME.test(first[0]) ? first[0] : '09:00',
-    closes: first?.[1] && TIME.test(first[1]) ? first[1] : '18:00',
+    schedule: scheduleFromHours(business.hours),
+    postalCode: business.postalCode ?? '',
+    address: privateLocation?.addressText ?? '',
+    location: exact,
+    locationChanged: false,
+    points: (business.deliveryPoints ?? []).map((point) => point && pointFromStored(point)).filter((point): point is DeliveryPointDraft => !!point),
   }
 }
 
 /**
  * Valida con las mismas reglas del registro. Los campos vacíos se mandan como null para
- * borrarlos de verdad (undefined los dejaría como estaban).
+ * borrarlos de verdad (undefined los dejaría como estaban). La ubicación solo se toca si cambió.
  */
-export function prepareBusinessEdit(draft: BusinessEditDraft, currentDelivery: (string | null)[] | null | undefined) {
+export function prepareBusinessEdit(draft: BusinessEditDraft) {
   const name = requiredText(draft.name, 'el nombre del negocio', LIMITS.businessName)
   const category = requiredText(draft.category, 'la categoría', 80)
-  if (draft.days.some((day) => !DELIVERY_DAYS.includes(day))) throw new Error('El horario contiene un día inválido.')
-  let hours: string | null = null
-  if (draft.days.length) {
-    if (!TIME.test(draft.opens) || !TIME.test(draft.closes)) throw new Error('Selecciona horas válidas de atención.')
-    if (draft.closes <= draft.opens) throw new Error('La hora de cierre debe ser posterior a la apertura.')
-    hours = JSON.stringify(Object.fromEntries(
-      DELIVERY_DAYS.filter((day) => draft.days.includes(day)).map((day) => [DAY_KEYS[day], [[draft.opens, draft.closes]]]),
-    ))
-  }
+  const weekHours = scheduleToHours(draft.schedule)
+  const hours: string | null = weekHours ? JSON.stringify(weekHours) : null
   const paymentMethods = [...new Set(draft.paymentMethods)]
   if (paymentMethods.some((method) => !PAYMENTS.includes(method))) throw new Error('Selecciona una forma de pago válida.')
   if (draft.photo) validatePhoto(draft.photo)
-  // Los puntos de entrega no se editan aquí: se conservan sus tipos y solo cambia "domicilio"
-  const delivery = [...new Set([
-    ...texts(currentDelivery).filter((value) => value !== 'domicilio'),
-    ...(draft.homeDelivery ? ['domicilio'] : []),
-  ])]
+  const deliveryPoints = prepareDeliveryPoints(draft.points)
+
+  let location: {
+    public: { publicLat: number; publicLng: number; zoneLabel: string; postalCode: string; showExactLocation: boolean }
+    private: { lat: number; lng: number; addressText?: string }
+  } | null = null
+  if (draft.locationChanged) {
+    if (!/^\d{5}$/.test(draft.postalCode.trim())) throw new Error('Escribe un código postal de 5 dígitos.')
+    if (!draft.location) throw new Error('Pulsa «Buscar mi zona» para confirmar tu nueva ubicación.')
+    const approximate = toPublicLocation(draft.location)
+    location = {
+      // Privacidad: al público solo va el centro de la celda; el pin exacto se apaga hasta volver a verificar
+      public: {
+        publicLat: approximate.lat, publicLng: approximate.lng,
+        zoneLabel: requiredText(draft.location.zoneLabel, 'la zona del negocio', 160),
+        postalCode: draft.postalCode.trim(), showExactLocation: false,
+      },
+      private: { lat: draft.location.lat, lng: draft.location.lng, addressText: optionalText(draft.address, 500) },
+    }
+  }
   return {
-    name,
-    category,
-    description: optionalText(draft.description, LIMITS.description) ?? null,
-    tags: draft.tags.split(',').map((tag) => tag.trim()).filter(Boolean).slice(0, 20),
-    whatsapp: contactPhone(draft.whatsapp, true)!,
-    phone: contactPhone(draft.phone, false) ?? null,
-    instagram: optionalText(draft.instagram, LIMITS.instagram) ?? null,
-    website: optionalUrl(draft.website) ?? null,
-    catalogUrl: optionalUrl(draft.catalogUrl) ?? null,
-    hours,
-    paymentMethods,
-    delivery,
+    business: {
+      name,
+      category,
+      description: optionalText(draft.description, LIMITS.description) ?? null,
+      tags: draft.tags.split(',').map((tag) => tag.trim()).filter(Boolean).slice(0, 20),
+      whatsapp: contactPhone(draft.whatsapp, true)!,
+      phone: contactPhone(draft.phone, false) ?? null,
+      instagram: optionalText(draft.instagram, LIMITS.instagram) ?? null,
+      website: optionalUrl(draft.website) ?? null,
+      catalogUrl: optionalUrl(draft.catalogUrl) ?? null,
+      hours,
+      paymentMethods,
+      delivery: deliveryModes(deliveryPoints, draft.homeDelivery),
+      deliveryPoints,
+      ...location?.public,
+    },
+    privateLocation: location?.private ?? null,
   }
 }
 
@@ -141,12 +175,52 @@ async function removePhotos(paths: (string | null | undefined)[]) {
   results.forEach((result) => { if (result.status === 'rejected') console.warn('No pudimos borrar una foto', result.reason) })
 }
 
+const EDIT_FIELDS = [
+  'id', 'name', 'slug', 'category', 'tags', 'description', 'whatsapp', 'phone', 'instagram', 'website', 'catalogUrl',
+  'hours', 'paymentMethods', 'delivery', 'photoKeys', 'postalCode', 'zoneLabel', 'deliveryPoints.*',
+] as const
+
+async function privateLocations(businessId: string) {
+  const client = getSellerClient()
+  const found: { id: string; lat?: number | null; lng?: number | null; addressText?: string | null }[] = []
+  let nextToken: string | null | undefined
+  // El filtro se aplica página por página: hay que recorrerlas todas aunque alguna venga vacía
+  do {
+    const page = await client.models.PrivateLocation.list({
+      filter: { businessId: { eq: businessId } }, nextToken, selectionSet: ['id', 'lat', 'lng', 'addressText'],
+    })
+    found.push(...confirmed(page, 'No pudimos consultar tu ubicación privada'))
+    nextToken = page.nextToken
+  } while (nextToken)
+  return found
+}
+
+/** Datos para la vista de edición: el negocio completo y su ubicación privada (solo la lee la persona dueña). */
+export async function loadBusinessForEdit(slug: string) {
+  const id = await ownedBusinessId(slug, 'editar')
+  const business = confirmed(await getSellerClient().models.Business.get({ id }, { selectionSet: EDIT_FIELDS }),
+    'No pudimos leer tu negocio')
+  const [location] = await privateLocations(id)
+  return { business, privateLocation: location ?? null }
+}
+
 export async function saveBusinessEdit(slug: string, draft: BusinessEditDraft) {
   const id = await ownedBusinessId(slug, 'editar')
   const client = getSellerClient()
-  const current = confirmed(await client.models.Business.get({ id }, { selectionSet: ['id', 'delivery', 'photoKeys'] }),
+  const current = confirmed(await client.models.Business.get({ id }, { selectionSet: ['id', 'photoKeys'] }),
     'No pudimos leer tu negocio')
-  const values = prepareBusinessEdit(draft, current.delivery)
+  const { business: values, privateLocation } = prepareBusinessEdit(draft)
+  // Primero la ubicación privada: así la zona pública nunca apunta a una dirección que no se guardó
+  if (privateLocation) {
+    const [existing] = await privateLocations(id)
+    if (existing) {
+      confirmed(await client.models.PrivateLocation.update({ id: existing.id, ...privateLocation, addressText: privateLocation.addressText ?? null },
+        { selectionSet: ['id'] }), 'No pudimos guardar tu ubicación privada')
+    } else {
+      confirmed(await client.models.PrivateLocation.create({ businessId: id, ...privateLocation }, { selectionSet: ['id'] }),
+        'No pudimos guardar tu ubicación privada')
+    }
+  }
   const photoKeys = draft.photo ? [await uploadBusinessPhoto(draft.photo, crypto.randomUUID())] : undefined
   confirmed(await client.models.Business.update({ id, ...values, ...(photoKeys && { photoKeys }) }, { selectionSet: ['id'] }),
     'No pudimos guardar los cambios del negocio')

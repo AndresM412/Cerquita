@@ -144,3 +144,11 @@ export function geocodeAddress(text: string, near?: LatLng): Promise<GeocodedPla
 export function reverseGeocode(point: LatLng): Promise<GeocodedPlace | null> {
   return placesRequest('reverse-geocode', { QueryPosition: [point.lng, point.lat] })
 }
+
+/**
+ * Nombre corto de un lugar para un punto de entrega: las dos primeras partes de la dirección
+ * ("Metro Etiopía, Av. Cuauhtémoc 1000, Narvarte, …" → "Metro Etiopía, Av. Cuauhtémoc 1000").
+ */
+export function shortPlaceName(label: string, max: number): string {
+  return label.split(',').map((part) => part.trim()).filter(Boolean).slice(0, 2).join(', ').slice(0, max).trim()
+}

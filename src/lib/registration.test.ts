@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deliveryEndTime, LIMITS, newProduct, prepareRegistration, prepareShowcaseProducts, registrationSlug, type RegistrationDraft } from './registration'
+import { deliveryEndTime, LIMITS, MAX_DELIVERY_POINTS, newProduct, prepareDeliveryPoints, prepareRegistration, prepareShowcaseProducts, registrationSlug, type RegistrationDraft } from './registration'
 
 const draft = (): RegistrationDraft => ({
   name: '  Tamales de Luan  ', category: 'Comida casera', description: '',
@@ -35,6 +35,7 @@ describe('registro completo', () => {
     expect(() => prepareRegistration({ ...draft(), privacyAccepted: false }, 'registro-1', acceptedAt)).toThrow()
     expect(() => prepareRegistration({ ...draft(), products: [] }, 'registro-1', acceptedAt)).toThrow()
     expect(() => prepareRegistration({ ...draft(), deliveryPoints: [] }, 'registro-1', acceptedAt)).toThrow()
+    expect(prepareRegistration({ ...draft(), deliveryPoints: [], homeDelivery: true }, 'registro-1', acceptedAt).business.delivery).toEqual(['domicilio'])
     expect(() => prepareRegistration({ ...draft(), location: null }, 'registro-1', acceptedAt)).toThrow()
     const products = Array.from({ length: 7 }, (_, index) => ({ ...draft().products[0], draftId: 'producto-' + index }))
     expect(() => prepareRegistration({ ...draft(), products }, 'registro-1', acceptedAt)).toThrow()
@@ -55,5 +56,18 @@ describe('límites de los campos', () => {
     expect(() => prepareShowcaseProducts([{ ...product, name: 'x'.repeat(LIMITS.productName + 1) }])).toThrow('máximo')
     expect(() => prepareShowcaseProducts([{ ...product, price: String(LIMITS.maxPrice + 1) }])).toThrow('mayor')
     expect(prepareShowcaseProducts([{ ...product, price: '20' }])[0].price).toBe(20)
+  })
+
+  it('guarda la info adicional del punto sin espacios y respeta su límite', () => {
+    const point = draft().deliveryPoints[0]
+    expect(prepareDeliveryPoints([{ ...point, details: '  frente a la farmacia ' }])[0].details).toBe('frente a la farmacia')
+    expect(prepareDeliveryPoints([point])[0]).not.toHaveProperty('details')
+    expect(() => prepareDeliveryPoints([{ ...point, details: 'x'.repeat(LIMITS.deliveryDetails + 1) }])).toThrow(String(LIMITS.deliveryDetails))
+  })
+
+  it('acepta hasta el máximo de puntos de entrega y rechaza uno más', () => {
+    const point = draft().deliveryPoints[0]
+    expect(prepareDeliveryPoints(Array(MAX_DELIVERY_POINTS).fill(point))).toHaveLength(MAX_DELIVERY_POINTS)
+    expect(() => prepareDeliveryPoints(Array(MAX_DELIVERY_POINTS + 1).fill(point))).toThrow(String(MAX_DELIVERY_POINTS))
   })
 })

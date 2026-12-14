@@ -14,6 +14,7 @@ export const LIMITS = {
   productName: 50,
   productDescription: 160,
   deliveryPoint: 80,
+  deliveryDetails: 160,
   maxPrice: 99999,
 } as const
 
@@ -24,6 +25,8 @@ export type DeliveryPointDraft = {
   type: 'Punto público' | 'Recolección'
   days: DeliveryDay[]
   startTime: string
+  /** Info adicional pública para encontrar el punto */
+  details?: string
 }
 export type ProductDraft = {
   draftId: string
@@ -101,6 +104,39 @@ export function deliveryEndTime(startTime: string): string {
   return String(Math.floor(end / 60)).padStart(2, '0') + ':' + String(end % 60).padStart(2, '0')
 }
 
+/** Pocos puntos claros ayudan más al cliente que una lista larga. */
+export const MAX_DELIVERY_POINTS = 5
+export const TOO_MANY_POINTS = `Puedes registrar hasta ${MAX_DELIVERY_POINTS} puntos de entrega.`
+
+/** Valida los puntos de entrega del formulario y les agrega la hora de fin. Los usan el registro y la edición. */
+export function prepareDeliveryPoints(points: DeliveryPointDraft[]) {
+  if (points.length > MAX_DELIVERY_POINTS) throw new Error(TOO_MANY_POINTS)
+  return points.map(point => {
+    const details = optionalText(point.details ?? '', LIMITS.deliveryDetails)
+    if (!['Punto público', 'Recolección'].includes(point.type)) throw new Error('Selecciona un tipo de entrega válido.')
+    if (!point.days.length || point.days.some(day => !DELIVERY_DAYS.includes(day))) {
+      throw new Error('Selecciona los días de cada punto de entrega.')
+    }
+    return {
+      name: requiredText(point.name, 'el lugar de entrega', LIMITS.deliveryPoint),
+      type: point.type,
+      days: [...new Set(point.days)],
+      startTime: point.startTime,
+      endTime: deliveryEndTime(point.startTime),
+      // Solo si hay texto: así un backend sin el campo todavía acepta los puntos
+      ...(details ? { details } : {}),
+    }
+  })
+}
+
+/** Business.delivery a partir de los puntos: "punto_medio" | "recoger" | "domicilio". */
+export function deliveryModes(points: { type: string }[], homeDelivery: boolean): string[] {
+  return [...new Set([
+    ...points.map(point => point.type === 'Punto público' ? 'punto_medio' : 'recoger'),
+    ...(homeDelivery ? ['domicilio'] : []),
+  ])]
+}
+
 /** No usa id de DynamoDB: Amplify lo genera. El sufijo evita colisiones de URL. */
 export function registrationSlug(name: string, token: string): string {
   if (!/^[a-zA-Z0-9-]{1,80}$/.test(token)) throw new Error('El identificador del registro no es válido.')
@@ -126,32 +162,17 @@ export function prepareRegistration(input: RegistrationDraft, token: string, pri
   if (!input.products.length || input.products.length > MAX_SHOWCASE_PRODUCTS) {
     throw new Error('Agrega de 1 a ' + MAX_SHOWCASE_PRODUCTS + ' productos al muestrario.')
   }
-  if (!input.deliveryPoints.length) throw new Error('Agrega al menos un punto de entrega.')
-  if (input.deliveryPoints.length > 20) throw new Error('Puedes registrar hasta 20 puntos de entrega.')
+  // Quien solo lleva a domicilio no necesita puntos de entrega
+  if (!input.deliveryPoints.length && !input.homeDelivery) throw new Error('Agrega un punto de entrega o marca que haces envíos a domicilio.')
   if (input.businessPhoto) validatePhoto(input.businessPhoto)
   const products = prepareShowcaseProducts(input.products)
 
-  const deliveryPoints = input.deliveryPoints.map(point => {
-    if (!['Punto público', 'Recolección'].includes(point.type)) throw new Error('Selecciona un tipo de entrega válido.')
-    if (!point.days.length || point.days.some(day => !DELIVERY_DAYS.includes(day))) {
-      throw new Error('Selecciona los días de cada punto de entrega.')
-    }
-    return {
-      name: requiredText(point.name, 'el lugar de entrega', LIMITS.deliveryPoint),
-      type: point.type,
-      days: [...new Set(point.days)],
-      startTime: point.startTime,
-      endTime: deliveryEndTime(point.startTime),
-    }
-  })
+  const deliveryPoints = prepareDeliveryPoints(input.deliveryPoints)
   const paymentMethods = [...new Set(input.paymentMethods)]
   if (paymentMethods.some(method => !['efectivo', 'transferencia', 'tarjeta'].includes(method))) {
     throw new Error('Selecciona una forma de pago válida.')
   }
-  const delivery = [...new Set([
-    ...deliveryPoints.map(point => point.type === 'Punto público' ? 'punto_medio' : 'recoger'),
-    ...(input.homeDelivery ? ['domicilio'] : []),
-  ])]
+  const delivery = deliveryModes(deliveryPoints, input.homeDelivery)
   if (input.hours) {
     for (const [day, intervals] of Object.entries(input.hours)) {
       if (!['lun', 'mar', 'mie', 'jue', 'vie', 'sab', 'dom'].includes(day)) throw new Error('El horario contiene un día inválido.')
