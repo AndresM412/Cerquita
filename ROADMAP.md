@@ -302,6 +302,7 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 
   - `feat/flujo-acceso-perfil`: mantiene el registro del PR #20 y distingue entre una cuenta nueva y una con negocio. La portada enlaza al perfil público, que lee el muestrario real. Pendiente validar ambos recorridos en navegador.
   - La cuenta dueña puede agregar productos desde el encabezado del muestrario y editar o eliminar desde cada tarjeta, sin salir del perfil. Pendiente verificar en navegador con dos cuentas.
+  - `feat/editar-borrar-negocio`: el perfil real (`/negocio/:slug`) sigue el diseño de Stitch "Perfil (PC)". Muestra galería, estado abierto o cerrado y horario de la semana (`hours.ts`), pagos, entrega, puntos de entrega (`deliveryPoints`, ahora en los campos públicos), Instagram, web, teléfono y zona aproximada sin dirección exacta. Si la cuenta es dueña, ve la barra para editar o eliminar el negocio. `probar-privacidad` pasa en el sandbox.
 
 **Noche:** ~~primer merge a `main` y probar la URL pública~~ ✅. **Hecho cuando:** se ve el mapa con negocios semilla y se abre su perfil. *(Se cumple visualmente con datos fijos; falta que vengan de la API.)*
 

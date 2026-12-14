@@ -33,6 +33,8 @@ const PUBLIC_BUSINESS_FIELDS = [
   'whatsapp', 'phone', 'instagram', 'website', 'catalogUrl',
   'hours', 'paymentMethods', 'delivery', 'photoKeys',
   'publicLat', 'publicLng', 'zoneLabel', 'verificationStatus', 'showExactLocation',
+  // Públicos por diseño: lugares de entrega que la persona eligió mostrar (no su domicilio)
+  'deliveryPoints.*',
 ] as const
 const PUBLIC_PRODUCT_FIELDS = ['id', 'businessId', 'name', 'description', 'presentation', 'price', 'photoKey', 'available'] as const
 
