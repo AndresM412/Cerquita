@@ -1,0 +1,24 @@
+.seller-access {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-inline-start: auto;
+  font-size: 14px;
+}
+
+.seller-access .topnav-link { font-size: inherit; }
+
+.seller-access .seller-access-business { display: inline-flex; max-width: min(45vw, 240px); }
+
+.seller-access-business span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.seller-access-signout {
+  padding: 6px 8px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-primary-text);
+  font: inherit;
+}

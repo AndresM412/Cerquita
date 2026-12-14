@@ -1,12 +1,142 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
+import { ProfileProductDialog, type ProductAction } from '../components/ProfileProductDialog'
+import { SellerAccessLinks } from '../components/SellerAccessLinks'
+import { APP_NAME } from '../config/brand'
 import { getProfile } from '../data/demo'
-import { phoneLink, whatsappLink } from '../lib/contact'
+import { usePhotoUrl } from '../hooks/usePhotoUrl'
+import { useOwnProfile } from '../hooks/useOwnProfile'
+import { getBusinessBySlug, listShowcase, type Business, type Product } from '../lib/amplify-client'
+import { normalizePhone, phoneLink, whatsappLink } from '../lib/contact'
+import { formatFromPrice, MAX_SHOWCASE_PRODUCTS } from '../lib/showcase'
 import './profile.css'
 
 export function ProfilePage() {
   const { slug = '' } = useParams()
+  return <ProfileLoader key={slug} slug={slug} />
+}
+
+type ProfileState = { status: 'loading' | 'missing' | 'error' }
+  | { status: 'ready'; business: Business; products: Product[] }
+
+function ProfileLoader({ slug }: { slug: string }) {
+  const [state, setState] = useState<ProfileState>({ status: 'loading' })
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    let active = true
+    async function load() {
+      try {
+        const business = await getBusinessBySlug(slug)
+        if (!business) { if (active) setState({ status: 'missing' }); return }
+        const products = await listShowcase(business.id)
+        if (active) setState({ status: 'ready', business, products })
+      } catch {
+        if (active) setState({ status: 'error' })
+      }
+    }
+    void load()
+    return () => { active = false }
+  }, [attempt, slug])
+
+  if (state.status === 'ready') return <PublishedProfile business={state.business} products={state.products} onChange={() => setAttempt((current) => current + 1)} />
+  if (state.status === 'missing') return <DemoProfile slug={slug} />
+  return <main className="route-notice">
+    {state.status === 'loading' ? <p role="status">Cargando negocio…</p> : <>
+      <p role="alert">No pudimos cargar este negocio.</p>
+      <button type="button" onClick={() => {
+        setState({ status: 'loading' })
+        setAttempt((current) => current + 1)
+      }}>Reintentar</button>
+    </>}
+    <Link to="/buscar">Volver a la búsqueda</Link>
+  </main>
+}
+
+function ShowcaseProduct({ product, onAction }: { product: Product; onAction?: (action: ProductAction) => void }) {
+  const image = usePhotoUrl(product.photoKey)
+  const price = formatFromPrice(product.price)
+  return <article className="profile-product">
+    {image && <img src={image} alt={`Foto de ${product.name}`} loading="lazy" />}
+    <div className="profile-product-body">
+      <h3>{product.name}</h3>
+      {product.description && <p>{product.description}</p>}
+      {product.presentation && <p>{product.presentation}</p>}
+      {price && <span className="profile-price">{price}</span>}
+      {product.available === false && <p>No disponible</p>}
+      {onAction && <div className="profile-product-actions">
+        <button type="button" className="profile-product-button" aria-label={`Editar ${product.name}`} onClick={() => onAction({ kind: 'edit', product })}>
+          <Icon name="pencil" size={16} /> Editar
+        </button>
+        <button type="button" className="profile-product-button is-danger" aria-label={`Eliminar ${product.name}`} onClick={() => onAction({ kind: 'delete', product })}>
+          <Icon name="trash" size={16} /> Eliminar
+        </button>
+      </div>}
+    </div>
+  </article>
+}
+
+function PublishedProfile({ business, products, onChange }: { business: Business; products: Product[]; onChange: () => void }) {
+  const canEdit = useOwnProfile(business.slug)
+  const [action, setAction] = useState<ProductAction | null>(null)
+  const visible = canEdit ? products : products.filter(({ available }) => available !== false)
+  const full = products.length >= MAX_SHOWCASE_PRODUCTS
+  const cover = usePhotoUrl(business.photoKeys?.[0])
+  const whatsapp = normalizePhone(business.whatsapp) ? whatsappLink(business.whatsapp, `Hola, vi ${business.name} en ${APP_NAME}. ¿Me puedes dar más información?`) : null
+  const catalog = /^https?:\/\//i.test(business.catalogUrl ?? '') ? business.catalogUrl : null
+  return <div className="profile-page">
+    <header className="profile-topbar">
+      <Link className="profile-back" to="/buscar"><Icon name="arrow-left" size={20} /> Explorar</Link>
+      <SellerAccessLinks signOutOnly />
+    </header>
+    <main className="profile-main profile-grid">
+      <div className="profile-column">
+        <section className="profile-card">
+          {cover && <img className="profile-business-cover" src={cover} alt={`Foto de ${business.name}`} />}
+          <h1>{business.name}</h1>
+          <p className="profile-subtitle">{business.category}</p>
+          {business.description && <p>{business.description}</p>}
+        </section>
+        <section className="profile-showcase" aria-labelledby="showcase-heading">
+          <div className="profile-showcase-heading">
+            <h2 id="showcase-heading">Muestrario</h2>
+            {canEdit && <button type="button" className="profile-product-button is-primary" disabled={full}
+              aria-describedby={full ? 'showcase-limit' : undefined} onClick={() => setAction({ kind: 'add' })}>
+              <Icon name="plus" size={18} /> Agregar producto
+            </button>}
+          </div>
+          {canEdit && full && <p className="profile-showcase-note" id="showcase-limit">Tu muestrario tiene el máximo de {MAX_SHOWCASE_PRODUCTS} productos.</p>}
+          <div className="profile-products">
+            {visible.length ? visible.map((product) => <ShowcaseProduct key={product.id} product={product} onAction={canEdit ? setAction : undefined} />)
+              : <p className="profile-empty">Este negocio todavía no tiene productos disponibles.</p>}
+          </div>
+        </section>
+      </div>
+      <aside className="profile-sidebar" aria-label="Información del negocio">
+        {business.zoneLabel && <section className="profile-card">
+          <h2>Zona aproximada</h2><p className="profile-address">{business.zoneLabel}</p>
+        </section>}
+        {(whatsapp || catalog) && <section className="profile-card">
+          <h2>Contacto y catálogo</h2>
+          <ul className="profile-details">
+            {whatsapp && <li><a href={whatsapp} target="_blank" rel="noreferrer">Pedir por WhatsApp</a></li>}
+            {catalog && <li><a href={catalog} target="_blank" rel="noreferrer">Ver catálogo completo</a></li>}
+          </ul>
+        </section>}
+      </aside>
+    </main>
+    {canEdit && action && <ProfileProductDialog slug={business.slug} action={action} onClose={() => setAction(null)} onSaved={() => {
+      setAction(null)
+      onChange()
+    }} />}
+    {whatsapp && <a className="profile-cta-bar" href={whatsapp} target="_blank" rel="noreferrer">
+      <Icon name="whatsapp" size={20} /> Pedir por WhatsApp
+    </a>}
+  </div>
+}
+
+function DemoProfile({ slug }: { slug: string }) {
   const profile = getProfile(slug)
   const navigate = useNavigate()
   const [tab, setTab] = useState<'productos' | 'acerca'>('productos')
