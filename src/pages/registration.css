@@ -112,3 +112,128 @@
   .registration-page .seller-footer-inner { gap: 12px; }
   .registration-page .seller-btn { white-space: normal; text-align: center; }
 }
+
+/* Vista de edición: zona pública en una línea */
+.registration-zone-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--color-primary-wash);
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.registration-zone-inline svg { flex: none; color: var(--color-primary); }
+
+/* Vista de edición: filas de dos tarjetas con la misma altura */
+.edit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 24px;
+}
+
+.edit-wide { grid-column: 1 / -1; }
+.edit-topbar-actions { justify-self: end; }
+
+/* Formulario a la izquierda y resultado a la derecha, con la misma altura */
+.edit-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 32px;
+}
+
+.edit-split > * { min-width: 0; }
+.edit-split .seller-photo-row { align-items: center; }
+
+.edit-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-paper);
+}
+
+.edit-panel .seller-preview-head { margin-bottom: 0; }
+.edit-panel .seller-preview-row { background: var(--color-surface); }
+
+.edit-panel-empty {
+  display: grid;
+  flex: 1;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 24px 12px;
+  color: var(--color-text-aux);
+  text-align: center;
+}
+
+.edit-panel-empty svg { color: var(--color-primary); }
+
+.edit-point-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+
+.edit-point-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+
+.edit-point-list li > div { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.edit-point-list strong { color: var(--color-title); }
+.edit-point-list span { color: var(--color-text-aux); font-size: 13px; }
+.edit-point-list .seller-btn { flex: none; }
+
+/* El envío a domicilio queda al fondo del panel aunque haya pocos puntos */
+.edit-panel-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--color-line); }
+
+.edit-zone-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
+.edit-zone-row .registration-zone-inline { flex: 1 1 220px; margin: 0; }
+
+@media (max-width: 900px) {
+  .edit-grid, .edit-split { grid-template-columns: minmax(0, 1fr); }
+  .edit-split { gap: 16px; }
+}
+
+@media (max-width: 520px) {
+  .edit-topbar-actions { justify-self: center; }
+}
+
+/* Tarjetas con un resumen al fondo: ocupa el espacio que deja la tarjeta vecina */
+.edit-card-flex { display: flex; flex-direction: column; }
+.edit-card-flex .edit-card-foot { margin: auto 0 0; }
+.edit-card-flex > .seller-days, .edit-card-flex > .seller-time-row { margin-bottom: 16px; }
+
+/* Horario de atención con turnos */
+.schedule-editor { display: grid; gap: 8px; margin-top: 8px; }
+.schedule-day { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: start; gap: 12px; }
+.schedule-day > .seller-day { width: 64px; }
+.schedule-closed { align-self: center; color: var(--color-text-aux); font-size: 14px; }
+.schedule-shifts { display: grid; gap: 6px; }
+.schedule-shift { display: flex; align-items: center; gap: 8px; }
+.schedule-shift .seller-input { flex: 1 1 0; min-width: 0; }
+.schedule-shift > span { color: var(--color-text-aux); font-size: 14px; }
+.schedule-icon-btn { display: grid; flex: none; width: 32px; height: 32px; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--color-text-aux); cursor: pointer; }
+.schedule-icon-btn:hover { background: var(--color-paper); color: var(--color-title); }
+.schedule-add { display: inline-flex; justify-self: start; align-items: center; gap: 4px; padding: 4px 0; border: 0; background: none; color: var(--color-primary-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.schedule-copy { justify-self: start; margin-top: 4px; }
+
+/* Formulario de punto de entrega (registro y edición) */
+.delivery-point-form { display: grid; align-content: start; }
+.delivery-point-form .location-picker { margin-top: 0; }
+.delivery-point-picked { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; color: var(--color-text-secondary); font-size: 14px; overflow-wrap: anywhere; }
+.delivery-point-picked svg { flex: none; color: var(--color-primary); }
+.delivery-point-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.delivery-point-actions .seller-add-point { flex: 1 1 220px; margin-top: 0; }
+.edit-point-actions { display: flex; flex: none; gap: 6px; }
+.edit-point-list li.is-editing, .registration-point-list li.is-editing { border-color: var(--color-primary); box-shadow: 0 0 0 2px var(--color-primary-ring); }

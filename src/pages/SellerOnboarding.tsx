@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
@@ -10,9 +10,12 @@ import { RegistrationProductDetails, RegistrationProductPhoto, RegistrationProdu
 import { RegistrationProductPreview } from '../components/RegistrationProductPreview'
 import { BusinessPhotoPreview } from '../components/BusinessPhotoPreview'
 import { MAX_SHOWCASE_PRODUCTS } from '../lib/showcase'
+import { emptySchedule, MAX_SHIFTS, scheduleToHours, type WeekSchedule } from '../lib/schedule'
+import { ScheduleEditor } from '../components/ScheduleEditor'
+import { DeliveryPointForm } from '../components/DeliveryPointForm'
 import {
-  DELIVERY_DAYS, deliveryEndTime, LIMITS, newProduct,
-  type DeliveryDay, type DeliveryPointDraft, type ProductDraft, type RegistrationDraft,
+  deliveryEndTime, LIMITS, MAX_DELIVERY_POINTS, newProduct,
+  type DeliveryPointDraft, type ProductDraft, type RegistrationDraft,
 } from '../lib/registration'
 import {
   createRegistrationProgress, saveRegistration, type RegistrationResult,
@@ -20,10 +23,10 @@ import {
 import './seller.css'
 import './registration.css'
 
+// MapLibre pesa: el mapa se descarga solo al llegar al paso de la zona
+const LocationPicker = lazy(() => import('../components/map/LocationPicker').then((m) => ({ default: m.LocationPicker })))
+
 const TITLES = ['Tu negocio', 'Tu ubicación', 'Tu muestrario', 'Puntos de entrega']
-const DAY_KEYS: Record<DeliveryDay, string> = {
-  Lun: 'lun', Mar: 'mar', Mié: 'mie', Jue: 'jue', Vie: 'vie', Sáb: 'sab', Dom: 'dom',
-}
 const PAYMENT_OPTIONS = [
   ['efectivo', 'Efectivo'], ['transferencia', 'Transferencia'], ['tarjeta', 'Tarjeta'],
 ] as const
@@ -46,9 +49,7 @@ export function SellerOnboarding() {
   const [tags, setTags] = useState('')
   const [businessPhoto, setBusinessPhoto] = useState<File>()
   const [paymentMethods, setPaymentMethods] = useState<string[]>([])
-  const [businessDays, setBusinessDays] = useState<DeliveryDay[]>([])
-  const [opens, setOpens] = useState('09:00')
-  const [closes, setCloses] = useState('18:00')
+  const [schedule, setSchedule] = useState<WeekSchedule>(emptySchedule)
   const [postalCode, setPostalCode] = useState('')
   const [address, setAddress] = useState('')
   const [location, setLocation] = useState<GeocodedPlace | null>(null)
@@ -57,10 +58,8 @@ export function SellerOnboarding() {
   const [products, setProducts] = useState<ProductDraft[]>(() => [newProduct()])
   const [selectedProduct, setSelectedProduct] = useState(0)
   const [points, setPoints] = useState<DeliveryPointDraft[]>([])
-  const [pointName, setPointName] = useState('')
-  const [pointType, setPointType] = useState<DeliveryPointDraft['type']>('Punto público')
-  const [pointDays, setPointDays] = useState<DeliveryDay[]>([])
-  const [pointTime, setPointTime] = useState('16:00')
+  /** Punto que se está editando en el formulario, o null para agregar uno nuevo */
+  const [editingPoint, setEditingPoint] = useState<number | null>(null)
   const [homeDelivery, setHomeDelivery] = useState(false)
   const [privacyAccepted, setPrivacyAccepted] = useState(false)
   const [error, setError] = useState('')
@@ -82,6 +81,14 @@ export function SellerOnboarding() {
   function invalidateLocation() {
     lookupVersion.current += 1
     setLocation(null); setLookingUp(false)
+  }
+  // Elegido en el mapa o en el buscador: ya trae punto, colonia y, casi siempre, código postal
+  function pickPlace(place: GeocodedPlace) {
+    lookupVersion.current += 1
+    setLookingUp(false); setError('')
+    setLocation(place)
+    if (place.postalCode) setPostalCode(place.postalCode)
+    if (place.label) setAddress(place.label)
   }
   async function lookupLocation() {
     setError('')
@@ -105,19 +112,8 @@ export function SellerOnboarding() {
   function updateProduct(patch: Partial<ProductDraft>) {
     setProducts(current => current.map((item, index) => index === selectedProduct ? { ...item, ...patch } : item))
   }
-  function addPoint() {
-    setError('')
-    if (!pointName.trim() || !pointDays.length) { setError('Completa el lugar y los días de entrega.'); return }
-    if (points.length >= 20) { setError('Puedes registrar hasta 20 puntos de entrega.'); return }
-    try { deliveryEndTime(pointTime) }
-    catch (issue) { setError(issue instanceof Error ? issue.message : 'Revisa la hora de entrega.'); return }
-    setPoints(current => [...current, { name: pointName.trim(), type: pointType, days: [...pointDays], startTime: pointTime }])
-    setPointName('')
-  }
   function draft(): RegistrationDraft {
-    const hours = businessDays.length
-      ? Object.fromEntries(businessDays.map(day => [DAY_KEYS[day], [[opens, closes]]]))
-      : undefined
+    const hours = scheduleToHours(schedule) ?? undefined
     return {
       name, category, description, whatsapp, phone, instagram, website, catalogUrl,
       tags: tags.split(',').map(tag => tag.trim()).filter(Boolean), postalCode,
@@ -132,7 +128,7 @@ export function SellerOnboarding() {
     setError('')
     if (step === 1) {
       if (!name.trim() || !category || !whatsapp.trim()) { setError('Completa el nombre, la categoría y WhatsApp.'); return }
-      if (businessDays.length && closes <= opens) { setError('La hora de cierre debe ser posterior a la apertura.'); return }
+      try { scheduleToHours(schedule) } catch (issue) { setError(issue instanceof Error ? issue.message : 'Revisa tu horario de atención.'); return }
       goTo(2); return
     }
     if (step === 2) {
@@ -152,12 +148,6 @@ export function SellerOnboarding() {
     }
     catch (issue) { setError(issue instanceof Error ? issue.message : 'No pudimos completar el registro. Puedes reintentar en esta página.') }
     finally { savingRef.current = false; setSaving(false) }
-  }
-  function endLabel() {
-    try {
-      const end = deliveryEndTime(pointTime)
-      return end + (end < pointTime ? ' (día siguiente)' : '')
-    } catch { return 'Selecciona una hora' }
   }
 
   return (
@@ -211,26 +201,20 @@ export function SellerOnboarding() {
                       <input className="seller-input" id="business-tags" value={tags} onChange={e => setTags(e.target.value)} placeholder="Tamales, desayunos, pedidos" maxLength={LIMITS.tags} />
                     </section>
                     <section className="seller-card">
-                      <h2>Pagos y atención</h2>
-                      <span className="seller-field">Formas de pago (opcional)</span>
+                      <h2>Pagos, horario y envíos</h2>
+                      <p className="seller-card-lead">Cuéntale a tus clientes cómo pueden pagarte, a qué horas les contestas y si les llevas el pedido a su casa. Todo es opcional.</p>
+                      <span className="seller-field">¿Cómo te pueden pagar?</span>
                       <div className="registration-checkboxes">
                         {PAYMENT_OPTIONS.map(([value, label]) => (
                           <label key={value}><input type="checkbox" checked={paymentMethods.includes(value)} onChange={() => setPaymentMethods(current => current.includes(value) ? current.filter(item => item !== value) : [...current, value])} />{label}</label>
                         ))}
                       </div>
-                      <span className="seller-field">Días de atención (opcional)</span>
-                      <div className="seller-days" role="group" aria-label="Días de atención">
-                        {DELIVERY_DAYS.map(day => (
-                          <button key={day} type="button" aria-pressed={businessDays.includes(day)} className={businessDays.includes(day) ? 'seller-day is-selected' : 'seller-day'}
-                            onClick={() => setBusinessDays(current => current.includes(day) ? current.filter(value => value !== day) : [...current, day])}>{day}</button>
-                        ))}
-                      </div>
-                      {businessDays.length > 0 && (
-                        <div className="seller-time-row">
-                          <div><label className="seller-field" htmlFor="business-opens">Abres a las</label><input className="seller-input" id="business-opens" type="time" required value={opens} onChange={e => setOpens(e.target.value)} /></div>
-                          <div><label className="seller-field" htmlFor="business-closes">Cierras a las</label><input className="seller-input" id="business-closes" type="time" required value={closes} onChange={e => setCloses(e.target.value)} /></div>
-                        </div>
-                      )}
+                      <span className="seller-field">¿A qué horas atiendes?</span>
+                      <p className="seller-help">Los días y horas en que contestas mensajes y tomas pedidos. Con esto tu perfil muestra «Abierto» o «Cerrado». Si un día trabajas en dos horarios, por ejemplo en la mañana y en la tarde, usa «Agregar turno». Hasta {MAX_SHIFTS} turnos por día.</p>
+                      <ScheduleEditor idPrefix="business-hours" value={schedule} onChange={setSchedule} />
+                      <span className="seller-field">¿Llevas pedidos a domicilio?</span>
+                      <label className="registration-check"><input type="checkbox" checked={homeDelivery} onChange={e => setHomeDelivery(e.target.checked)} />Sí, llevo pedidos a la casa de mis clientes</label>
+                      <p className="seller-help">El costo del envío y la dirección los acuerdas con cada cliente por WhatsApp.</p>
                     </section>
                   </div>
                   <div className="seller-stack">
@@ -271,7 +255,10 @@ export function SellerOnboarding() {
                   <section className="seller-card registration-zone" aria-live="polite">
                     <Icon name="pin" size={36} />
                     <h2>Zona que se mostrará</h2>
-                    {location ? <><strong>{location.zoneLabel}</strong><p>Ubicación encontrada. Puedes continuar.</p></> : <p>Escribe el código postal y pulsa «Buscar mi zona».</p>}
+                    {location ? <><strong>{location.zoneLabel}</strong><p>Ubicación encontrada. Puedes continuar.</p></> : <p>Busca tu dirección, mueve el pin o escribe el código postal y pulsa «Buscar mi zona».</p>}
+                    <Suspense fallback={<p className="seller-help" role="status">Cargando mapa…</p>}>
+                      <LocationPicker value={location} onChange={pickPlace} />
+                    </Suspense>
                   </section>
                 </div>
               )}
@@ -322,35 +309,34 @@ export function SellerOnboarding() {
                 <div className="seller-columns">
                   <section className="seller-card">
                     <h1>Puntos de entrega</h1>
-                    <label className="seller-field" htmlFor="delivery-name">Lugar o referencia pública</label>
-                    <input className="seller-input" id="delivery-name" maxLength={LIMITS.deliveryPoint} value={pointName} onChange={e => setPointName(e.target.value)} placeholder="Ej. quiosco del parque" />
-                    <p className="seller-help">Esta referencia será pública. Usa un lugar que quieras compartir con tus clientes.</p>
-                    <label className="seller-field" htmlFor="delivery-type">Tipo de entrega</label>
-                    <select className="seller-input" id="delivery-type" value={pointType} onChange={e => setPointType(e.target.value as DeliveryPointDraft['type'])}><option>Punto público</option><option>Recolección</option></select>
-                    <span className="seller-field">Días disponibles</span>
-                    <div className="seller-days" role="group" aria-label="Días de entrega">
-                      {DELIVERY_DAYS.map(day => <button key={day} type="button" aria-pressed={pointDays.includes(day)} className={pointDays.includes(day) ? 'seller-day is-selected' : 'seller-day'} onClick={() => setPointDays(current => current.includes(day) ? current.filter(value => value !== day) : [...current, day])}>{day}</button>)}
-                    </div>
-                    <div className="seller-time-row">
-                      <div><label className="seller-field" htmlFor="delivery-time">Hora de entrega</label><input className="seller-input" id="delivery-time" type="time" value={pointTime} onChange={e => setPointTime(e.target.value)} /></div>
-                      <div><span className="seller-field">Puedes entregar hasta</span><output className="registration-time-output" htmlFor="delivery-time">{endLabel()}</output></div>
-                    </div>
-                    <p className="seller-help">Cada entrega tiene un margen de 15 minutos después de la hora indicada.</p>
-                    <button type="button" className="seller-add-point" onClick={addPoint}><Icon name="plus" size={18} />Agregar punto de entrega</button>
+                    <p className="seller-card-lead">Lugares públicos donde quedas con tus clientes para entregar en persona, como la salida de un metro o un parque. Aparecen en tu perfil, así que no pongas tu casa ni tu dirección.</p>
+                    <DeliveryPointForm key={editingPoint ?? 'nuevo'} idPrefix="delivery" start={location}
+                      initial={editingPoint === null ? null : points[editingPoint]} full={points.length >= MAX_DELIVERY_POINTS}
+                      onCancel={() => setEditingPoint(null)}
+                      onSave={(point) => {
+                        setPoints(current => editingPoint === null ? [...current, point] : current.map((item, i) => i === editingPoint ? point : item))
+                        setEditingPoint(null)
+                      }} />
+                    <p className="seller-help">Tus clientes saben que esperas 15 minutos después de la hora indicada.</p>
                   </section>
                   <div className="seller-stack">
                     <section className="seller-card">
-                      <h2>Puntos registrados en el formulario</h2>
-                      {points.length === 0 ? <p>Agrega al menos un punto para completar el registro.</p> : (
+                      <h2>Tus puntos de entrega</h2>
+                      {points.length === 0 ? <p>Agrega al menos un punto, o marca en el paso 1 que llevas pedidos a domicilio.</p> : (
                         <ul className="registration-point-list">{points.map((point, index) => (
-                          <li key={point.name + '-' + index}>
+                          <li key={point.name + '-' + index} className={editingPoint === index ? 'is-editing' : undefined}>
                             <strong>{point.name}</strong><span>{point.type} · {point.days.join(', ')}</span>
                             <span>{point.startTime} a {deliveryEndTime(point.startTime)}{deliveryEndTime(point.startTime) < point.startTime ? ' (día siguiente)' : ''}</span>
-                            <button type="button" className="seller-btn seller-btn-outline seller-btn-small" onClick={() => setPoints(current => current.filter((_, itemIndex) => itemIndex !== index))} aria-label={'Quitar punto ' + point.name}>Quitar</button>
+                            {point.details && <span>{point.details}</span>}
+                            <div className="edit-point-actions">
+                              <button type="button" className="seller-btn seller-btn-outline seller-btn-small" aria-pressed={editingPoint === index}
+                                onClick={() => setEditingPoint(editingPoint === index ? null : index)} aria-label={'Editar punto ' + point.name}>Editar</button>
+                              <button type="button" className="seller-btn seller-btn-outline seller-btn-small" aria-label={'Quitar punto ' + point.name}
+                                onClick={() => { setPoints(current => current.filter((_, itemIndex) => itemIndex !== index)); setEditingPoint(null) }}>Quitar</button>
+                            </div>
                           </li>
                         ))}</ul>
                       )}
-                      <label className="registration-check"><input type="checkbox" checked={homeDelivery} onChange={e => setHomeDelivery(e.target.checked)} />También ofrezco envío a domicilio</label>
                     </section>
                     <section className="seller-card">
                       <h2>Antes de guardar</h2>

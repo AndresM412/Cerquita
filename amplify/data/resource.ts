@@ -18,6 +18,8 @@ const schema = a.schema({
     days: a.string().array(),
     startTime: a.string(),
     endTime: a.string(),
+    // Referencias públicas para encontrar el punto: "frente a la farmacia, junto al quiosco"
+    details: a.string(),
   }),
   Business: a
     .model({
