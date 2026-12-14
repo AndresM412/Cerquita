@@ -20,6 +20,7 @@ const ALLOWED_REFERERS = [
   'https://*.cerquita-hackaton.amplify.app/*', // vistas previas de los PR
   'http://localhost:*',
   'http://127.0.0.1:*',
+  'https://pr-20-bmzp--cerquita-hackaton.amplify.app/*',
 ]
 
 /**
