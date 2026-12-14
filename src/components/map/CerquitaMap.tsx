@@ -12,8 +12,10 @@ import {
   MAP_MAX_BOUNDS,
   movedEnough,
   pinOffsets,
+  radiusForView,
   selectedZone,
   showsExactPin,
+  viewChanged,
   type MapBusiness,
   type OriginKind,
 } from '../../lib/map-features'
@@ -26,16 +28,18 @@ type Props = {
   /** Punto desde el que se busca: tu ubicación, la zona que exploras o la demo */
   origin: LatLng
   originKind: OriginKind
+  /** Radio de la búsqueda actual, en km */
+  radiusKm: number
   selectedId?: string | null
   /** Tocar un pin (id) o el mapa vacío (null) */
   onSelect?: (id: string | null) => void
   /** Botón "Mi ubicación" */
   onLocate?: () => void
   /**
-   * Cambiar el punto de búsqueda: "Buscar en esta zona" (al arrastrar, con el centro del mapa)
-   * o un lugar elegido en la barra de búsqueda del mapa
+   * Cambiar el punto de búsqueda: "Buscar en esta zona" (al mover o alejar el mapa, con el centro
+   * y un radio que cubre lo que se ve) o un lugar elegido en la barra (sin radio: el de siempre)
    */
-  onSearchArea?: (center: LatLng) => void
+  onSearchArea?: (center: LatLng, radiusKm?: number) => void
 }
 
 maplibregl.setWorkerUrl(workerUrl)
@@ -62,6 +66,7 @@ export function CerquitaMap({
   businesses,
   origin,
   originKind,
+  radiusKm,
   selectedId,
   onSelect,
   onLocate,
@@ -73,8 +78,10 @@ export function CerquitaMap({
   const originMarker = useRef<Marker | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [pinElements, setPinElements] = useState<Map<string, HTMLElement>>(new Map())
-  /** Centro del mapa después de que la persona lo arrastró */
-  const [draggedTo, setDraggedTo] = useState<LatLng | null>(null)
+  /** Lo que se ve después de que la persona movió, acercó o alejó el mapa */
+  const [view, setView] = useState<{ center: LatLng; radiusKm: number } | null>(null)
+  /** true mientras el movimiento lo hizo la persona (no un flyTo nuestro) */
+  const userMoving = useRef(false)
   const config = getLocationConfig()
 
   // Los handlers de MapLibre se registran una sola vez; leemos siempre el más reciente
@@ -134,14 +141,18 @@ export function CerquitaMap({
       latestOnSelect.current?.(null)
     })
 
-    // Solo cuenta lo que mueve la persona (arrastrar), no lo que movemos nosotros
-    let dragging = false
-    map.on('dragstart', () => (dragging = true))
+    // Solo cuenta lo que hace la persona (arrastrar, rueda, pellizcar, botones +/-), no nuestros flyTo
+    map.on('dragstart', () => (userMoving.current = true))
+    map.on('zoomstart', (event) => {
+      if (event.originalEvent) userMoving.current = true
+    })
     map.on('moveend', () => {
-      if (!dragging) return
-      dragging = false
+      if (!userMoving.current) return
+      userMoving.current = false
       const center = map.getCenter()
-      setDraggedTo({ lat: center.lat, lng: center.lng })
+      const corner = map.getBounds().getNorthEast()
+      const point = { lat: center.lat, lng: center.lng }
+      setView({ center: point, radiusKm: radiusForView(point, { lat: corner.lat, lng: corner.lng }) })
     })
 
     return () => {
@@ -215,13 +226,19 @@ export function CerquitaMap({
     })
   }, [pinElements, selectedId])
 
-  const showSearchArea = !!onSearchArea && !!draggedTo && movedEnough(origin, draggedTo)
+  const showSearchArea = !!onSearchArea && !!view && viewChanged(origin, radiusKm, view)
 
   function handleLocate() {
     onLocate?.()
     // Si ya estabas buscando desde tu ubicación pero moviste el mapa, regresar a ella
     if (originKind === 'user') mapRef.current?.flyTo({ center: [origin.lng, origin.lat], duration: 800 })
-    setDraggedTo(null)
+    setView(null)
+  }
+
+  function zoomBy(direction: 1 | -1) {
+    userMoving.current = true
+    if (direction > 0) mapRef.current?.zoomIn()
+    else mapRef.current?.zoomOut()
   }
 
   if (!config) {
@@ -270,7 +287,7 @@ export function CerquitaMap({
           onPick={(place) => {
             // Solo movemos el punto de búsqueda; el lugar no se guarda en ningún lado
             onSearchArea({ lat: place.lat, lng: place.lng })
-            setDraggedTo(null)
+            setView(null)
           }}
         />
       )}
@@ -280,8 +297,8 @@ export function CerquitaMap({
           type="button"
           className="cerquita-map-search-area"
           onClick={() => {
-            onSearchArea(draggedTo)
-            setDraggedTo(null)
+            onSearchArea(view.center, view.radiusKm)
+            setView(null)
           }}
         >
           <Icon name="search" size={16} />
@@ -290,10 +307,10 @@ export function CerquitaMap({
       )}
 
       <div className="cerquita-map-controls">
-        <button type="button" aria-label="Acercar" onClick={() => mapRef.current?.zoomIn()}>
+        <button type="button" aria-label="Acercar" onClick={() => zoomBy(1)}>
           <Icon name="plus" size={20} />
         </button>
-        <button type="button" aria-label="Alejar" onClick={() => mapRef.current?.zoomOut()}>
+        <button type="button" aria-label="Alejar" onClick={() => zoomBy(-1)}>
           <Icon name="minus" size={20} />
         </button>
         {onLocate && (
