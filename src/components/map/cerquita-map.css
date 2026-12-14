@@ -1,0 +1,202 @@
+/* Llena su contenedor, que debe tener position: relative y un alto */
+.cerquita-map {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--color-line);
+}
+
+.cerquita-map-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.cerquita-map-empty {
+  display: grid;
+  padding: 24px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  place-items: center;
+  text-align: center;
+}
+
+/* Pin de negocio verificado */
+.cerquita-map-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.cerquita-map-pin-dot {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--color-primary);
+  box-shadow: var(--shadow-md);
+  color: var(--color-surface);
+  place-items: center;
+}
+
+.cerquita-map-pin.is-selected .cerquita-map-pin-dot {
+  width: 40px;
+  height: 40px;
+  box-shadow: 0 0 0 4px var(--color-primary-ring), var(--shadow-lg);
+}
+
+.cerquita-map-pin-label {
+  margin-bottom: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-primary-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cerquita-map-user {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--color-menu);
+  box-shadow: 0 0 0 8px var(--color-primary-wash-strong), var(--shadow-md);
+}
+
+/*
+ * Origen cuando no es tu ubicación: "Buscando aquí" / "Zona demo".
+ * Sin `position`: MapLibre ya lo pone en absolute para moverlo con el mapa.
+ */
+.cerquita-map-origin {
+  margin-bottom: 8px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-menu);
+  box-shadow: var(--shadow-md);
+  color: var(--color-surface);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cerquita-map-origin::after {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  border-top: 6px solid var(--color-menu);
+  border-right: 6px solid transparent;
+  border-left: 6px solid transparent;
+  content: '';
+  transform: translateX(-50%);
+}
+
+/* "Buscar en esta zona", arriba al centro como en las apps de mapas */
+.cerquita-map-search-area {
+  position: absolute;
+  z-index: 3;
+  top: 16px;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-primary-text);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  transform: translateX(-50%);
+}
+
+.cerquita-map-search-area:hover {
+  background: var(--color-primary-soft);
+}
+
+/* Controles y leyenda */
+.cerquita-map-controls {
+  position: absolute;
+  z-index: 2;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cerquita-map-controls button {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  color: var(--color-ink-soft);
+  cursor: pointer;
+  place-items: center;
+}
+
+.cerquita-map-controls button:hover {
+  color: var(--color-primary);
+}
+
+.cerquita-map-controls button[aria-label='Mi ubicación'] {
+  color: var(--color-primary);
+}
+
+.cerquita-map-legend {
+  position: absolute;
+  z-index: 2;
+  bottom: 28px;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-translucent);
+  box-shadow: var(--shadow-md);
+  color: var(--color-slate-700);
+  font-size: 12px;
+  font-weight: 500;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.cerquita-map-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cerquita-map-legend-item svg {
+  color: var(--color-primary);
+}
+
+.cerquita-map-legend-zone {
+  width: 12px;
+  height: 12px;
+  border: 1px dashed var(--color-primary);
+  border-radius: 50%;
+  background: var(--color-primary-soft);
+}
+
+@media (max-width: 560px) {
+  .cerquita-map-legend {
+    gap: 8px;
+    padding: 8px 12px;
+    font-size: 11px;
+  }
+}
