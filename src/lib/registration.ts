@@ -17,6 +17,7 @@ export type ProductDraft = {
   description: string
   presentation: string
   price: string
+  priceMode?: 'fixed' | 'starting'
   photo?: File
 }
 export type RegistrationDraft = {
