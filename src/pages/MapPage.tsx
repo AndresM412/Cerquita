@@ -2,7 +2,7 @@ import { lazy, Suspense, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
-import { TopNav } from '../components/TopNav'
+import { NavBar } from '../components/layout/NavBar'
 import { useGeolocation, type GeolocationState } from '../hooks/useGeolocation'
 import { useNearbyBusinesses } from '../hooks/useNearbyBusinesses'
 import { usePhotoUrl } from '../hooks/usePhotoUrl'
@@ -26,8 +26,6 @@ const CerquitaMap = lazy(() => import('../components/map/CerquitaMap').then((m) 
 
 const FILTERS = {
   'Abierto ahora': (b: NearbyBusiness) => getOpenStatus(b.hours).open,
-  Verificados: (b: NearbyBusiness) => b.verificationStatus === 'VERIFIED',
-  'Envío a domicilio': (b: NearbyBusiness) => (b.delivery ?? []).includes('domicilio'),
   '< 1 km': (b: NearbyBusiness) => b.distanceKm < 1,
 } satisfies Record<string, (b: NearbyBusiness) => boolean>
 
@@ -97,7 +95,7 @@ export function MapPage() {
 
   return (
     <div className="map-page">
-      <TopNav active="mapa" />
+      <NavBar />
 
       <main className="map-layout">
         <aside className="map-panel" aria-label="Resultados de negocios">

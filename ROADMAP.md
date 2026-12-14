@@ -13,7 +13,7 @@
 
 > Nos dejamos ~3 horas de colchón antes del cierre. No las usemos para programar.
 
-### Estado al domingo 13 dic, tarde (CDMX)
+### Estado al lunes 14 dic (CDMX)
 
 Leyenda: ~~tachado~~ y `[x]` = hecho · `[~]` = parcial o en curso · `[ ]` = pendiente.
 
@@ -21,6 +21,7 @@ Leyenda: ~~tachado~~ y `[x]` = hecho · `[~]` = parcial o en curso · `[ ]` = pe
 - **Producción:** la página pública ya usa su propio backend (app Gen 2 `cerquita-backend-produccion`, PR #15 y #16): login, datos (31 negocios del seed, pasa `npm run probar-privacidad`), búsqueda y fotos. La configuración va comprimida en `AMPLIFY_OUTPUTS_GZIP_BASE64` porque la consola limita las variables a 4096 bytes.
 - **Mapa real (`feat/mapa`):** Amazon Location en producción (PR #17) y `/mapa` ya usa la API: MapLibre con dos tipos de pin (exacto para verificados; de área para los demás, que al tocarlo muestra su círculo de ~500 m), lista por distancia sincronizada con el mapa, filtros y estados de carga, vacío y error.
 - **Búsqueda en integración (`feat/busqueda-real`, PR pendiente):** `/buscar` consulta `searchNearby` por texto y categoría, muestra fotos de S3 y contacto real por WhatsApp; agrega filtros de abierto ahora, envío y verificados, orden por distancia y estados de carga, vacío y error. Pendiente validar en local y en la URL de preview. Perfil y panel se trabajan por separado; Bedrock sigue fuera de esta tarea.
+- **Pulido visual (`LandingPagePulidoFront`, en curso):** landing pulida contra la inspo, `NavBar` compartida en todas las páginas, pie compartido (Inicio, Buscar y Nuestra Historia) y colores homologados en Mapa y Buscar. Al integrar se conservó la versión nueva de main para mapa y búsqueda, así que falta reaplicar lo visual sobre ellas.
 
 ---
 
@@ -53,7 +54,7 @@ Leyenda: ~~tachado~~ y `[x]` = hecho · `[~]` = parcial o en curso · `[ ]` = pe
 - **Panel del vendedor**: editar su negocio y productos.
 - **Privacidad**: el público solo recibe coordenadas aproximadas. Las exactas viven en otra tabla que solo lee su dueño.
 - **Datos semilla**: ~30 negocios realistas en 1 o 2 colonias para que la demo se vea viva.
-- **Nuestra Historia** (`/nuestra-historia`): página informativa del proyecto. Decisión de equipo del 13 dic: por ahora solo existe la vista y su enlace en la barra de navegación; el contenido se escribe después.
+- **Nuestra Historia** (`/nuestra-historia`): página informativa del proyecto. Decisión de equipo del 13 dic: por ahora solo existe la vista y su enlace en la barra de navegación y en el pie; el contenido se escribe después.
 
 ### Diferenciadores (en orden de prioridad, si da el tiempo)
 1. **Búsqueda con IA (Bedrock)**: texto libre a filtros estructurados.
@@ -186,38 +187,39 @@ cerquita/
 │       └── ai-search/              # Bedrock: texto libre → filtros
 ├── src/
 │   ├── main.tsx · App.tsx · router.tsx
+│   ├── config/brand.ts            # APP_NAME y APP_TAGLINE
 │   ├── theme/tokens.css · global.css
+│   ├── data/demo.ts               # datos fijos que usa el frontend mientras no hay API
+│   ├── assets/                   # imágenes del demo (se registran en lib/assets.ts)
 │   ├── lib/
-│   │   ├── amplify-client.ts       # generateClient<Schema>()
-│   │   ├── geo.ts                  # geohash, Haversine, vecinos
-│   │   ├── hours.ts                # ¿abierto ahora?, "cierra a las 8 pm"
-│   │   └── contact.ts              # links wa.me y tel:
+│   │   ├── amplify-client.ts     # generateClient<Schema>() y searchNearby
+│   │   ├── assets.ts             # nombre de archivo → URL del asset
+│   │   ├── geo.ts                # geohash, Haversine, vecinos
+│   │   ├── hours.ts              # ¿abierto ahora?, "cierra a las 8 pm"
+│   │   ├── contact.ts            # links wa.me y tel:
+│   │   └── showcase.ts           # muestrario: máximo 6 y "Desde $X"
 │   ├── hooks/
 │   │   ├── useGeolocation.ts
 │   │   └── useNearbyBusinesses.ts
 │   ├── components/
-│   │   ├── map/                    # CerquitaMap, ZoneCircle, VerifiedPin, LocateMeButton
-│   │   ├── business/               # BusinessCard, ContactButtons, HoursBadge, VerifiedBadge, ProductGrid
-│   │   ├── search/                 # SearchBar, FilterChips, AiSearchToggle
-│   │   └── layout/                 # BottomNav, Header, BottomSheet
+│   │   ├── BusinessCard.tsx · business-card.css
+│   │   ├── business-morph-card.tsx · business-morph-card.css  # destacados de la landing
+│   │   ├── Icon.tsx
+│   │   ├── layout/NavBar.tsx · nav-bar.css # nav compartida (todas las páginas)
+│   │   └── layout/Footer.tsx · footer.css # pie compartido (Inicio, Buscar, Nuestra Historia)
 │   └── pages/
-│       ├── Landing.tsx             # /
-│       ├── MapPage.tsx             # /mapa?q=
-│       ├── SearchPage.tsx          # /buscar?q=
-│       ├── BusinessProfile.tsx     # /negocio/:slug
-│       ├── seller/
-│       │   ├── SellerAuth.tsx      # /vender  (login y registro)
-│       │   ├── Onboarding.tsx      # /vender/nuevo  (3 pasos)
-│       │   └── Dashboard.tsx       # /vender/panel
-│       ├── admin/Verifications.tsx # /admin/verificaciones (grupo ADMINS)
-│       └── Privacy.tsx             # /privacidad
+│       ├── Landing.tsx · landing.css      # /
+│       ├── MapPage.tsx · map.css          # /mapa?q=
+│       ├── SearchPage.tsx · search.css    # /buscar?q=
+│       ├── ProfilePage.tsx · profile.css  # /negocio/:slug
+│       ├── StoryPage.tsx · story-page.css # /nuestra-historia
+│       ├── SellerAuth.tsx · seller-auth.css  # /vender
+│       └── SellerOnboarding.tsx · seller.css
 ├── scripts/
 │   └── seed.ts                     # Carga ~30 negocios demo con fotos
 ├── docs/
-│   ├── arquitectura.png            # Exportado desde el diagrama de arriba
-│   ├── privacidad.md
-│   └── bocetos/                    # Copia de los PNG de Stitch
-├── public/
+│   └── design.md
+├── public/                         # lo que Vite sirve tal cual: cerquita-inicio/, icons.svg, favicon
 ├── .gitignore                      # Incluye amplify_outputs.json, .env, .amplify/
 ├── package.json
 ├── README.md
@@ -270,7 +272,7 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 
 - [x] ~~**Todos:** clonar, `npm install`, configurar credenciales y levantar su `npx ampx sandbox`.~~ *(El arranque se comprobó con los sandboxes del equipo. Luis sustituyó su sandbox `Usuario` por `luis`; producción usa un backend compartido independiente.)*
 
-- [x] ~~**P3:** crear `tokens.css`, `global.css`, el router con las rutas vacías y el `BottomNav`.~~ *(Se hizo `TopNav` en lugar de `BottomNav`.)*
+- [x] ~~**P3:** crear `tokens.css`, `global.css`, el router con las rutas vacías y el `BottomNav`.~~ *(Se hizo `TopNav` en lugar de `BottomNav`; hoy `TopNav` ya no existe: todas las páginas usan `NavBar`.)*
 
 **Arranque técnico cumplido.** **Hecho cuando:** los 4 corren la app local y la URL de Amplify muestra la app. Quedan las tareas de organización y Bedrock indicadas arriba.
 
@@ -335,10 +337,9 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 ### Fase 3 · Integración y pulido (Lunes 14 dic, hasta las 16:00 CDMX)
 
 - [ ] **Todos (mañana):** prueba completa en celular real con la URL pública; lista de bugs y repartirlos.
-- [~] **P3:** vista **"Nuestra Historia"** (`/nuestra-historia`): ruta, página mínima, logo en la barra de navegación y enlace en el nav *(decisión de equipo del 13 dic). Falta el contenido y el enlace en el pie de página.*
+- [~] **P3:** vista **"Nuestra Historia"** (`/nuestra-historia`): ruta, página mínima, logo en la barra de navegación y enlace en el nav y en el pie *(decisión de equipo del 13 dic). Falta el contenido.*
 
-- [~] **P3:** pulido visual contra los bocetos, página `/privacidad`, favicon y título. *(Luis agregó `/privacidad`, consentimiento obligatorio en el registro y fecha de aceptación en `PrivateLocation`, probados en sandbox `luis` dentro de `feat/registro-completo`. Pendiente integrar mediante PR; los demás elementos conservan su estado.)*
-
+- [~] **P3:** pulido visual contra los bocetos, página `/privacidad`, favicon y título. *(Luis agregó `/privacidad`, consentimiento obligatorio en el registro y fecha de aceptación en `PrivateLocation`, probados en sandbox `luis` dentro de `feat/registro-completo`. Pendiente integrar mediante PR. La rama `LandingPagePulidoFront` ya pulió landing, NavBar compartida y colores de Mapa y Buscar; faltan favicon y título.)*
 - [ ] **P1:** revisar costos, permisos IAM mínimos, que no haya secretos en el repo y que los logs estén limpios.
 
 - [ ] **P2:** cuenta demo de vendedor y cuenta admin listas para el video.

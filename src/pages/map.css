@@ -83,16 +83,16 @@
   border-radius: var(--radius-pill);
   background: var(--color-surface);
   color: var(--color-slate-700);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 16px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
   cursor: pointer;
 }
 
 .map-chip.is-active {
-  background: var(--color-primary);
+  background: var(--color-menu);
   box-shadow: var(--shadow-sm);
-  color: var(--color-surface);
+  color: var(--color-on-dark);
   font-weight: 600;
 }
 
@@ -105,15 +105,17 @@
 }
 
 .map-results-bar p {
-  color: var(--color-ink-soft);
-  font-size: 14px;
+  color: var(--color-menu);
+  font-size: 16px;
   font-weight: 700;
-  line-height: 20px;
+  line-height: 24px;
 }
 
 .map-sort {
   color: var(--color-text-aux);
-  font-size: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
 }
 
 .map-notice {
@@ -186,6 +188,7 @@
   border-radius: 24px;
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
+  cursor: pointer;
 }
 
 .map-card.is-selected {
@@ -221,22 +224,22 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--color-ink);
-  font-size: 16px;
+  color: var(--color-menu);
+  font-size: 18px;
   font-weight: 700;
-  line-height: 24px;
+  line-height: 25px;
 }
 
 .map-card-verified {
   flex: none;
-  color: var(--color-primary);
+  color: var(--color-verified-text);
 }
 
 .map-card-meta,
 .map-card-zone {
   color: var(--color-text-aux);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 14px;
+  line-height: 20px;
 }
 
 .map-open {
@@ -254,17 +257,21 @@
   align-items: center;
   justify-content: center;
   margin-top: auto;
-  padding: 8px 12px;
+  padding: 6px 14px;
+  border: 1px solid var(--color-primary-border);
   border-radius: var(--radius-pill);
-  background: var(--color-primary);
-  color: var(--color-surface);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: .025em;
   text-decoration: none;
 }
 
 .map-card-cta:hover {
-  background: var(--color-primary-hover);
+  background: var(--color-primary-wash-strong);
+  border-color: var(--color-primary-ring);
 }
 
 /* Mapa (lo dibuja components/map/CerquitaMap) */
@@ -293,18 +300,12 @@
     border-top: 1px solid var(--color-border);
   }
 
-  .map-cards {
-    max-height: 420px;
-  }
-
   .map-canvas {
+    position: sticky;
+    top: 0;
+    z-index: 8;
     flex: none;
-    min-height: 55vh;
-  }
-}
-
-@media (max-width: 560px) {
-  .map-card-title h3 {
-    font-size: 15px;
+    height: 42vh;
+    min-height: 0;
   }
 }

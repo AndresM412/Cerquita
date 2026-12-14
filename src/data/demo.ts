@@ -234,7 +234,7 @@ export const categoryOptions = [
 
 export const subcategories = ['Pasteles', 'Galletas', 'Gelatinas', 'Paletas', 'Pan dulce']
 
-export const mapFilters = ['Abierto ahora', 'Verificados', 'Envío a domicilio', '< 1 km']
+export const mapFilters = ['Abierto ahora', '< 1 km']
 
 export const weekDays = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 

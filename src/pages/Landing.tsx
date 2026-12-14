@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { createSearchParams, Link, useNavigate } from 'react-router-dom'
 import { APP_NAME } from '../config/brand'
 import { BusinessMorphCard } from '../components/business-morph-card'
+import { Footer } from '../components/layout/Footer'
 import { NavBar } from '../components/layout/NavBar'
 import { asset as imageAsset } from '../lib/assets'
 import './landing.css'
@@ -174,21 +175,7 @@ export function Landing() {
         </div>
       </main>
 
-      <footer className="landing-footer">
-        <div className="landing-container landing-footer-row">
-          <div>
-            <p><strong>{APP_NAME}</strong> <span aria-hidden="true">·</span> Hecho con cariño para el comercio local en México.</p>
-            <nav className="landing-footer-links" aria-label="Navegación del pie de página">
-              <Link to="/">Inicio</Link>
-              <Link to="/mapa">Mapa</Link>
-              <Link to="/buscar">Buscar</Link>
-              <Link to="/nuestra-historia">Nuestra Historia</Link>
-              <Link to="/vender">Registrar mi negocio</Link>
-            </nav>
-          </div>
-          <p className="landing-footer-note">Nota de privacidad: Tu ubicación se usa únicamente para mostrarte negocios cercanos. Nunca compartimos tus datos personales con terceros.</p>
-        </div>
-      </footer>
+      <Footer />
     </div>
   )
 }
