@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { validatePhoto } from '../lib/photos'
+import { isProductSuggestionAvailable, suggestProduct, type ProductSuggestion } from '../lib/product-suggestion'
+import { SUGGESTION_HINT_LIMIT } from '../lib/product-suggestion-limits'
 import { LIMITS, type ProductDraft } from '../lib/registration'
 import { Icon } from './Icon'
 import { CharCount } from './ShowcaseFields'
@@ -49,7 +51,41 @@ export function RegistrationProductPhoto({ product, onChange }: ProductFieldsPro
 }
 
 export function RegistrationProductDetails({ product, onChange }: ProductFieldsProps) {
+  const available = isProductSuggestionAvailable()
+  const [attempt, setAttempt] = useState<{ photo: File; result: ProductSuggestion | 'pending' }>()
+  const [hintDraft, setHintDraft] = useState<{ photo?: File; text: string }>()
+  const request = useRef<AbortController | null>(null)
+  const current = attempt?.photo === product.photo ? attempt?.result : undefined
+  const hint = hintDraft?.photo === product.photo ? hintDraft?.text ?? '' : ''
+
+  useLayoutEffect(() => () => {
+    request.current?.abort()
+    request.current = null
+  }, [product.photo, product.draftId])
+
+  async function generate() {
+    const photo = product.photo
+    if (!photo || request.current) return
+    const controller = new AbortController()
+    request.current = controller
+    setAttempt({ photo, result: 'pending' })
+    try {
+      const result = await suggestProduct(photo, product.name, hint, controller.signal)
+      if (!controller.signal.aborted) setAttempt({ photo, result })
+    } catch {
+      if (!controller.signal.aborted) setAttempt({ photo, result: { status: 'UNAVAILABLE' } })
+    } finally {
+      if (request.current === controller) request.current = null
+    }
+  }
+
   return <>
+    {available && <div className="registration-ai-actions">
+      <button type="button" className="registration-generate-button" disabled={!product.photo || current === 'pending'}
+        aria-describedby={!product.photo ? 'product-ai-help' : undefined} onClick={() => { void generate() }}>
+        <Icon name="sparkles" size={16} /> {current === 'pending' ? 'Generando…' : 'Generar con IA'}
+      </button>
+    </div>}
     <label className="seller-field" htmlFor="product-name">Nombre del producto</label>
     <input className="seller-input" id="product-name" required maxLength={LIMITS.productName} value={product.name} onChange={e => onChange({ name: e.target.value })} />
     <CharCount value={product.name} max={LIMITS.productName} />
@@ -58,6 +94,27 @@ export function RegistrationProductDetails({ product, onChange }: ProductFieldsP
       <span className="seller-counter" id="product-description-count">{product.description.length} / {LIMITS.productDescription}</span>
     </div>
     <textarea className="seller-textarea" id="product-description" aria-describedby="product-description-count" rows={4} maxLength={LIMITS.productDescription} value={product.description} onChange={e => onChange({ description: e.target.value })} />
+    {available && !product.photo && <p className="seller-help" id="product-ai-help">Agrega una foto para generar una sugerencia.</p>}
+    {current === 'pending' && <p className="seller-help" role="status">Estamos preparando tu sugerencia.</p>}
+    {current !== 'pending' && current?.status === 'NEEDS_HINT' && <div className="registration-suggestion">
+      <p className="seller-help" role="status">No pudimos identificar qué vendes en esta foto. Escribe qué producto es o elige otra foto.</p>
+      <label className="seller-field" htmlFor="product-ai-hint">¿Qué producto es?</label>
+      <input id="product-ai-hint" className="seller-input" placeholder="Escribe el tipo de producto" maxLength={SUGGESTION_HINT_LIMIT}
+        value={hint} onChange={e => setHintDraft({ photo: product.photo, text: e.target.value })} />
+      <button type="button" className="registration-generate-button" disabled={!hint.trim()} onClick={() => { void generate() }}>Generar con esta pista</button>
+    </div>}
+    {current !== 'pending' && current?.status === 'READY' && <div className="registration-suggestion" aria-label="Borrador generado con IA">
+      {!product.name.trim() && <strong>{current.name}</strong>}
+      <p className="seller-help" role="status">{current.description}</p>
+      <button type="button" className="registration-generate-button" onClick={() => {
+        onChange({ ...(product.name.trim() ? {} : { name: current.name }), description: current.description })
+        setAttempt(undefined)
+      }}>Usar sugerencia</button>
+    </div>}
+    {current !== 'pending' && (current?.status === 'INVALID_INPUT' || current?.status === 'UNAVAILABLE') &&
+      <p className="seller-help" role="status">{current.status === 'INVALID_INPUT'
+        ? 'No pudimos analizar esta foto. Prueba con otra o escribe la descripción.'
+        : 'No pudimos generar una sugerencia. Intenta de nuevo o escribe la descripción.'}</p>}
   </>
 }
 

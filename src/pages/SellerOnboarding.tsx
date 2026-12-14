@@ -304,8 +304,8 @@ export function SellerOnboarding() {
                     <div className="seller-stack registration-showcase-fields">
                       <section className="seller-card">
                         <h2>Detalles del producto</h2>
-                        <p className="seller-card-lead">Describe qué incluye, sus porciones o sabores disponibles.</p>
-                        <RegistrationProductDetails product={product} onChange={updateProduct} />
+                        <p className="seller-card-lead">Describe qué vendes y qué distingue a tu producto.</p>
+                        <RegistrationProductDetails key={product.draftId} product={product} onChange={updateProduct} />
                       </section>
                       <section className="seller-card">
                         <h2>Precio</h2>
