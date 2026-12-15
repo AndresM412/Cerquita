@@ -80,9 +80,10 @@
 .seller-session-actions { display: flex; justify-content: flex-end; padding: 10px 24px; background: var(--color-surface); }
 [data-amplify-authenticator]:has(.seller-session) { display: block; width: 100%; }
 @media (max-width: 520px) {
-  .registration-page .seller-topbar { grid-template-columns: 1fr; gap: 8px; padding: 16px; }
-  .registration-page .seller-brand { justify-self: center; }
-  .registration-page .seller-topbar-spacer { display: none; }
+  /* En celular: solo el logo a la izquierda y el paso al centro */
+  .registration-page .seller-topbar { grid-template-columns: auto 1fr auto; gap: 8px; padding: 12px 16px; }
+  .registration-page .seller-brand-name { display: none; }
+  .registration-page .seller-topbar-end:empty { width: 34px; }
   .registration-page .seller-days { flex-wrap: wrap; }
   .registration-page .seller-footer-inner { gap: 12px; }
   .registration-page .seller-btn { white-space: normal; text-align: center; }
@@ -212,6 +213,82 @@
 .delivery-point-actions .seller-add-point { flex: 1 1 220px; margin-top: 0; }
 .edit-point-actions { display: flex; flex: none; gap: 6px; }
 .edit-point-list li.is-editing, .registration-point-list li.is-editing { border-color: var(--color-primary); box-shadow: 0 0 0 2px var(--color-primary-ring); }
+
+/* Pie del registro: Atrás · los 4 pasos · Continuar */
+.registration-footer { display: grid; grid-template-columns: auto 1fr auto; }
+.registration-steps {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.registration-steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-aux);
+  font-size: 13px;
+  font-weight: 600;
+}
+.registration-steps li + li::before {
+  width: 24px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-line);
+  content: '';
+}
+.registration-steps li.is-done + li::before { background: var(--color-primary); }
+.registration-step-dot {
+  display: grid;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border: 2px solid var(--color-line);
+  border-radius: 50%;
+  background: var(--color-surface);
+  font-size: 12px;
+}
+.registration-steps .is-current { color: var(--color-title); }
+.registration-steps .is-current .registration-step-dot { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); }
+.registration-steps .is-done .registration-step-dot { border-color: var(--color-primary); background: var(--color-primary-soft); color: var(--color-primary-text); }
+/* Sin espacio para los nombres: solo los números, y el nombre del paso actual */
+@media (max-width: 1100px) {
+  .registration-steps li:not(.is-current) .registration-step-label { display: none; }
+}
+@media (max-width: 620px) {
+  .registration-steps .registration-step-label { display: none; }
+  .registration-steps li + li::before { width: 10px; }
+  .registration-steps { gap: 4px; }
+}
+
+/* Teléfono de México: la lada +52 fija a la izquierda */
+.phone-input { display: flex; align-items: stretch; }
+.phone-input-prefix {
+  display: grid;
+  flex: none;
+  place-items: center;
+  padding: 0 12px;
+  border: 1px solid var(--color-line);
+  border-right: 0;
+  border-radius: 10px 0 0 10px;
+  background: var(--color-paper);
+  color: var(--color-text-secondary);
+  font-size: 15px;
+  font-weight: 600;
+}
+.phone-input .seller-input { flex: 1; min-width: 0; border-radius: 0 10px 10px 0; }
+
+/* Onboarding: el mapa de la zona llena su mitad; "Antes de guardar" en una fila */
+.edit-split > .location-picker { margin-top: 0; }
+.registration-confirm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 32px; }
+.registration-confirm .seller-help { margin-top: 4px; }
+@media (max-width: 900px) {
+  .registration-confirm { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
 
 /* Aviso de privacidad */
 .privacy-page {
