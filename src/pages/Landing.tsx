@@ -4,6 +4,7 @@ import { createSearchParams, Link, useNavigate } from 'react-router-dom'
 import { APP_NAME } from '../config/brand'
 import { BusinessMorphCard } from '../components/business-morph-card'
 import { Footer } from '../components/layout/Footer'
+import { Icon as UiIcon } from '../components/Icon'
 import { NavBar } from '../components/layout/NavBar'
 import { asset as imageAsset } from '../lib/assets'
 import './landing.css'
@@ -216,10 +217,7 @@ export function Landing() {
           </section>
 
           <section className="landing-categories" aria-labelledby="category-title">
-            <div className="landing-section-row">
-              <h2 id="category-title">Categorías populares</h2>
-              <Link className="landing-link" to="/buscar">Explorar todas <Icon name="explorar" /></Link>
-            </div>
+            <h2 id="category-title">Categorías populares</h2>
             <ul className="landing-category-list">
               {categories.map(([label, key]) => (
                 <li key={key}>
@@ -243,7 +241,7 @@ export function Landing() {
                 <li className="landing-step" key={icon}>
                   {icon === 'whatsapp' ? (
                     <span className="landing-icon-bubble landing-icon-bubble-whatsapp">
-                      <img className="landing-icon" src={imageAsset('paso-whatsapp.svg')} alt="" />
+                      <UiIcon name="whatsapp" size={24} />
                     </span>
                   ) : (
                     <span className="landing-icon-bubble"><Icon name={`paso-${icon}`} /></span>
