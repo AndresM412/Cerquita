@@ -2,6 +2,7 @@ import { MX_PHONE_DIGITS, nationalPhone, normalizePhone } from './contact'
 import { toPublicLocation } from './geo'
 import { MAX_SHOWCASE_PRODUCTS } from './showcase'
 import { validatePhoto } from './photos'
+import { PRODUCT_DESCRIPTION_LIMIT, PRODUCT_NAME_LIMIT } from './product-suggestion-limits'
 
 /** Máximo de caracteres de cada campo: lo usan los formularios (maxLength) y la validación al guardar. */
 export const LIMITS = {
@@ -11,8 +12,8 @@ export const LIMITS = {
   phone: 20,
   instagram: 60,
   url: 300,
-  productName: 50,
-  productDescription: 160,
+  productName: PRODUCT_NAME_LIMIT,
+  productDescription: PRODUCT_DESCRIPTION_LIMIT,
   deliveryPoint: 80,
   deliveryDetails: 160,
   maxPrice: 99999,

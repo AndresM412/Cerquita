@@ -1,6 +1,7 @@
 import { type ClientSchema, a, defineData } from '@aws-amplify/backend';
 import { searchNearby } from '../functions/search-nearby/resource';
 import { aiSearch } from '../functions/ai-search/resource';
+import { describeProduct } from '../functions/describe-product/resource';
 
 /**
  * Quién puede leer:
@@ -141,6 +142,19 @@ const schema = a.schema({
       allow.authenticated(),
     ])
     .handler(a.handler.function(aiSearch)),
+
+  ProductSuggestion: a.customType({
+    status: a.string().required(),
+    name: a.string(),
+    description: a.string(),
+  }),
+
+  describeProduct: a
+    .mutation()
+    .arguments({ image: a.string().required(), name: a.string(), hint: a.string() })
+    .returns(a.ref('ProductSuggestion'))
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(describeProduct)),
 
   // Negocios cerca de un punto, ordenados por distancia (máx. 50). Ver amplify/functions/search-nearby
   searchNearby: a
