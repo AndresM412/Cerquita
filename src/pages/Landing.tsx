@@ -106,6 +106,7 @@ function LandingMapPins() {
     const activeSpots = new Set<number>()
     const removeTimers = new Set<number>()
     let nextId = 0
+    let spawnCount = 0
     let spawnTimer: number | undefined
 
     const spawn = () => {
@@ -113,7 +114,8 @@ function LandingMapPins() {
         const free = PIN_SPOTS.map((_, index) => index).filter((index) => !activeSpots.has(index))
         if (activeSpots.size < MAX_LIVE_PINS && free.length > 0) {
           const spot = free[Math.floor(Math.random() * free.length)]
-          const kind = Math.random() < 0.7 ? 'approx' : 'exact'
+          // Más aproximados, pero uno exacto cada tercero para que siempre se vean ambos.
+          const kind = spawnCount++ % 3 === 2 ? 'exact' : 'approx'
           const id = nextId++
           activeSpots.add(spot)
           setPins((current) => [...current, { id, spot, kind }])
@@ -141,7 +143,7 @@ function LandingMapPins() {
   return (
     <span className="landing-map-pins" ref={hostRef} aria-hidden="true">
       {visiblePins.map((pin) => (
-        <span className="landing-live-pin" key={pin.id} style={PIN_SPOTS[pin.spot]}>
+        <span className={`landing-live-pin landing-live-pin-${pin.kind}`} key={pin.id} style={PIN_SPOTS[pin.spot]}>
           <span className="landing-live-pin-body">
             {pin.kind === 'approx' && <span className="landing-live-pin-zone" />}
             <img className="landing-live-pin-image" src={imageAsset(pin.kind === 'approx' ? 'pin-aproximado.png' : 'pin-exacto.png')} alt="" />
