@@ -23,3 +23,22 @@ img { display: block; max-width: 100%; }
 .route-notice { max-width: 70ch; margin: 64px auto; padding: 0 24px; }
 .route-notice p { margin-block: 12px; }
 .route-notice a { color: var(--color-primary-text); }
+
+/* Cambio de vista: el contenido entra con un fundido y sube un poco.
+   La barra de navegación no se anima, así se siente fija entre vistas. */
+#root main:not(main main),
+#root .site-footer {
+  animation: view-enter .45s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+#root .site-footer { animation-delay: .08s; }
+
+@keyframes view-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #root main:not(main main),
+  #root .site-footer { animation: none; }
+}
