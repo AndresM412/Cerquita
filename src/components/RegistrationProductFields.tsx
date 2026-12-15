@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { priceInput } from '../lib/input-filters'
 import { validatePhoto } from '../lib/photos'
 import { isProductSuggestionAvailable, suggestProduct, type ProductSuggestion } from '../lib/product-suggestion'
 import { SUGGESTION_HINT_LIMIT } from '../lib/product-suggestion-limits'
@@ -141,8 +142,8 @@ export function RegistrationProductPrice({ product, onChange }: ProductFieldsPro
         <label className="seller-field" htmlFor="product-price">{mode === 'fixed' ? 'Monto (MXN)' : 'Monto desde (MXN)'}</label>
         <div className="registration-price-amount">
           <span aria-hidden="true">$</span>
-          <input className="seller-input" id="product-price" type="number" min="0.01" max={LIMITS.maxPrice} step="0.01" value={product.price}
-            aria-describedby="product-price-help" onChange={e => onChange({ price: e.target.value })} />
+          <input className="seller-input" id="product-price" type="text" inputMode="decimal" pattern="\d+(\.\d{1,2})?" value={product.price}
+            placeholder="0.00" aria-describedby="product-price-help" onChange={e => onChange({ price: priceInput(e.target.value) })} />
           <span aria-hidden="true">MXN</span>
         </div>
       </div>

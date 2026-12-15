@@ -1,10 +1,11 @@
 name: Revisión del PR
 
 on:
+  # pruebas: rama de integración del último día; se une a main en un solo merge
   pull_request:
-    branches: [main]
+    branches: [main, pruebas]
   push:
-    branches: [main]
+    branches: [main, pruebas]
 
 jobs:
   revisar:

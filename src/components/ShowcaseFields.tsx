@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePhotoUrl } from '../hooks/usePhotoUrl'
 import { validatePhoto } from '../lib/photos'
+import { priceInput } from '../lib/input-filters'
 import { LIMITS, type ProductDraft } from '../lib/registration'
 
 export function PhotoInput({ id, label, file, existingPath, onChange }: {
@@ -55,7 +56,8 @@ export function ShowcaseFields({ product, onChange }: { product: ProductDraft; o
     <textarea className="seller-textarea" id="product-description" rows={4} maxLength={LIMITS.productDescription} value={product.description} onChange={e => onChange({ description: e.target.value })} />
     <CharCount value={product.description} max={LIMITS.productDescription} />
     <label className="seller-field" htmlFor="product-price">Precio desde, en MXN (opcional)</label>
-    <input className="seller-input" id="product-price" type="number" min="0.01" max={LIMITS.maxPrice} step="0.01" value={product.price} onChange={e => onChange({ price: e.target.value })} />
+    <input className="seller-input" id="product-price" type="text" inputMode="decimal" pattern="\d+(\.\d{1,2})?" placeholder="0.00"
+      value={product.price} onChange={e => onChange({ price: priceInput(e.target.value) })} />
     <label className="seller-field" htmlFor="product-presentation">Presentación</label>
     <select className="seller-input seller-select" id="product-presentation" value={product.presentation} onChange={e => onChange({ presentation: e.target.value })}>
       {presentations.map(value => <option key={value}>{value}</option>)}

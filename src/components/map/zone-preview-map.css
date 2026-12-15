@@ -1,0 +1,15 @@
+.zone-preview-map {
+  position: relative;
+  overflow: hidden;
+  height: 180px;
+  border-radius: 12px;
+  background: var(--color-surface-2);
+}
+
+.zone-preview-pin {
+  display: block;
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  pointer-events: none;
+}

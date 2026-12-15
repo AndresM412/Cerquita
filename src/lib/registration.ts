@@ -1,4 +1,4 @@
-import { normalizePhone } from './contact'
+import { MX_PHONE_DIGITS, nationalPhone, normalizePhone } from './contact'
 import { toPublicLocation } from './geo'
 import { MAX_SHOWCASE_PRODUCTS } from './showcase'
 import { validatePhoto } from './photos'
@@ -72,14 +72,16 @@ export function optionalText(value: string, maxLength: number) {
   return text || undefined
 }
 
+/** Teléfono mexicano: 10 dígitos; se guarda con la lada 52 para armar los links de WhatsApp. */
 export function contactPhone(value: string, required: boolean) {
-  let digits = normalizePhone(value)
-  if (!digits && !required) return undefined
-  if (digits.length === 10) digits = '52' + digits
-  if (digits.length < 10 || digits.length > 15) {
-    throw new Error('Escribe un teléfono válido con lada de país; para México puedes usar 10 dígitos.')
+  const raw = normalizePhone(value)
+  if (!raw && !required) return undefined
+  const digits = nationalPhone(raw)
+  // 10 dígitos, o los mismos con la lada 52 / 521 delante (números guardados antes)
+  if (digits.length !== MX_PHONE_DIGITS || ![10, 12, 13].includes(raw.length)) {
+    throw new Error(required ? 'Escribe tu WhatsApp de 10 dígitos, sin el +52.' : 'El teléfono adicional debe tener 10 dígitos, sin el +52.')
   }
-  return digits
+  return '52' + digits
 }
 
 export function optionalUrl(value: string) {
