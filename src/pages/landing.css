@@ -14,11 +14,13 @@
 .landing-hero-copy { display: grid; justify-items: start; gap: 24px; min-width: 0; }
 .landing-kicker { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border: 1px solid var(--color-primary-border); border-radius: var(--radius-pill); background: var(--color-primary-soft); color: var(--color-primary-text); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .025em; }
 .landing-kicker .landing-icon { width: 16px; }
-.landing h1 { font-size: clamp(34px, 5vw, 48px); font-weight: 800; line-height: 1.04; letter-spacing: -.025em; text-wrap: balance; }
+/* El título va pequeño salvo la marca, que se agranda para resaltar. */
+.landing h1 { font-size: clamp(22px, 3.2vw, 30px); font-weight: 800; line-height: 1.18; letter-spacing: -.025em; text-wrap: balance; }
 /* La marca va en morado con el trazo curvo de la inspo, hecho con un arco. */
-.landing-title-brand { position: relative; color: var(--color-primary); }
+/* La marca con el degradado oscuro de la sección "Cómo funciona". */
+.landing-title-brand { position: relative; color: var(--color-primary); background: linear-gradient(120deg, var(--color-menu) 0%, var(--color-band-base) 55%, var(--color-primary) 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; font-size: 1.55em; line-height: 1; }
 .landing-title-brand::after { content: ''; position: absolute; left: -1%; right: -1%; bottom: .04em; height: .3em; border-bottom: 3px solid var(--color-primary); border-radius: 50%; transform: rotate(-1.2deg); }
-.landing-title-sparkle { display: inline-block; width: .34em; height: .34em; margin-left: .1em; color: var(--color-primary); fill: currentColor; vertical-align: .32em; }
+.landing-title-sparkle { display: inline-block; width: .44em; height: .44em; margin-left: .1em; color: var(--color-primary); fill: currentColor; vertical-align: .5em; }
 .landing-intro { max-width: 576px; color: var(--color-text-secondary); font-size: 18px; line-height: 28px; }
 .landing-search { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: min(100%, 576px); padding: 8px; background: var(--color-surface); border-radius: var(--radius-photo); box-shadow: var(--shadow-md); }
 .landing-search-field { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; padding: 8px 12px; }
@@ -37,7 +39,7 @@
 
 /* Zona aproximada del negocio: anillos concéntricos y el pin al centro. Las
    medidas salen de --pin-unit para poder encogerlo en pantallas chicas. */
-.landing-map-pin { --pin-unit: 40px; position: absolute; left: 50%; top: 50%; display: grid; place-items: center; transform: translate(-50%, -50%); }
+.landing-map-pin { --pin-unit: clamp(40px, 6.5vw, 64px); position: absolute; left: 50%; top: 50%; display: grid; place-items: center; transform: translate(-50%, -50%); }
 .landing-pin-ring, .landing-pin-logo { grid-area: 1 / 1; }
 /* Zona aproximada como brillo degradado: sin borde ni círculo duro, capas de
    radial-gradient que se desvanecen hacia afuera y se apilan para dar profundidad. */
@@ -48,6 +50,32 @@
 .landing-pin-ring-4 { width: calc(var(--pin-unit) * 7.4); height: calc(var(--pin-unit) * 7.4); background: radial-gradient(closest-side, var(--color-primary-wash), transparent); }
 /* El logo real (PNG transparente), sin recortarlo en círculo. */
 .landing-pin-logo { width: calc(var(--pin-unit) * 2.2); height: auto; filter: drop-shadow(0 6px 12px var(--color-shadow-float)); }
+
+/* Pines animados del hero. El ancla es la punta del pin: la imagen crece hacia
+   arriba y la zona aproximada se centra en ese punto (como en la vista de mapa). */
+.landing-map-pins { position: absolute; inset: 0; pointer-events: none; }
+.landing-live-pin { position: absolute; width: 0; height: 0; }
+.landing-live-pin-body { position: absolute; left: 0; top: 0; animation: landing-pin-pop 4s ease-out forwards; }
+.landing-live-pin-image { position: absolute; left: 0; bottom: 0; width: auto; height: clamp(24px, 3vw, 34px); transform: translateX(-50%); filter: drop-shadow(0 4px 8px var(--color-shadow-float)); }
+/* Mismo círculo morado que la zona del mapa: relleno al 20% y borde punteado. */
+.landing-live-pin-zone { position: absolute; left: 0; top: 0; width: clamp(64px, 8.5vw, 96px); height: clamp(64px, 8.5vw, 96px); transform: translate(-50%, -50%); border: 2px dashed color-mix(in srgb, var(--color-primary) 80%, transparent); border-radius: 50%; background: color-mix(in srgb, var(--color-primary) 20%, transparent); animation: landing-pin-zone-pulse 2.4s ease-in-out infinite; }
+
+@keyframes landing-pin-pop {
+  0% { opacity: 0; transform: scale(0); }
+  8% { opacity: 1; transform: scale(1.08); }
+  12% { transform: scale(1); }
+  78% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(.92); }
+}
+
+@keyframes landing-pin-zone-pulse {
+  0%, 100% { opacity: .55; transform: translate(-50%, -50%) scale(1); }
+  50% { opacity: .9; transform: translate(-50%, -50%) scale(1.06); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-live-pin-body, .landing-live-pin-zone { animation: none; }
+}
 .landing-icon-bubble { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-pill); background: var(--color-primary-soft); }
 .landing-icon-bubble .landing-icon { width: 24px; }
 
