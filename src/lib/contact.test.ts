@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { instagramLink, normalizePhone, phoneLink, publicMapLink, whatsappLink } from './contact';
+import { formatPhone, instagramLink, nationalPhone, normalizePhone, phoneLink, publicMapLink, whatsappLink } from './contact';
 
 describe('instagramLink', () => {
   it('acepta @usuario, usuario o un enlace completo', () => {
@@ -18,15 +18,38 @@ describe('publicMapLink', () => {
   });
 });
 
+describe('formatPhone', () => {
+  it('muestra los números de México como +52 55 1234 5678', () => {
+    expect(formatPhone('525512345678')).toBe('+52 55 1234 5678');
+    expect(formatPhone('5512345678')).toBe('+52 55 1234 5678');
+  });
+});
+
 describe('normalizePhone', () => {
   it('quita espacios, guiones, paréntesis y el signo +', () => {
     expect(normalizePhone('+52 (55) 1234-5678')).toBe('525512345678');
   });
 });
 
+describe('nationalPhone', () => {
+  it('quita la lada 52 o 521 de un número guardado', () => {
+    expect(nationalPhone('525512345678')).toBe('5512345678');
+    expect(nationalPhone('+52 1 55 1234 5678')).toBe('5512345678');
+  });
+
+  it('deja como máximo 10 dígitos', () => {
+    expect(nationalPhone('55 1234 5678 99')).toBe('5512345678');
+  });
+});
+
 describe('whatsappLink', () => {
   it('arma el link de wa.me solo con dígitos', () => {
     expect(whatsappLink('+52 55 1234 5678')).toBe('https://wa.me/525512345678');
+  });
+
+  it('agrega la lada 52 a un número de 10 dígitos', () => {
+    expect(whatsappLink('5512345678')).toBe('https://wa.me/525512345678');
+    expect(phoneLink('55 1234 5678')).toBe('tel:+525512345678');
   });
 
   it('agrega el mensaje codificado para URL', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deliveryEndTime, LIMITS, MAX_DELIVERY_POINTS, newProduct, prepareDeliveryPoints, prepareRegistration, prepareShowcaseProducts, registrationSlug, type RegistrationDraft } from './registration'
+import { contactPhone, deliveryEndTime, LIMITS, MAX_DELIVERY_POINTS, newProduct, prepareDeliveryPoints, prepareRegistration, prepareShowcaseProducts, registrationSlug, type RegistrationDraft } from './registration'
 
 const draft = (): RegistrationDraft => ({
   name: '  Tamales de Luan  ', category: 'Comida casera', description: '',
@@ -11,6 +11,20 @@ const draft = (): RegistrationDraft => ({
   deliveryPoints: [{ name: 'Parque', type: 'Punto público', days: ['Mar'], startTime: '16:00' }],
 })
 const acceptedAt = '2026-12-13T23:00:00.000Z'
+
+describe('contactPhone', () => {
+  it('acepta 10 dígitos o un número ya guardado con 52 y lo guarda con la lada', () => {
+    expect(contactPhone('55 1234 5678', true)).toBe('525512345678')
+    expect(contactPhone('525512345678', true)).toBe('525512345678')
+    expect(contactPhone('', false)).toBeUndefined()
+  })
+
+  it('rechaza números que no son de 10 dígitos', () => {
+    expect(() => contactPhone('55 1234', true)).toThrow('10 dígitos')
+    expect(() => contactPhone('15551234567', true)).toThrow()
+    expect(() => contactPhone('', true)).toThrow()
+  })
+})
 
 describe('registro completo', () => {
   it('separa la dirección exacta de lo público y prepara contactos y producto sin precio', () => {
