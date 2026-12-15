@@ -49,4 +49,5 @@ jobs:
       - name: Desplegar
         env:
           CI: '1'
+          CERQUITA_PRODUCT_SUGGESTIONS: ${{ vars.CERQUITA_PRODUCT_SUGGESTIONS }}
         run: npx ampx pipeline-deploy --branch produccion --app-id d1pjbr6nhtlkob

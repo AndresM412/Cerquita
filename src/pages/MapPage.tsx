@@ -1,6 +1,7 @@
 import { lazy, Suspense, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { MapCardSkeleton } from '../components/Skeleton'
 import { Icon } from '../components/Icon'
 import { NavBar } from '../components/layout/NavBar'
 import { useGeolocation, type GeolocationState } from '../hooks/useGeolocation'
@@ -143,7 +144,9 @@ export function MapPage() {
           />
 
           <div className="map-cards" aria-live="polite" aria-busy={loading}>
-            {loading && <p className="map-state">Buscando negocios cerca…</p>}
+            {loading && <div className="map-skeleton" role="status" aria-label="Buscando negocios cerca…">
+              {[0, 1, 2, 3].map((i) => <MapCardSkeleton key={i} />)}
+            </div>}
 
             {error && (
               <p className="map-state map-state-error" role="alert">

@@ -13,17 +13,18 @@
 
 > Nos dejamos ~3 horas de colchón antes del cierre. No las usemos para programar.
 
-### Estado al lunes 14 dic (CDMX)
+### Estado al cierre · lunes 14 dic (CDMX)
 
 Leyenda: ~~tachado~~ y `[x]` = hecho · `[~]` = parcial o en curso · `[ ]` = pendiente.
 
-- **Hecho:** cuenta AWS con presupuesto, repo público, Amplify Hosting con deploys de `main`, CI (lint, tests y build), 4 sandboxes, Cognito por email, las 5 vistas en UI (landing, mapa, búsqueda, perfil y onboarding de 4 pasos), login de quien vende (PR #9), esquema limpio con `catalogUrl` y muestrario de máximo 6 más storage de fotos en S3 (PR #10), y la Lambda `searchNearby` con el cliente listo para el front (PR #11).
-- **Producción:** la página pública ya usa su propio backend (app Gen 2 `cerquita-backend-produccion`, PR #15 y #16): login, datos (31 negocios del seed, pasa `npm run probar-privacidad`), búsqueda y fotos. La configuración va comprimida en `AMPLIFY_OUTPUTS_GZIP_BASE64` porque la consola limita las variables a 4096 bytes.
-- **Mapa real (`feat/mapa`):** Amazon Location en producción (PR #17) y `/mapa` ya usa la API: MapLibre con dos tipos de pin (exacto para verificados; de área para los demás, que al tocarlo muestra su círculo de ~500 m), lista por distancia sincronizada con el mapa, filtros y estados de carga, vacío y error.
-- **Búsqueda en integración (`feat/busqueda-real`, PR pendiente):** `/buscar` consulta `searchNearby` por texto y categoría, muestra fotos de S3 y contacto real por WhatsApp; agrega filtros de abierto ahora, envío y verificados, orden por distancia y estados de carga, vacío y error. Pendiente validar en local y en la URL de preview. Perfil y panel se trabajan por separado; Bedrock sigue fuera de esta tarea.
-- **Pulido visual (`LandingPagePulidoFront`, en curso):** landing pulida contra la inspo, `NavBar` compartida en todas las páginas, pie compartido (Inicio, Buscar y Nuestra Historia) y colores homologados en Mapa y Buscar. Al integrar se conservó la versión nueva de main para mapa y búsqueda, así que falta reaplicar lo visual sobre ellas.
-
-- **IA en integración (`feat/busqueda-ia`, PR pendiente):** Lambda `aiSearch` con Amazon Nova 2 Lite mediante el perfil US desde Ohio; interpreta categorías existentes, palabras y filtros. `/buscar` intenta primero la búsqueda normal y solo interpreta con IA si termina sin coincidencias; no hay casilla. Los filtros de presentación no disparan IA. Si no está disponible, conserva la búsqueda normal. Entrada y salida acotadas; sin acceso a tablas ni direcciones privadas. Prueba de consola del modelo aprobada; pendientes instalación, checks locales, sandbox y despliegue compartido.
+- **v1 completa en producción** (https://cerquita-hackaton.amplify.app): inicio, mapa con Amazon Location, búsqueda con filtros, perfil real con muestrario, acceso con Cognito (incluida la recuperación de contraseña), registro en 4 pasos (datos y horario, zona, muestrario y puntos de entrega), edición del negocio, `/privacidad` y `/nuestra-historia`.
+- **Privacidad:** coordenadas exactas solo en `PrivateLocation`; el público ve el centro de la celda de geohash 6. "Cómo llegar" abre Google Maps con la colonia. `npm run probar-privacidad` pasa.
+- **IA:**
+  - `aiSearch` (Nova 2 Lite) interpreta la búsqueda cuando la normal no encuentra nada.
+  - `describeProduct` (Rekognition + Nova 2 Lite) sugiere nombre y descripción del producto en el registro (PR #47). Se enciende con `CERQUITA_PRODUCT_SUGGESTIONS`.
+- **Integración final:** PRs #46 a #58 unidos en `pruebas`, que se une a `main` en un solo merge. CI (lint, tests y build) en verde.
+- **Documentación:** README con diagrama de arquitectura y tabla de servicios AWS (sección 3 actualizada a lo que se construyó).
+- **Fuera de v1:** verificación de domicilio, grupo `ADMINS`, moderación de fotos, reseñas y geohash con GSI.
 
 ---
 
@@ -52,7 +53,7 @@ Leyenda: ~~tachado~~ y `[x]` = hecho · `[~]` = parcial o en curso · `[ ]` = pe
 - **Mapa** (estilo Google Maps) con Amazon Location Service: buscar por producto o categoría ("comida", "tamales", "uñas"), ver negocios cercanos como zonas aproximadas (círculos) o pines verificados, y una lista inferior ordenada por distancia.
 - **Búsqueda / lista** de resultados con filtros: categoría, abierto ahora, verificados y envío a domicilio.
 - **Perfil del negocio**: fotos, categoría, estado de horario (abierto/cerrado), zona o ubicación, contacto (WhatsApp, llamar, Instagram, sitio web), métodos de pago, entrega y productos con precio. Botón fijo "Pedir por WhatsApp".
-- **Registro e inicio de sesión del vendedor** (Cognito) y **onboarding** en 3 pasos: datos del negocio, ubicación y fotos/productos.
+- **Registro e inicio de sesión del vendedor** (Cognito) y **onboarding** en 4 pasos: datos y horario, zona, muestrario y puntos de entrega.
 - **Panel del vendedor**: editar su negocio y productos.
 - **Privacidad**: el público solo recibe coordenadas aproximadas. Las exactas viven en otra tabla que solo lee su dueño.
 - **Datos semilla**: ~30 negocios realistas en 1 o 2 colonias para que la demo se vea viva.
@@ -71,27 +72,24 @@ Pagos dentro de la app, chat interno, app móvil nativa, multi-país y moderaci�
 
 ## 3. Arquitectura
 
+> Diagrama de lo que quedó construido en v1. El diagrama completo, con la tabla de servicios, está en el [README](README.md#arquitectura). La verificación de domicilio (`verifyAddress`) y `saveLocation` no se construyeron: la zona aproximada se calcula en el navegador con `src/lib/geo.ts` antes de guardar.
+
 ```mermaid
 flowchart LR
-  U[Usuario / Comprador] -->|HTTPS| AH[AWS Amplify Hosting<br/>React + Vite · CI/CD desde GitHub]
-  V[Vendedor/a] --> AH
-  AH --> COG[Amazon Cognito<br/>registro y login]
-  AH --> AS[AWS AppSync<br/>API GraphQL]
-  AH --> LOC[Amazon Location Service<br/>mapa, geocodificación]
-  AH --> S3[(Amazon S3<br/>fotos públicas<br/>comprobantes privados)]
-  AS --> DDB[(Amazon DynamoDB<br/>Business, Product,<br/>PrivateLocation, Verification)]
-  AS --> L1[Lambda searchNearby<br/>geohash + distancia]
-  AS --> L2[Lambda saveLocation<br/>calcula zona aproximada]
-  AS --> BR[Amazon Bedrock<br/>búsqueda en lenguaje natural]
-  S3 -->|evento de subida| L3[Lambda verifyAddress]
-  L3 --> BR
-  S3 --> L4[Lambda describeProduct]
-  L4 --> RK[Amazon Rekognition<br/>etiquetas y moderación de fotos]
-  L4 --> BR
-  L3 --> DDB
+  U[Quien compra] -->|HTTPS| AH[Amplify Hosting + CloudFront<br/>React · Vite · MapLibre]
+  V[Quien vende] --> AH
+  AH --> COG[Amazon Cognito]
+  AH --> AS[AWS AppSync]
+  AH --> LOC[Amazon Location Service<br/>mapa y geocodificación]
+  AH --> S3[(Amazon S3<br/>fotos públicas)]
+  AS --> DDB[(DynamoDB<br/>Business · Product · PrivateLocation)]
+  AS --> L1[Lambda searchNearby]
+  AS --> L2[Lambda aiSearch]
+  AS --> L3[Lambda describeProduct]
   L1 --> DDB
-  L2 --> DDB
-  L2 --> LOC
+  L2 --> BR[Amazon Bedrock<br/>Nova 2 Lite]
+  L3 --> RK[Amazon Rekognition]
+  L3 --> BR
 ```
 
 ### Servicios AWS y para qué sirve cada uno
@@ -327,13 +325,14 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 
 - [~] **P4:** Lambda `ai-search` con Bedrock e interpretación automática cuando la búsqueda normal no tiene coincidencias. *(Luis preparó `feat/busqueda-ia` con Amazon Nova 2 Lite, perfil `us.amazon.nova-2-lite-v1:0`, validación de categorías, palabras y filtros y activación automática solo tras cero coincidencias normales. Sin casilla; conserva la búsqueda normal si la IA falla. Prueba del modelo en consola aprobada; pendientes checks locales, prueba en sandbox y despliegue compartido. PR pendiente.)*
 
-- [ ] **P4:** asistente "Mejorar mi descripción" en el onboarding: Lambda `describe-product` que manda la foto a Rekognition (etiquetas + moderación) y las etiquetas a Bedrock.
+- [x] **P4:** asistente «Generar con IA» en el muestrario del registro. *(Unido en el PR #47; en producción se enciende con la variable `CERQUITA_PRODUCT_SUGGESTIONS`.)* La rama `implementacion-rekognition-bedrock-CreacionProducto` agrega una prueba optativa sin migraciones: Rekognition (hasta 10 etiquetas con 85 % o más) y Nova 2 Lite (foto JPEG y etiquetas; pide una pista si no identifica el producto). Pendiente validar en `shantal-prueba` las fotos de pastel y apuntes con el análisis visual; moderación y límite de uso por cuenta quedan fuera de esta prueba.
+  - Prueba local en PowerShell: detén el watcher de `shantal-prueba` sin borrar el sandbox. Ejecuta `$env:CERQUITA_PRODUCT_SUGGESTIONS = 'true'` y luego `npx ampx sandbox --identifier shantal-prueba` en la misma terminal. Espera a que se regenere `amplify_outputs.json` y reinicia Vite. Para apagarla, detén el watcher, ejecuta `Remove-Item Env:CERQUITA_PRODUCT_SUGGESTIONS -ErrorAction SilentlyContinue` y vuelve a desplegar ese sandbox. No configures esta variable en producción antes de agregar el límite de uso por cuenta.
 
 - [ ] **P1 + P4:** verificación: subir comprobante → evento S3 → Lambda `verify-address` → Bedrock lee la imagen ("¿cuál es la dirección de este comprobante?") → comparar con la dirección registrada → `PENDING`; página `admin/Verifications` para aprobar o rechazar (el documento se abre con URL prefirmada); regla de ciclo de vida de 7 días en el bucket.
 
 - [x] *(`feat/mapa`: `showsExactPin()` en `lib/map-features.ts`; los 3 negocios con pin del seed salen como pin y los demás como zona.)* **P2:** al quedar `VERIFIED` y con `showExactLocation`, el mapa muestra el pin exacto.
 
-- [~] *(En `/mapa` ya están los estados, el filtro "Abierto ahora" con `lib/hours.ts` (hora de CDMX, con tests) y "Verificados", "Envío a domicilio" y "< 1 km". En `feat/busqueda-real`, Luis agregó a `/buscar` los estados de carga, vacío y error con reintento y filtros de abierto ahora, envío y verificados; pendientes de validar e integrar mediante PR. Sigue pendiente el botón "Cómo llegar".)* **P3:** estados vacíos, cargando y error; filtro "Abierto ahora"; botón "Cómo llegar" (link a la app de mapas del teléfono con la zona o el pin).
+- [x] *(En `/mapa` ya están los estados, el filtro "Abierto ahora" con `lib/hours.ts` (hora de CDMX, con tests) y "Verificados", "Envío a domicilio" y "< 1 km". En `feat/busqueda-real`, Luis agregó a `/buscar` los estados de carga, vacío y error con reintento y filtros de abierto ahora, envío y verificados; pendientes de validar e integrar mediante PR. El botón "Cómo llegar" abre Google Maps con la zona, o el punto si el negocio está verificado (PR #58).)* **P3:** estados vacíos, cargando y error; filtro "Abierto ahora"; botón "Cómo llegar" (link a la app de mapas del teléfono con la zona o el pin).
 
 **Noche:** merge de todo a `main`. **Hecho cuando:** un vendedor nuevo se registra, publica su negocio y aparece en el mapa como zona aproximada, y la búsqueda con IA regresa resultados. *(El guardado completo del registro ya se comprobó en sandbox `luis`; la integración con producción, el mapa y la búsqueda con IA conservan sus pendientes.)*
 
@@ -342,12 +341,12 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 - [ ] **Todos (mañana):** prueba completa en celular real con la URL pública; lista de bugs y repartirlos.
 - [x] **P3:** vista **"Nuestra Historia"** (`/nuestra-historia`), enlazada desde la navegación y el pie de página. `feat/historia-contenido` agrega la historia del proyecto, la ilustración del barrio y el acceso al mapa tanto en la vista dedicada como en la portada.
 
-- [~] **P3:** pulido visual contra los bocetos, página `/privacidad`, favicon y título. *(Luis agregó `/privacidad`, consentimiento obligatorio en el registro y fecha de aceptación en `PrivateLocation`, probados en sandbox `luis` dentro de `feat/registro-completo`. Pendiente integrar mediante PR. La rama `LandingPagePulidoFront` ya pulió landing, NavBar compartida y colores de Mapa y Buscar; faltan favicon y título. En `fix/altura-fotos-busqueda` (PR pendiente), Luis acotó las fotos de las tarjetas de búsqueda a 192 px de alto, con recorte sin deformación y sin desbordar sobre el texto; pendiente revisión visual en local y preview.)*
+- [x] **P3:** pulido visual contra los bocetos, página `/privacidad`, favicon y título. *(Al cierre: `/privacidad` con nuevo diseño (#54), registro rediseñado (#55), Buscar (#53), perfil con mapa de la zona (#52), acceso y pulido final (#56, #58).)* *(Luis agregó `/privacidad`, consentimiento obligatorio en el registro y fecha de aceptación en `PrivateLocation`, probados en sandbox `luis` dentro de `feat/registro-completo`. Pendiente integrar mediante PR. La rama `LandingPagePulidoFront` ya pulió landing, NavBar compartida y colores de Mapa y Buscar; faltan favicon y título. En `fix/altura-fotos-busqueda` (PR pendiente), Luis acotó las fotos de las tarjetas de búsqueda a 192 px de alto, con recorte sin deformación y sin desbordar sobre el texto; pendiente revisión visual en local y preview.)*
 - [ ] **P1:** revisar costos, permisos IAM mínimos, que no haya secretos en el repo y que los logs estén limpios.
 
 - [ ] **P2:** cuenta demo de vendedor y cuenta admin listas para el video.
 
-- [ ] **P4:** **README** (ver sección 8) y exportar el diagrama a `docs/arquitectura.png`.
+- [x] **P4:** **README** (ver sección 8) con el diagrama de arquitectura en Mermaid (GitHub lo dibuja; no hizo falta exportar a PNG). *(Rama `docs/cierre-hackaton`.)*
 
 - [ ] **16:00 CDMX: code freeze.** Después solo se corrigen bugs que rompan la demo.
 
@@ -363,7 +362,7 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 
 ## 8. Contenido del README
 
-> **Pendiente:** el README del repo todavía es el de la plantilla de Vite.
+> **Hecho** en `docs/cierre-hackaton`: README con problema, demo, vistas, diagrama, servicios AWS, privacidad, cómo correrlo, siguientes pasos y equipo. Faltan las capturas y el link del video.
 
 1. Nombre, logo y una frase: "Cerquita: encuentra lo que vende tu barrio".
 2. El problema y a quién ayuda (impacto social), con el origen: el término "neni" y por qué la app es para cualquier persona que emprenda.
@@ -382,7 +381,7 @@ Todas las personas: probar el flujo completo el lunes, grabar su parte del video
 |---|---|---|
 | 0:00 a 0:40 | El problema: negocios informales invisibles, qué es una "neni" y qué es Cerquita | P3 |
 | 0:40 a 2:10 | Demo comprador: landing, buscar "tamales" en el mapa, zonas vs pin verificado, perfil, botón de WhatsApp, búsqueda con IA | P2 |
-| 2:10 a 3:20 | Demo vendedora: registro, onboarding de 3 pasos, asistente de descripción, subir comprobante y aprobación | P4 |
+| 2:10 a 3:20 | Demo vendedora: registro, onboarding de 4 pasos, «Generar con IA» en el muestrario y su negocio en el mapa como zona aproximada | P4 |
 | 3:20 a 4:30 | Arquitectura y servicios AWS (diagrama), privacidad por diseño, fragmento de código de `saveLocation` o del prompt de Bedrock | P1 |
 | 4:30 a 4:50 | Impacto y siguientes pasos; cierre | Todos |
 

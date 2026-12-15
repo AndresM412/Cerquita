@@ -41,6 +41,12 @@
   flex: none;
   width: 32px;
   height: 32px;
+  transition: transform .4s cubic-bezier(.34, 1.56, .64, 1);
+}
+
+/* La marca: el logo da un saltito y gira un poco */
+.nav-bar-brand:hover .nav-bar-logo {
+  transform: translateY(-2px) rotate(-10deg) scale(1.08);
 }
 
 /* Las rutas activas las marca NavLink con aria-current="page". */
@@ -56,16 +62,36 @@
 }
 
 .nav-bar-links a {
+  position: relative;
   padding: 6px 0 4px;
-  border-bottom: 2px solid transparent;
   white-space: nowrap;
+  transition: color .25s ease;
 }
 
-.nav-bar-links a[aria-current],
-.nav-bar-links a:hover {
-  color: var(--color-primary);
-  border-color: var(--color-primary);
+/* Subrayado que crece desde el centro al pasar el cursor y se queda en la vista activa */
+.nav-bar-links a::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--gradient-primary);
+  content: '';
+  transform: scaleX(0);
+  transition: transform .3s cubic-bezier(.22, 1, .36, 1);
 }
+
+.nav-bar-links a:hover,
+.nav-bar-links a[aria-current] {
+  color: var(--color-primary);
+}
+
+.nav-bar-links a:hover::after,
+.nav-bar-links a[aria-current]::after {
+  transform: scaleX(1);
+}
+
 
 .nav-bar-cta {
   display: inline-flex;
@@ -75,7 +101,7 @@
   padding: 9px 16px;
   border-radius: var(--radius-control);
   background: var(--color-primary);
-  box-shadow: var(--shadow-cta);
+  box-shadow: var(--shadow-sm);
   color: var(--color-primary-contrast);
   font-size: 14px;
   font-weight: 600;
@@ -84,18 +110,28 @@
 }
 
 .nav-bar-cta:hover {
-  filter: brightness(1.07);
+  background: var(--color-primary-hover);
 }
 
 .nav-bar-login {
+  padding: 8px 12px;
+  border-radius: var(--radius-control);
   color: var(--color-menu);
   font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
+  transition: color .2s ease, background .2s ease;
 }
 
 .nav-bar-login:hover {
+  background: var(--color-primary-wash);
   color: var(--color-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-bar-links a::after,
+  .nav-bar-logo,
+  .nav-bar-cta { transition: none; }
 }
 
 /* En pantallas angostas la NavBar se compacta: menos relleno, marca y CTA más chicos

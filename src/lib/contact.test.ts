@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { instagramLink, normalizePhone, phoneLink, publicMapLink, whatsappLink } from './contact';
+import { formatPhone, instagramLink, nationalPhone, normalizePhone, phoneLink, publicMapLink, whatsappLink } from './contact';
 
 describe('instagramLink', () => {
   it('acepta @usuario, usuario o un enlace completo', () => {
@@ -13,8 +13,21 @@ describe('instagramLink', () => {
 });
 
 describe('publicMapLink', () => {
-  it('abre el mapa en el punto público', () => {
-    expect(publicMapLink(19.3907, -99.15)).toBe('https://www.google.com/maps/search/?api=1&query=19.39070,-99.15000');
+  it('con zona aproximada busca la colonia, no el punto', () => {
+    expect(publicMapLink({ publicLat: 19.3907, publicLng: -99.15, zoneLabel: 'Col. Narvarte', exact: false }))
+      .toBe('https://www.google.com/maps/search/?api=1&query=Col.%20Narvarte%2C%20M%C3%A9xico');
+  });
+
+  it('con ubicación verificada (o sin colonia) abre el punto público', () => {
+    expect(publicMapLink({ publicLat: 19.3907, publicLng: -99.15, zoneLabel: 'Col. Narvarte', exact: true }))
+      .toBe('https://www.google.com/maps/search/?api=1&query=19.39070%2C-99.15000');
+  });
+});
+
+describe('formatPhone', () => {
+  it('muestra los números de México como +52 55 1234 5678', () => {
+    expect(formatPhone('525512345678')).toBe('+52 55 1234 5678');
+    expect(formatPhone('5512345678')).toBe('+52 55 1234 5678');
   });
 });
 
@@ -24,9 +37,25 @@ describe('normalizePhone', () => {
   });
 });
 
+describe('nationalPhone', () => {
+  it('quita la lada 52 o 521 de un número guardado', () => {
+    expect(nationalPhone('525512345678')).toBe('5512345678');
+    expect(nationalPhone('+52 1 55 1234 5678')).toBe('5512345678');
+  });
+
+  it('deja como máximo 10 dígitos', () => {
+    expect(nationalPhone('55 1234 5678 99')).toBe('5512345678');
+  });
+});
+
 describe('whatsappLink', () => {
   it('arma el link de wa.me solo con dígitos', () => {
     expect(whatsappLink('+52 55 1234 5678')).toBe('https://wa.me/525512345678');
+  });
+
+  it('agrega la lada 52 a un número de 10 dígitos', () => {
+    expect(whatsappLink('5512345678')).toBe('https://wa.me/525512345678');
+    expect(phoneLink('55 1234 5678')).toBe('tel:+525512345678');
   });
 
   it('agrega el mensaje codificado para URL', () => {

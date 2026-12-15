@@ -1,32 +1,162 @@
-# React + TypeScript + Vite
+# Cerquita · Encuentra lo que vende tu barrio
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Cerquita es una aplicación web para que los negocios informales aparezcan en un mapa, los encuentren por lo que venden y les escriban directo por WhatsApp, **sin exponer su dirección exacta**.
 
-Currently, two official plugins are available:
+- **Demo:** https://cerquita-hackaton.amplify.app
+- **Hackathon:** AWS desde Cero · Código Facilito (diciembre 2026), categoría impacto social.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+---
 
-## React Compiler
+## El problema
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+En México, "neni" es el término popular para las mujeres microemprendedoras que venden por redes sociales y entregan en puntos intermedios o a domicilio. Como ellas, millones de personas venden desde casa (comida, postres, uñas, ropa, manualidades) y dependen de que alguien comparta su publicación.
 
-## Expanding the Oxlint configuration
+Sus vecinos no las encuentran, y publicar su dirección para aparecer en un mapa las pone en riesgo.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+Cerquita se inspira en las nenis, pero es para **cualquier persona que emprenda**:
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+- **Quien compra** busca "tamales", ve los negocios cercanos y pide por WhatsApp.
+- **Quien vende** registra su negocio en minutos y aparece en el mapa como una **zona aproximada**, nunca en su casa.
+
+## Qué hace
+
+| Vista | Ruta | Qué puedes hacer |
+|---|---|---|
+| Inicio | `/` | Buscar, explorar categorías y ver negocios destacados |
+| Mapa | `/mapa?q=` | Ver zonas aproximadas y pines verificados, con la lista ordenada por distancia |
+| Buscar | `/buscar?q=` | Filtrar por categoría, "Abierto ahora", envío y verificados. Si no hay coincidencias, la IA interpreta lo que escribiste |
+| Perfil | `/negocio/:slug` | Ver fotos, horario, zona, pagos, entrega, puntos de entrega y un muestrario de hasta 6 productos. Pedir por WhatsApp y ver cómo llegar |
+| Acceso | `/vender` | Crear cuenta, iniciar sesión y restablecer la contraseña (Cognito) |
+| Registro | `/vender/nuevo` | Datos y horario → zona → muestrario (con "Generar con IA") → puntos de entrega |
+| Editar | `/vender/editar` | Cambiar el negocio, el muestrario y los puntos de entrega |
+| Nuestra Historia | `/nuestra-historia` | Origen del proyecto y equipo |
+| Privacidad | `/privacidad` | Aviso de privacidad (la casilla de consentimiento del registro enlaza aquí) |
+
+---
+
+## Arquitectura
+
+Todo el backend es serverless y está definido como código con **AWS Amplify Gen 2** (carpeta `amplify/`), en la región `us-east-2` (Ohio).
+
+```mermaid
+flowchart LR
+  subgraph Personas
+    C[Quien compra]
+    V[Quien vende]
+  end
+
+  subgraph Frontend["Amplify Hosting + CloudFront"]
+    APP[App web<br/>React · Vite · MapLibre]
+  end
+
+  C -->|HTTPS| APP
+  V -->|HTTPS| APP
+
+  APP -->|registro y login| COG[Amazon Cognito<br/>email + contraseña]
+  APP -->|GraphQL| AS[AWS AppSync]
+  APP -->|fotos ya comprimidas| S3[(Amazon S3<br/>business-photos/)]
+  APP -->|API key: mapa, geocodificación<br/>y autocompletado| LOC[Amazon Location Service]
+
+  AS --> DDB[(Amazon DynamoDB<br/>Business · Product<br/>PrivateLocation)]
+  AS --> L1[Lambda searchNearby<br/>Scan + Haversine]
+  AS --> L2[Lambda aiSearch<br/>texto libre → filtros]
+  AS --> L3[Lambda describeProduct<br/>foto → nombre y descripción]
+
+  L1 -->|solo lectura de Business| DDB
+  L2 --> BR[Amazon Bedrock<br/>Nova 2 Lite]
+  L3 --> RK[Amazon Rekognition<br/>DetectLabels]
+  L3 --> BR
+
+  L1 -.-> CW[Amazon CloudWatch<br/>logs]
+  L2 -.-> CW
+  L3 -.-> CW
+
+  subgraph CICD["GitHub"]
+    GH[Repo público] --> GA[GitHub Actions<br/>lint · tests · build]
+    GA -->|cambios en amplify/| CF[AWS CloudFormation<br/>backend de producción]
+  end
+  GH -->|cada push a main| APP
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+### Servicios AWS y para qué los usamos
+
+| Servicio | Uso en Cerquita |
+|---|---|
+| **AWS Amplify Gen 2** | Backend como código en TypeScript, sandboxes por persona y hosting con CI/CD desde `main` |
+| **Amazon CloudFront** | CDN del frontend (incluido en Amplify Hosting) |
+| **Amazon Cognito** | Cuentas de quienes venden (email y contraseña, con recuperación por código) |
+| **AWS AppSync** | API GraphQL con reglas por modelo: lectura pública, escritura solo del dueño |
+| **Amazon DynamoDB** | `Business` (datos públicos), `Product` (muestrario) y `PrivateLocation` (solo el dueño) |
+| **Amazon S3** | Fotos del negocio y del muestrario. El navegador las reduce a 1200 px y las comprime antes de subirlas |
+| **AWS Lambda** | `searchNearby` (cercanía y filtros), `aiSearch` (búsqueda con IA) y `describeProduct` (asistente de productos) |
+| **Amazon Location Service** | Mapa con MapLibre, geocodificación de la dirección, colonia por geocodificación inversa y autocompletado. Usa una API key limitada al dominio de la app y a esas acciones |
+| **Amazon Bedrock** | Amazon Nova 2 Lite, que convierte texto libre en filtros y escribe la descripción de un producto a partir de su foto |
+| **Amazon Rekognition** | Etiqueta la foto del producto para darle contexto a Bedrock |
+| **Amazon CloudWatch** | Logs de las Lambdas, sin datos personales |
+| **AWS CloudFormation** | Despliegue del backend de producción desde GitHub Actions, con un rol IAM que solo acepta la rama `main` |
+
+### Privacidad por diseño
+
+1. **La dirección exacta nunca es pública.** Las coordenadas exactas solo se guardan en `PrivateLocation`, que solo lee la persona dueña.
+2. **Zona aproximada por defecto.** La coordenada pública es el centro de la celda de geohash de precisión 6 (≈ 1.2 × 0.6 km). En el mapa se ve como un pin de área con un círculo de ~500 m.
+3. **Pin exacto solo para negocios verificados** que además lo autorizan (`VERIFIED` + `showExactLocation`).
+4. **Mínimos datos.** No pedimos INE, CURP ni fecha de nacimiento. El teléfono solo aparece si la persona lo agrega.
+5. **Consentimiento** en el registro, con enlace al aviso de privacidad.
+6. **"Cómo llegar"** abre Google Maps con la colonia, no con un punto, si el negocio no está verificado.
+7. **IA sin acceso a datos.** Las Lambdas de IA no tienen permisos sobre DynamoDB, S3 ni `PrivateLocation`.
+
+`npm run probar-privacidad` comprueba, sin iniciar sesión, que ninguna consulta pública devuelve datos de `PrivateLocation`.
+
+### Búsqueda con IA
+
+Primero corre la búsqueda normal. Solo si termina **sin coincidencias**, `aiSearch` le pide a Nova 2 Lite que interprete el texto ("algo dulce para un cumpleaños") en categoría, palabras y filtros, y se buscan negocios reales con eso. Si el modelo falla, se queda el resultado normal. Detalle en [docs/bedrock.md](docs/bedrock.md).
+
+---
+
+## Cómo correrlo
+
+Requisitos: Node 20+, una cuenta AWS y credenciales configuradas (`aws login --region us-east-2`).
+
+```bash
+npm install
+npx ampx sandbox --identifier <tu-nombre>   # tu backend personal; genera amplify_outputs.json
+npm run seed                                # carga ~30 negocios de demo en CDMX
+npm run dev                                 # http://localhost:5173
+```
+
+| Comando | Para qué |
+|---|---|
+| `npm run lint` · `npm test` · `npm run build` | Lo mismo que corre la CI en cada PR |
+| `npm run probar-privacidad` | Comprueba las reglas de privacidad sin sesión |
+| `npx ampx sandbox delete --identifier <tu-nombre>` | Borra tu backend al terminar |
+
+Para encender "Generar con IA" en un sandbox: `$env:CERQUITA_PRODUCT_SUGGESTIONS = 'true'` antes de `npx ampx sandbox`.
+
+### Despliegue
+
+- **Página:** Amplify Hosting publica cada cambio de `main`.
+- **Backend:** el workflow `backend-produccion.yml` lo despliega cuando cambia `amplify/`.
+
+El detalle está en [AGENTS.md](AGENTS.md) §9.
+
+## Estructura
+
+```
+amplify/            backend como código (auth, data, storage, location, functions/)
+src/pages/          una vista por ruta
+src/components/     tarjetas, formularios, mapa, NavBar y Footer
+src/lib/            lógica con tests: geo, horarios, contacto, muestrario, registro, búsqueda
+scripts/            seed y prueba de privacidad
+docs/               diseño y búsqueda con Bedrock
+```
+
+## Siguientes pasos
+
+- Verificación de domicilio con un comprobante leído por Bedrock, con aprobación de un admin y borrado automático del documento.
+- Moderación de fotos con Rekognition y límite de uso de la IA por cuenta.
+- Búsqueda por geohash con un índice de DynamoDB para escalar más allá de miles de negocios.
+- Reseñas y calificaciones.
+
+## Equipo
+
+Andrés, Luis, Shantal y Michelle, desde México, Colombia y República Dominicana.
