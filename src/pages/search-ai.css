@@ -1,12 +1,22 @@
 .search-ai-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
   padding: 12px 16px;
+  border: 1px solid var(--color-primary-border);
   border-radius: var(--radius-card);
-  background: var(--color-primary-soft);
+  background: var(--color-primary-wash);
   color: var(--color-text-secondary);
   font-size: 14px;
 }
 
+.search-ai-note svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--color-primary);
+}
+
 .search-page .search-bar-btn:disabled {
   cursor: wait;
-  opacity: .7;
+  opacity: .75;
 }
