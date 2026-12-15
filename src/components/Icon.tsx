@@ -42,6 +42,10 @@ export type IconName =
   | 'image'
   | 'tag'
   | 'calendar'
+  | 'mail'
+  | 'lock'
+  | 'eye'
+  | 'eye-off'
 
 type IconProps = SVGProps<SVGSVGElement> & {
   name: IconName
@@ -347,6 +351,35 @@ export function Icon({ name, size = 20, ...props }: IconProps) {
         <svg {...common}>
           <rect x="3" y="5" width="18" height="16" rx="2" />
           <path d="M3 10h18M8 3v4M16 3v4" />
+        </svg>
+      )
+    case 'mail':
+      return (
+        <svg {...common}>
+          <rect x="3" y="5" width="18" height="14" rx="2.5" />
+          <path d="m3.5 7 8.5 6 8.5-6" />
+        </svg>
+      )
+    case 'lock':
+      return (
+        <svg {...common}>
+          <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
+          <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
+        </svg>
+      )
+    case 'eye':
+      return (
+        <svg {...common}>
+          <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" />
+          <circle cx="12" cy="12" r="2.6" />
+        </svg>
+      )
+    case 'eye-off':
+      return (
+        <svg {...common}>
+          <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" />
+          <circle cx="12" cy="12" r="2.6" />
+          <path d="M4 4l16 16" />
         </svg>
       )
     default:
