@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { createSearchParams, Link, useNavigate } from 'react-router-dom'
 import { APP_NAME } from '../config/brand'
@@ -45,6 +45,113 @@ const featured = [
   },
 ]
 
+// Pines decorativos que aparecen sobre el mapa del hero. Las posiciones son
+// fijas (se ven bien en el mapa y dejan libre el pin central); lo aleatorio es
+// cuál toca y cuándo aparece. Hay más aproximados para reforzar la idea de zona.
+const PIN_SPOTS = [
+  { left: '12%', top: '16%' },
+  { left: '26%', top: '38%' },
+  { left: '18%', top: '70%' },
+  { left: '34%', top: '84%' },
+  { left: '44%', top: '14%' },
+  { left: '62%', top: '22%' },
+  { left: '72%', top: '52%' },
+  { left: '86%', top: '30%' },
+  { left: '84%', top: '78%' },
+  { left: '56%', top: '80%' },
+]
+const MAX_LIVE_PINS = 3
+const PIN_LIFETIME_MS = 4000
+const PIN_SPAWN_MIN_MS = 1500
+const PIN_SPAWN_MAX_MS = 2500
+
+type LivePin = { id: number; spot: number; kind: 'exact' | 'approx' }
+
+// Con movimiento reducido se muestran unos pines fijos, sin animación (ver CSS).
+const STILL_PINS: LivePin[] = [
+  { id: -1, spot: 0, kind: 'approx' },
+  { id: -2, spot: 5, kind: 'exact' },
+  { id: -3, spot: 8, kind: 'approx' },
+]
+
+function LandingMapPins() {
+  const hostRef = useRef<HTMLSpanElement>(null)
+  const [pins, setPins] = useState<LivePin[]>([])
+  const [inView, setInView] = useState(false)
+  const [reducedMotion, setReducedMotion] = useState(false)
+
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const update = () => setReducedMotion(media.matches)
+    update()
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [])
+
+  // Solo anima mientras el mapa del hero está en pantalla.
+  useEffect(() => {
+    const host = hostRef.current
+    if (!host || typeof IntersectionObserver === 'undefined') {
+      setInView(true)
+      return
+    }
+    const observer = new IntersectionObserver((entries) => setInView(entries[0]?.isIntersecting ?? false))
+    observer.observe(host)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    if (reducedMotion || !inView) return
+
+    const activeSpots = new Set<number>()
+    const removeTimers = new Set<number>()
+    let nextId = 0
+    let spawnTimer: number | undefined
+
+    const spawn = () => {
+      spawnTimer = window.setTimeout(() => {
+        const free = PIN_SPOTS.map((_, index) => index).filter((index) => !activeSpots.has(index))
+        if (activeSpots.size < MAX_LIVE_PINS && free.length > 0) {
+          const spot = free[Math.floor(Math.random() * free.length)]
+          const kind = Math.random() < 0.7 ? 'approx' : 'exact'
+          const id = nextId++
+          activeSpots.add(spot)
+          setPins((current) => [...current, { id, spot, kind }])
+          const removeTimer = window.setTimeout(() => {
+            activeSpots.delete(spot)
+            removeTimers.delete(removeTimer)
+            setPins((current) => current.filter((pin) => pin.id !== id))
+          }, PIN_LIFETIME_MS)
+          removeTimers.add(removeTimer)
+        }
+        spawn()
+      }, PIN_SPAWN_MIN_MS + Math.random() * (PIN_SPAWN_MAX_MS - PIN_SPAWN_MIN_MS))
+    }
+
+    spawn()
+    return () => {
+      window.clearTimeout(spawnTimer)
+      removeTimers.forEach((timer) => window.clearTimeout(timer))
+      setPins([])
+    }
+  }, [inView, reducedMotion])
+
+  const visiblePins = reducedMotion ? STILL_PINS : pins
+
+  return (
+    <span className="landing-map-pins" ref={hostRef} aria-hidden="true">
+      {visiblePins.map((pin) => (
+        <span className="landing-live-pin" key={pin.id} style={PIN_SPOTS[pin.spot]}>
+          <span className="landing-live-pin-body">
+            {pin.kind === 'approx' && <span className="landing-live-pin-zone" />}
+            <img className="landing-live-pin-image" src={imageAsset(pin.kind === 'approx' ? 'pin-aproximado.png' : 'pin-exacto.png')} alt="" />
+          </span>
+        </span>
+      ))}
+    </span>
+  )
+}
+
 function Icon({ name }: { name: string }) {
   return <img className="landing-icon" src={iconAsset(`${name}.svg`)} alt="" />
 }
@@ -75,7 +182,7 @@ export function Landing() {
                   <path d="M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z" />
                 </svg>
               </h1>
-              <p className="landing-intro">Descubre comida casera, postres, belleza, ropa y servicios increíbles a unas cuadras de tu casa. Conecta directo por WhatsApp y fortalece tu comunidad.</p>
+              <p className="landing-intro">Descubre negocios increíbles a unas cuadras de tu casa.</p>
               <form className="landing-search" role="search" onSubmit={handleSearch}>
                 <label className="landing-search-field">
                   <Icon name="busqueda" />
@@ -94,6 +201,8 @@ export function Landing() {
             <div className="landing-hero-media">
               <div className="landing-hero-map">
                 <img className="landing-map-image" src={imageAsset('map-hero.svg')} alt="Mapa de la colonia con la zona aproximada de los negocios" fetchPriority="high" />
+                {/* Pines decorativos que van apareciendo solos sobre el mapa. */}
+                <LandingMapPins />
                 {/* Zona aproximada: anillos concéntricos con el pin al centro. */}
                 <span className="landing-map-pin" aria-hidden="true">
                   <span className="landing-pin-ring landing-pin-ring-4" />

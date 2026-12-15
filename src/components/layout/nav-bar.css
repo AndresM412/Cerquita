@@ -101,39 +101,16 @@
   padding: 9px 16px;
   border-radius: var(--radius-control);
   background: var(--color-primary);
-  box-shadow: var(--shadow-cta);
+  box-shadow: var(--shadow-sm);
   color: var(--color-primary-contrast);
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
   white-space: nowrap;
-  position: relative;
-  overflow: hidden;
-  background: var(--gradient-primary);
-  transition: transform .2s ease, box-shadow .2s ease;
-}
-
-/* Un destello cruza el botón al pasar el cursor */
-.nav-bar-cta::before {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(110deg, transparent 30%, var(--color-glass-shine) 50%, transparent 70%);
-  content: '';
-  transform: translateX(-120%);
-  transition: transform .6s ease;
 }
 
 .nav-bar-cta:hover {
-  box-shadow: var(--shadow-cta), var(--shadow-md);
-  transform: translateY(-2px);
-}
-
-.nav-bar-cta:hover::before {
-  transform: translateX(120%);
-}
-
-.nav-bar-cta:active {
-  transform: translateY(0) scale(.98);
+  background: var(--color-primary-hover);
 }
 
 .nav-bar-login {
@@ -154,8 +131,7 @@
 @media (prefers-reduced-motion: reduce) {
   .nav-bar-links a::after,
   .nav-bar-logo,
-  .nav-bar-cta,
-  .nav-bar-cta::before { transition: none; }
+  .nav-bar-cta { transition: none; }
 }
 
 /* En pantallas angostas la NavBar se compacta: menos relleno, marca y CTA más chicos

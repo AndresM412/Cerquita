@@ -1,10 +1,30 @@
 /* En computadora la página ocupa justo la pantalla: la lista hace scroll y el mapa no crece */
 .map-page {
+  position: relative;
+  isolation: isolate;
   display: flex;
   height: 100vh;
   height: 100dvh;
   flex-direction: column;
   background: var(--color-landing-bg);
+}
+
+/* Degradado azul → morado solo en la cabecera, detrás del NavBar: se desvanece
+   antes de llegar al mapa y al panel de búsqueda. */
+.map-page::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 320px;
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--color-menu) 70%, transparent) 0%,
+    color-mix(in srgb, var(--color-primary) 55%, transparent) 45%,
+    color-mix(in srgb, var(--color-primary) 18%, transparent) 75%,
+    transparent 100%
+  );
+  pointer-events: none;
 }
 
 .map-layout {
