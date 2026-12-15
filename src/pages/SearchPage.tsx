@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { Footer } from '../components/layout/Footer'
 import { NavBar } from '../components/layout/NavBar'
-import { APP_NAME } from '../config/brand'
+import { BusinessCardSkeleton } from '../components/Skeleton'
+import { APP_NAME, APP_TAGLINE } from '../config/brand'
 import { useAiSearch } from '../hooks/useAiSearch'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useNearbyBusinesses } from '../hooks/useNearbyBusinesses'
@@ -87,75 +88,85 @@ function SearchResults({ onRetry }: { onRetry: () => void }) {
       <NavBar />
 
       <main className="search-main">
-        <form
-          className="search-bar"
-          role="search"
-          onSubmit={(event) => {
-            event.preventDefault()
-            changeParam('q', query.trim())
-          }}
-        >
-          <Icon name="search" size={20} className="search-bar-icon" />
-          <input
-            type="search"
-            maxLength={AI_MAX_TEXT_LENGTH}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Busca un negocio o describe lo que necesitas"
-            aria-label="Buscar negocios por nombre, categoría o descripción"
-          />
-          <button className="search-bar-btn" type="submit" disabled={loading}>
-            {loading ? 'Buscando…' : 'Buscar'}
-          </button>
-        </form>
+        <section className="search-hero" aria-labelledby="search-hero-title">
+          <p className="search-hero-eyebrow"><Icon name="sparkles" size={16} />{APP_TAGLINE}</p>
+          <h1 id="search-hero-title">¿Qué necesitas hoy?</h1>
+          <form
+            className="search-bar"
+            role="search"
+            onSubmit={(event) => {
+              event.preventDefault()
+              changeParam('q', query.trim())
+            }}
+          >
+            <Icon name="search" size={20} className="search-bar-icon" />
+            <input
+              type="search"
+              maxLength={AI_MAX_TEXT_LENGTH}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Busca un negocio o describe lo que necesitas"
+              aria-label="Buscar negocios por nombre, categoría o descripción"
+            />
+            <button className="search-bar-btn" type="submit" disabled={loading}>
+              {loading ? 'Buscando…' : 'Buscar'}
+            </button>
+          </form>
+          <div className="search-hero-location">
+            <Icon name="pin" size={16} />
+            <span>{locationMessage}</span>
+            {geo.status !== 'unavailable' && kind !== 'user' && (
+              <button type="button" onClick={() => { setUseDemo(false); geo.locate() }}>
+                <Icon name="locate" size={14} />Usar mi ubicación
+              </button>
+            )}
+          </div>
+        </section>
 
         {(!!intent || result.aiFailed) && <div aria-live="polite">
           {intent && <p className="search-ai-note">
-            Interpretamos tu búsqueda{effectiveCategory ? ` como “${effectiveCategory}”` : ''}.
-            {' '}Mostramos negocios registrados en esta zona.
+            <Icon name="sparkles" size={16} />
+            <span>Interpretamos tu búsqueda{effectiveCategory ? ` como “${effectiveCategory}”` : ''}.
+            {' '}Mostramos negocios registrados en esta zona.</span>
           </p>}
           {result.aiFailed && <p className="search-ai-note">
-            No pudimos ampliar la búsqueda en este momento. Prueba con otras palabras.
+            <Icon name="info" size={16} />
+            <span>No pudimos ampliar la búsqueda en este momento. Prueba con otras palabras.</span>
           </p>}
         </div>}
 
-        <div className="search-subchips" role="group" aria-label="Categorías de negocios en esta zona">
-          {['', ...categories].map((item) => (
-            <button key={item} type="button"
-              className={category === item ? 'search-subchip is-active' : 'search-subchip'}
-              aria-pressed={category === item} onClick={() => changeParam('category', item)}>
-              {item || 'Todas'}
-            </button>
-          ))}
-        </div>
+        <div className="search-filters">
+          <div className="search-subchips" role="group" aria-label="Categorías de negocios en esta zona">
+            {['', ...categories].map((item) => (
+              <button key={item} type="button"
+                className={category === item ? 'search-subchip is-active' : 'search-subchip'}
+                aria-pressed={category === item} onClick={() => changeParam('category', item)}>
+                {item || 'Todas'}
+              </button>
+            ))}
+          </div>
 
-        <div className="search-live-filters" role="group" aria-label="Filtros de búsqueda">
-          <label><input type="checkbox" checked={filters.openNow}
-            onChange={(event) => changeParam('open', event.target.checked ? '1' : '0')} />Abierto ahora</label>
-          <label><input type="checkbox" checked={filters.delivery}
-            onChange={(event) => changeParam('delivery', event.target.checked ? '1' : '0')} />Envío a domicilio</label>
-          <label><input type="checkbox" checked={filters.verified}
-            onChange={(event) => changeParam('verified', event.target.checked ? '1' : '')} />Verificados</label>
-          {hasFilters && <button type="button" className="search-live-action" onClick={clearFilters}>Quitar filtros</button>}
-        </div>
-
-        <div className="search-live-notice">
-          <span>{locationMessage}</span>
-          {geo.status !== 'unavailable' && (
-            <button type="button" className="search-live-action" onClick={() => { setUseDemo(false); geo.locate() }}>
-              Usar mi ubicación
-            </button>
-          )}
+          <div className="search-toggles" role="group" aria-label="Filtros de búsqueda">
+            <label className="search-toggle"><input className="visually-hidden" type="checkbox" checked={filters.openNow}
+              onChange={(event) => changeParam('open', event.target.checked ? '1' : '0')} /><Icon name="clock" size={16} />Abierto ahora</label>
+            <label className="search-toggle"><input className="visually-hidden" type="checkbox" checked={filters.delivery}
+              onChange={(event) => changeParam('delivery', event.target.checked ? '1' : '0')} /><Icon name="delivery" size={16} />Envío a domicilio</label>
+            <label className="search-toggle"><input className="visually-hidden" type="checkbox" checked={filters.verified}
+              onChange={(event) => changeParam('verified', event.target.checked ? '1' : '')} /><Icon name="check-circle" size={16} />Verificados</label>
+            {hasFilters && <button type="button" className="search-clear" onClick={clearFilters}>
+              <Icon name="x" size={14} />Quitar filtros
+            </button>}
+          </div>
         </div>
 
         <div className="search-status">
           <div aria-live="polite">
-            <h1>{loading ? 'Buscando negocios…' : result.error ? 'No pudimos completar la búsqueda' :
-              `${visible.length} ${visible.length === 1 ? 'resultado' : 'resultados'} ${kind === 'user' ? 'cerca de ti' : 'en esta zona'}`}</h1>
-            <p>{text ? `Búsqueda: “${text}”. ` : ''}Por nombre, categoría, descripción y etiquetas del negocio.</p>
+            <h2>{loading ? 'Buscando negocios…' : result.error ? 'No pudimos completar la búsqueda' :
+              `${visible.length} ${visible.length === 1 ? 'resultado' : 'resultados'} ${kind === 'user' ? 'cerca de ti' : 'en esta zona'}`}</h2>
+            <p>{text ? <>Búsqueda: <strong>“{text}”</strong>. </> : ''}Por nombre, categoría, descripción y etiquetas.</p>
           </div>
           <div className="search-controls">
-            <span className="search-sort">Más cercanos primero</span>
+            <span className="search-sort"><Icon name="pin" size={16} />Más cercanos primero</span>
             <div className="search-view" role="group" aria-label="Vista de resultados">
               <span className="search-view-btn is-active" aria-current="page"><Icon name="list" size={18} />Lista</span>
               <Link className="search-view-btn" to={mapHref}><Icon name="map" size={18} />Mapa</Link>
@@ -164,36 +175,49 @@ function SearchResults({ onRetry }: { onRetry: () => void }) {
         </div>
 
         <section aria-label="Resultados de búsqueda" aria-busy={loading}>
-          {loading ? <p className="search-live-state" role="status">Consultando negocios…</p> : result.error ? (
-            <div className="search-live-state search-live-error" role="alert">
+          {loading ? (
+            <div className="search-grid" role="status" aria-label="Consultando negocios…">
+              {[0, 1, 2, 3, 4, 5].map((i) => <BusinessCardSkeleton key={i} />)}
+            </div>
+          ) : result.error ? (
+            <div className="search-empty is-error" role="alert">
+              <span className="search-empty-icon"><Icon name="info" size={28} /></span>
+              <h3>Algo falló al buscar</h3>
               <p>No pudimos cargar los negocios. Revisa tu conexión e inténtalo de nuevo.</p>
-              <button type="button" className="search-live-action" onClick={onRetry}>Reintentar</button>
+              <div className="search-empty-actions">
+                <button type="button" className="search-pill-btn is-primary" onClick={onRetry}>Reintentar</button>
+              </div>
             </div>
           ) : visible.length === 0 ? (
-            <div className="search-live-state">
+            <div className="search-empty">
+              <span className="search-empty-icon"><Icon name="search" size={28} /></span>
+              <h3>Nada por aquí todavía</h3>
               <p>No encontramos negocios que coincidan en esta zona. Prueba otra palabra o quita los filtros.</p>
-              {(text || hasFilters) && <button type="button" className="search-live-action" onClick={() => setParams({})}>Ver todos en esta zona</button>}
-              {kind === 'user' && <button type="button" className="search-live-action" onClick={() => setUseDemo(true)}>Ver la zona de la demo (CDMX)</button>}
+              <div className="search-empty-actions">
+                {(text || hasFilters) && <button type="button" className="search-pill-btn is-primary" onClick={() => setParams({})}>Ver todos en esta zona</button>}
+                {kind === 'user' && <button type="button" className="search-pill-btn" onClick={() => setUseDemo(true)}>Ver la zona de la demo (CDMX)</button>}
+              </div>
             </div>
           ) : (
             <div className="search-grid">
-              {visible.map((business) => <SearchBusinessCard key={business.id} business={business} />)}
+              {visible.map((business, index) => <SearchBusinessCard key={business.id} business={business} index={index} />)}
             </div>
           )}
           {!loading && !result.error && result.businesses.length >= 50 && (
-            <p className="search-live-notice">Mostramos hasta 50 negocios por búsqueda. Usa una palabra o categoría más específica para acotar los resultados.</p>
+            <p className="search-limit-note">Mostramos hasta 50 negocios por búsqueda. Usa una palabra o categoría más específica para acotar los resultados.</p>
           )}
         </section>
 
-        <Link className="search-fab" to={mapHref}><Icon name="map" size={18} />Ver en mapa</Link>
       </main>
+
+      <Link className="search-fab" to={mapHref}><Icon name="map" size={18} />Ver en mapa</Link>
 
       <Footer />
     </div>
   )
 }
 
-function SearchBusinessCard({ business }: { business: NearbyBusiness }) {
+function SearchBusinessCard({ business, index }: { business: NearbyBusiness; index: number }) {
   const photo = usePhotoUrl(business.photoKeys?.[0])
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null)
   const distance = typeof business.distanceKm === 'number' && Number.isFinite(business.distanceKm)
@@ -206,7 +230,7 @@ function SearchBusinessCard({ business }: { business: NearbyBusiness }) {
     whatsappLink(business.whatsapp, `Hola, vi ${business.name} en ${APP_NAME}. ¿Me puedes dar más información?`) : null
 
   return (
-    <article className="biz-card">
+    <article className="biz-card" style={{ '--i': Math.min(index, 8) } as CSSProperties}>
       <div className="biz-card-media search-live-photo">
         {photo && failedPhoto !== photo ? (
           <img src={photo} alt={`Foto de ${business.name}`} loading="lazy" onError={() => setFailedPhoto(photo)} />
