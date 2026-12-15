@@ -2,14 +2,18 @@ import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'rea
 import { Link, useNavigate } from 'react-router-dom'
 import { Icon, type IconName } from '../components/Icon'
 import { DeliveryPointForm } from '../components/DeliveryPointForm'
+import { PhoneInput } from '../components/PhoneInput'
 import { ScheduleEditor } from '../components/ScheduleEditor'
 import { SellerAccessLinks } from '../components/SellerAccessLinks'
+import { Sk } from '../components/Skeleton'
+import { SellerTopbar } from '../components/SellerTopbar'
 import { CharCount } from '../components/ShowcaseFields'
 import { APP_NAME } from '../config/brand'
 import { categoryOptions } from '../data/demo'
 import { draftFromBusiness, loadBusinessForEdit, saveBusinessEdit, type BusinessEditDraft } from '../lib/business-edit'
 import { usePhotoUrl } from '../hooks/usePhotoUrl'
 import { groupedSchedule } from '../lib/hours'
+import { instagramInput } from '../lib/input-filters'
 import { geocodeAddress, type GeocodedPlace } from '../lib/location'
 import { validatePhoto } from '../lib/photos'
 import { MAX_SHIFTS, scheduleToHours } from '../lib/schedule'
@@ -40,13 +44,29 @@ export function BusinessEditPage({ slug }: { slug: string }) {
   }, [slug, attempt])
 
   if (state.status === 'ready') return <EditForm slug={slug} initial={state.draft} photoKey={state.photoKey} />
+  if (state.status === 'loading') return <EditSkeleton />
   return <main className="route-notice">
-    {state.status === 'loading' ? <p role="status">Cargando tu negocio…</p> : <>
-      <p role="alert">No pudimos cargar tu negocio.</p>
-      <button type="button" onClick={() => { setState({ status: 'loading' }); setAttempt((value) => value + 1) }}>Reintentar</button>
-    </>}
+    <p role="alert">No pudimos cargar tu negocio.</p>
+    <button type="button" onClick={() => { setState({ status: 'loading' }); setAttempt((value) => value + 1) }}>Reintentar</button>
     <Link to={`/negocio/${encodeURIComponent(slug)}`}>Volver a mi negocio</Link>
   </main>
+}
+
+/** Mientras llega el negocio: la misma barra y las tarjetas del formulario en gris. */
+function EditSkeleton() {
+  const card = (rows: number) => <section className="sk-form-card">
+    <Sk className="sk-title" width="45%" />
+    {Array.from({ length: rows }, (_, i) => <div key={i} className="sk-stack">
+      <Sk width={i % 2 ? '30%' : '40%'} />
+      <Sk className="sk-block" />
+    </div>)}
+  </section>
+  return <div className="seller-page registration-page" role="status" aria-label="Cargando tu negocio…">
+    <SellerTopbar eyebrow="Tu negocio" title="Editar información" end={<SellerAccessLinks className="edit-topbar-actions" signOutOnly />} />
+    <main className="seller-main" aria-hidden="true">
+      <div className="edit-grid">{card(3)}{card(2)}{card(2)}{card(3)}</div>
+    </main>
+  </div>
 }
 
 /** Resumen de lo que verá el cliente en el perfil, para revisar antes de guardar. */
@@ -144,14 +164,7 @@ function EditForm({ slug, initial, photoKey }: { slug: string; initial: Business
   }
 
   return <div className="seller-page registration-page">
-    <header className="seller-topbar">
-      <Link className="seller-brand" to="/"><span className="seller-brand-mark"><Icon name="storefront" size={22} /></span>{APP_NAME}</Link>
-      <div className="seller-heading">
-        <span>Tu negocio</span>
-        <strong>Editar información</strong>
-      </div>
-      <SellerAccessLinks className="edit-topbar-actions" signOutOnly />
-    </header>
+    <SellerTopbar eyebrow="Tu negocio" title="Editar información" end={<SellerAccessLinks className="edit-topbar-actions" signOutOnly />} />
 
     <form onSubmit={(event) => { void submit(event) }}>
       <fieldset className="registration-fields" disabled={saving}>
@@ -183,11 +196,12 @@ function EditForm({ slug, initial, photoKey }: { slug: string; initial: Business
               <section className="seller-card">
                 <h2>Cómo pueden contactarte</h2>
                 <label className="seller-field" htmlFor="edit-whatsapp">WhatsApp</label>
-                <input className="seller-input" id="edit-whatsapp" type="tel" required maxLength={LIMITS.phone} value={draft.whatsapp} onChange={(e) => set({ whatsapp: e.target.value })} />
+                <PhoneInput id="edit-whatsapp" required describedBy="edit-whatsapp-help" value={draft.whatsapp} onChange={(whatsapp) => set({ whatsapp })} />
+                <p className="seller-help" id="edit-whatsapp-help">Obligatorio: es como tus clientes te escriben. 10 dígitos, números de México.</p>
                 <label className="seller-field" htmlFor="edit-phone">Teléfono adicional (opcional)</label>
-                <input className="seller-input" id="edit-phone" type="tel" maxLength={LIMITS.phone} value={draft.phone} onChange={(e) => set({ phone: e.target.value })} />
+                <PhoneInput id="edit-phone" value={draft.phone} onChange={(phone) => set({ phone })} />
                 <label className="seller-field" htmlFor="edit-instagram">Instagram (opcional)</label>
-                <input className="seller-input" id="edit-instagram" maxLength={LIMITS.instagram} value={draft.instagram} onChange={(e) => set({ instagram: e.target.value })} placeholder="@tu.negocio" />
+                <input className="seller-input" id="edit-instagram" maxLength={LIMITS.instagram} value={draft.instagram} onChange={(e) => set({ instagram: instagramInput(e.target.value) })} placeholder="@tu.negocio" />
                 <label className="seller-field" htmlFor="edit-website">Página web (opcional)</label>
                 <input className="seller-input" id="edit-website" type="url" maxLength={LIMITS.url} value={draft.website} onChange={(e) => set({ website: e.target.value })} placeholder="https://" />
                 <label className="seller-field" htmlFor="edit-catalog">Enlace al catálogo completo (opcional)</label>
