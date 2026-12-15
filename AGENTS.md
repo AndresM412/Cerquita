@@ -29,14 +29,14 @@ Hackathon AWS desde Cero (Código Facilito). **Code freeze: lun 14 dic, 16:00 CD
 | 1 | **Landing**: propuesta de valor, buscador, CTAs "Buscar cerca de mí" y "Registrar mi negocio" | `/` |
 | 2 | **Mapa** con Amazon Location Service + MapLibre: pin de área para zonas aproximadas (al tocarlo, círculo ~500 m), pin exacto solo para negocios verificados, lista ordenada por distancia | `/mapa?q=` |
 | 3 | **Búsqueda / lista** por texto y categoría, con filtros "Abierto ahora" y "Envío a domicilio" | `/buscar?q=` |
-| 4 | **Perfil del negocio**: fotos, categoría, horario (abierto/cerrado), zona, contacto, pagos, entrega, **muestrario** (ver abajo), botón "Ver catálogo completo" si hay `catalogUrl` y botón fijo "Pedir por WhatsApp" | `/negocio/:slug` |
-| 5 | **Registro / login de quien vende** con Cognito (`Authenticator` de Amplify en español) | `/vender` |
-| 6 | **Onboarding en 3 pasos**: datos del negocio → ubicación → fotos y muestrario | `/vender/nuevo` |
-| 7 | **Panel de mi negocio**: editar su negocio y su muestrario | `/vender/panel` |
+| 4 | **Perfil del negocio**: fotos, categoría, horario (abierto/cerrado), zona, contacto, pagos, entrega, puntos de entrega, **muestrario** (ver abajo), "Ver catálogo completo" (una sola vez, en Contacto y detalles) si hay `catalogUrl`, "Cómo llegar" a Google Maps y botón fijo "Pedir por WhatsApp" | `/negocio/:slug` |
+| 5 | **Registro / login de quien vende** con Cognito (`Authenticator` de Amplify en español, con recuperación de contraseña) | `/vender` |
+| 6 | **Onboarding en 4 pasos**: datos y horario del negocio → zona → muestrario → puntos de entrega | `/vender/nuevo` |
+| 7 | **Editar mi negocio**: datos, puntos de entrega y muestrario (el muestrario también se edita desde el perfil). `/vender/panel` lleva al perfil propio | `/vender/editar` |
 | 8 | **Privacidad por diseño**: el público solo recibe coordenadas aproximadas | (transversal) |
 | 9 | **Datos semilla**: ~30 negocios en 2 colonias de CDMX | `scripts/seed.ts` |
 | 10 | Página de aviso de privacidad | `/privacidad` |
-| 11 | **Nuestra Historia**: página informativa del proyecto (decisión de equipo del 13 dic). En v1 solo existe la vista, enlazada desde la barra de navegación y desde el pie. El contenido se escribe después | `/nuestra-historia` |
+| 11 | **Nuestra Historia**: origen del proyecto y equipo, enlazada desde la barra de navegación y desde el pie | `/nuestra-historia` |
 
 ### Muestrario, no catálogo
 
@@ -44,18 +44,19 @@ Cerquita sirve para que **encuentren** el negocio; la venta sigue en el WhatsApp
 
 - **Máximo 6 productos** por negocio. En la UI se llama "Muestrario" o "Lo que vendo"; en el código el modelo sigue llamándose `Product`.
 - **Precio opcional.** Si existe, se muestra como "Desde $20"; si no, no se muestra precio.
-- **Catálogo completo fuera de la app:** campo opcional `catalogUrl` en `Business` (Drive, Instagram, catálogo de WhatsApp Business o página propia). En el perfil aparece como botón "Ver catálogo completo".
+- **Catálogo completo fuera de la app:** campo opcional `catalogUrl` en `Business` (Drive, Instagram, catálogo de WhatsApp Business o página propia). En el perfil aparece una sola vez, como "Ver catálogo completo" en Contacto y detalles.
 - **Fotos ligeras:** antes de subirlas, el navegador las redimensiona a máximo 1200 px de lado y las comprime (JPEG o WebP).
 - El límite de 6 se valida en la UI (no se puede agregar un séptimo) y en el seed. Las reglas viven en `src/lib/showcase.ts` (`MAX_SHOWCASE_PRODUCTS`, `canAddShowcaseProduct`, `formatFromPrice`).
 
 ### Extra de v1 (solo cuando 1 a 10 funcionen en la URL pública)
 
 - **Búsqueda con IA (Bedrock)**: primero se ejecuta la búsqueda normal. Solo si termina correctamente sin coincidencias, la Lambda `aiSearch` interpreta el texto libre en categorías, palabras y filtros y se buscan negocios reales. No hay casilla ni toggle: la activación es automática. Que un filtro de horario, envío o verificación deje vacía la lista no dispara la IA. Si el modelo falla o no está disponible, se conserva la búsqueda normal.
+- **"Generar con IA" en el muestrario (Rekognition + Bedrock)**: en el registro, `describeProduct` etiqueta la foto con Rekognition y Nova 2 Lite sugiere nombre y descripción; si no reconoce el producto, pide una pista. Solo para usuarios con sesión y sin acceso a tablas ni S3. Se enciende con `CERQUITA_PRODUCT_SUGGESTIONS=true` al desplegar; si está apagado, la app oculta el botón.
 
 ### Fuera de v1 (no construir; se mencionan en el video como siguientes pasos)
 
 - Verificación de domicilio con Textract, comprobantes en S3, regla de ciclo de vida y página de admin.
-- Asistente de descripción con Rekognition + Bedrock y moderación de fotos.
+- Moderación de fotos con Rekognition y límite de uso de la IA por cuenta.
 - Reseñas y calificaciones.
 - Grupo `ADMINS` y flujo de aprobación. En v1 el estado `VERIFIED` solo se asigna en los datos semilla (o a mano en DynamoDB) para mostrar la diferencia zona vs pin.
 - Búsqueda por geohash con GSI. En v1 se hace Scan + Haversine (menos de 1,000 registros); el geohash se documenta como la versión escalable.
@@ -77,9 +78,10 @@ Cerquita sirve para que **encuentren** el negocio; la venta sigue en el WhatsApp
 | Cognito | Cuentas de quienes venden (email + contraseña) |
 | AppSync + DynamoDB | API GraphQL y modelos (`amplify/data/resource.ts`) |
 | S3 | Fotos de negocios y del muestrario, ya comprimidas (lectura pública) |
-| Lambda | `searchNearby` (y `aiSearch` si llega el extra) |
+| Lambda | `searchNearby`, `aiSearch` y `describeProduct` |
 | Amazon Location Service | Tiles del mapa, geocodificar la dirección y obtener la colonia |
-| Bedrock *(extra)* | Búsqueda en lenguaje natural con un modelo ligero, `maxTokens` ≈ 300, respuesta JSON |
+| Bedrock *(extra)* | Amazon Nova 2 Lite: búsqueda en lenguaje natural y descripción de productos; salida corta en JSON |
+| Rekognition *(extra)* | `DetectLabels` sobre la foto del producto, como contexto para Bedrock |
 | CloudWatch | Logs de las Lambdas |
 
 ---
@@ -134,7 +136,9 @@ amplify/
   data/resource.ts
   storage/resource.ts            # solo business-photos/ en v1
   functions/search-nearby/       # resource.ts + handler.ts
-  functions/ai-search/           # solo si llega el extra
+  functions/ai-search/           # extra: búsqueda con IA
+  functions/describe-product/    # extra: "Generar con IA" en el muestrario
+  location/resource.ts           # API key de Amazon Location
 src/
   main.tsx  App.tsx  router.tsx
   config/brand.ts                # APP_NAME y APP_TAGLINE (único lugar)
@@ -142,19 +146,20 @@ src/
   data/demo.ts                   # datos fijos del frontend mientras no use la API
   assets/                        # imágenes del demo (se registran en lib/assets.ts)
   lib/        amplify-client.ts  assets.ts  geo.ts  hours.ts  contact.ts  showcase.ts
+              location.ts  registration.ts  business-edit.ts  ai-search.ts  product-suggestion.ts …
   hooks/      useGeolocation.ts  useNearbyBusinesses.ts
   components/ BusinessCard.tsx  business-morph-card.tsx  Icon.tsx
               layout/NavBar.tsx  layout/Footer.tsx
-  pages/      Landing  MapPage  SearchPage  ProfilePage  StoryPage
-              SellerAuth  SellerOnboarding
-scripts/seed.ts
-docs/        design.md
+  pages/      Landing  MapPage  SearchPage  ProfilePage  StoryPage  Privacy
+              SellerAuth  SellerOnboarding  BusinessEditPage
+scripts/    seed.ts  seed-data.ts  probar-privacidad.ts
+docs/        design.md  bedrock.md
 public/      cerquita-inicio/ (íconos)  icons.svg  favicon.svg
 ```
 
 No crear carpetas o archivos para funcionalidades fuera de v1.
 
-Rutas activas hoy (`src/router.tsx`): `/`, `/mapa`, `/buscar`, `/nuestra-historia`, `/negocio/:slug` y `/vender`. El onboarding de quien vende ya existe como vista (`SellerOnboarding.tsx`) pero todavía no tiene ruta, y el panel y `/privacidad` siguen pendientes.
+Rutas activas (`src/router.tsx`): `/`, `/mapa`, `/buscar`, `/nuestra-historia`, `/negocio/:slug`, `/privacidad` y `/vender` con `/vender/nuevo`, `/vender/panel` y `/vender/editar` (todas pasan por `SellerAuth`, que decide si mostrar registro, perfil o edición).
 
 ---
 
@@ -237,6 +242,6 @@ En la URL pública de Amplify, abierta en el navegador del celular y en el de la
 
 1. Busco "tamales" en la landing y llego al mapa con zonas y la lista ordenada por distancia.
 2. Abro un perfil y el botón "Pedir por WhatsApp" abre el chat con un mensaje prellenado.
-3. Registro un negocio nuevo, completo los 3 pasos y mi negocio aparece en el mapa **como zona aproximada**, no como punto exacto.
+3. Registro un negocio nuevo, completo los 4 pasos y mi negocio aparece en el mapa **como zona aproximada**, no como punto exacto.
 4. Cambio una foto o un precio del muestrario desde el panel y el cambio se ve en el perfil público.
 5. Una consulta sin sesión no devuelve ningún dato de `PrivateLocation`.
