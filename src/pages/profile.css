@@ -32,14 +32,14 @@
 .profile-page h2,
 .profile-page h3 { font-family: var(--font-landing); letter-spacing: -.01em; }
 
+/* Fila bajo el NavBar: regresar y la ruta del negocio, alineada con el contenido */
 .profile-topbar {
   display: flex;
   align-items: center;
-  gap: 24px;
-  min-height: 80px;
-  padding-inline: 32px;
-  border-bottom: 1px solid var(--color-line);
-  background: var(--color-surface);
+  gap: 16px;
+  width: min(100% - 48px, 1216px);
+  margin-inline: auto;
+  padding-top: 16px;
 }
 
 .profile-back {
@@ -134,7 +134,10 @@
   background: var(--color-surface-2);
 }
 
+/* La foto va encima del marco (como en Buscar): una foto alta o ancha nunca cambia el tamaño del marco */
 .profile-gallery img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -616,10 +619,8 @@
 
 .profile-owner-mobile { display: none; }
 
-/* Una sola foto del negocio: portada ancha */
+/* Una sola foto del negocio: ocupa todo el ancho, con la misma altura que cuando hay varias */
 .profile-gallery.has-1 {
-  height: auto;
-  aspect-ratio: 16 / 7;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
 }
@@ -659,6 +660,7 @@
 
 /* Marco fijo 4:3: todas las fotos se ven del mismo tamaño, sin importar cómo se subieron */
 .profile-product-photo {
+  position: relative;
   display: grid;
   aspect-ratio: 4 / 3;
   overflow: hidden;
@@ -668,6 +670,8 @@
 }
 
 .profile-product-photo img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -728,9 +732,6 @@
   .profile-product-foot { padding-inline: 16px; }
 }
 
-@media (max-width: 620px) {
-  .profile-gallery.has-1 { aspect-ratio: 4 / 3; }
-}
 .profile-gallery.has-2 .profile-gallery-side { grid-row: span 2; }
 
 .profile-avatar-icon {
@@ -852,9 +853,9 @@
 
 @media (max-width: 860px) {
   .profile-topbar {
-    min-height: 64px;
+    width: min(100% - 32px, 1216px);
     gap: 8px;
-    padding-inline: 16px;
+    padding-top: 8px;
   }
 
   .profile-breadcrumb {
@@ -996,3 +997,14 @@
     flex-direction: column;
   }
 }
+
+/* Carga: silueta del perfil (las piezas base viven en components/skeleton.css) */
+.profile-skeleton .profile-gallery-main,
+.profile-skeleton .profile-gallery-side,
+.sk-map { border-radius: 16px; }
+.sk-tab { width: 110px; height: 36px; border-radius: var(--radius-pill); }
+.sk-actions { justify-content: space-between; padding-block: 8px; }
+.sk-map { height: 200px; }
+.sk-product { display: grid; gap: 10px; overflow: hidden; padding-bottom: 16px; border-radius: var(--radius-landing-card); background: var(--color-surface); }
+.sk-product .sk-photo { aspect-ratio: 4 / 3; border-radius: 0; }
+.sk-product .sk-line { margin-inline: 16px; }
