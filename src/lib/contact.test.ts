@@ -13,8 +13,14 @@ describe('instagramLink', () => {
 });
 
 describe('publicMapLink', () => {
-  it('abre el mapa en el punto público', () => {
-    expect(publicMapLink(19.3907, -99.15)).toBe('https://www.google.com/maps/search/?api=1&query=19.39070,-99.15000');
+  it('con zona aproximada busca la colonia, no el punto', () => {
+    expect(publicMapLink({ publicLat: 19.3907, publicLng: -99.15, zoneLabel: 'Col. Narvarte', exact: false }))
+      .toBe('https://www.google.com/maps/search/?api=1&query=Col.%20Narvarte%2C%20M%C3%A9xico');
+  });
+
+  it('con ubicación verificada (o sin colonia) abre el punto público', () => {
+    expect(publicMapLink({ publicLat: 19.3907, publicLng: -99.15, zoneLabel: 'Col. Narvarte', exact: true }))
+      .toBe('https://www.google.com/maps/search/?api=1&query=19.39070%2C-99.15000');
   });
 });
 

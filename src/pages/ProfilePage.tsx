@@ -1,19 +1,23 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AccountDeleteDialog } from '../components/BusinessDialogs'
 import { Icon } from '../components/Icon'
 import { ProfileProductDialog, type ProductAction } from '../components/ProfileProductDialog'
-import { SellerAccessLinks } from '../components/SellerAccessLinks'
+import { NavBar } from '../components/layout/NavBar'
 import { APP_NAME } from '../config/brand'
 import { getProfile } from '../data/demo'
 import { usePhotoUrl } from '../hooks/usePhotoUrl'
 import { useOwnProfile } from '../hooks/useOwnProfile'
 import { getBusinessBySlug, listShowcase, type Business, type Product } from '../lib/amplify-client'
-import { instagramLink, normalizePhone, phoneLink, publicMapLink, whatsappLink } from '../lib/contact'
+import { formatPhone, instagramLink, normalizePhone, phoneLink, publicMapLink, whatsappLink } from '../lib/contact'
 import { getOpenStatus, groupedSchedule, weeklySchedule } from '../lib/hours'
 import { deliveryPointSchedule, deliveryText, paymentText } from '../lib/profile-details'
 import { formatFromPrice, MAX_SHOWCASE_PRODUCTS } from '../lib/showcase'
 import './profile.css'
+
+// MapLibre pesa: el mapa de la zona se descarga solo cuando el perfil lo muestra
+const ZonePreviewMap = lazy(() => import('../components/map/ZonePreviewMap').then((m) => ({ default: m.ZonePreviewMap })))
+const zonePlaceholder = <div className="profile-zone" aria-hidden="true"><span className="profile-zone-circle"><Icon name="pin" size={28} /></span></div>
 
 export function ProfilePage() {
   const { slug = '' } = useParams()
@@ -45,16 +49,64 @@ function ProfileLoader({ slug }: { slug: string }) {
 
   if (state.status === 'ready') return <PublishedProfile business={state.business} products={state.products} onChange={() => setAttempt((current) => current + 1)} />
   if (state.status === 'missing') return <DemoProfile slug={slug} />
+  if (state.status === 'loading') return <ProfileSkeleton />
   return <main className="route-notice">
-    {state.status === 'loading' ? <p role="status">Cargando negocio…</p> : <>
-      <p role="alert">No pudimos cargar este negocio.</p>
-      <button type="button" onClick={() => {
-        setState({ status: 'loading' })
-        setAttempt((current) => current + 1)
-      }}>Reintentar</button>
-    </>}
+    <p role="alert">No pudimos cargar este negocio.</p>
+    <button type="button" onClick={() => {
+      setState({ status: 'loading' })
+      setAttempt((current) => current + 1)
+    }}>Reintentar</button>
     <Link to="/buscar">Volver a la búsqueda</Link>
   </main>
+}
+
+/** Mientras carga: la misma silueta del perfil con un brillo, para que el cambio de vista no salte. */
+function ProfileSkeleton() {
+  return <div className="profile-page profile-skeleton" role="status" aria-label="Cargando negocio…">
+    <NavBar />
+    <main className="profile-main" aria-hidden="true">
+      <div className="profile-mobile-head">
+        <div className="sk-stack">
+          <span className="sk sk-title" style={{ width: 200 }} />
+          <span className="sk sk-line" style={{ width: 120 }} />
+        </div>
+        <span className="sk sk-pill" />
+      </div>
+      <div className="profile-grid">
+        <div className="profile-column">
+          <div className="profile-gallery has-3">
+            <span className="sk profile-gallery-main" />
+            <span className="sk profile-gallery-side" />
+            <span className="sk profile-gallery-side" />
+          </div>
+          <div className="sk-row">
+            <span className="sk sk-tab" /><span className="sk sk-tab" />
+          </div>
+          <div className="profile-products">
+            {[0, 1].map((i) => <div key={i} className="sk-product">
+              <span className="sk sk-photo" />
+              <span className="sk sk-line" style={{ width: '60%' }} />
+              <span className="sk sk-line" style={{ width: '85%' }} />
+            </div>)}
+          </div>
+        </div>
+        <aside className="profile-sidebar">
+          <section className="profile-card profile-card-identity sk-stack">
+            <span className="sk sk-title" style={{ width: '75%' }} />
+            <span className="sk sk-line" style={{ width: '40%' }} />
+            <div className="sk-row sk-actions">
+              {[0, 1, 2, 3].map((i) => <span key={i} className="sk sk-circle" />)}
+            </div>
+            <span className="sk sk-line" style={{ width: '55%' }} />
+          </section>
+          <section className="profile-card sk-stack">
+            <span className="sk sk-line" style={{ width: '35%' }} />
+            <span className="sk sk-map" />
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
 }
 
 /** Comparte el perfil (menú nativo del celular) o copia el enlace. */
@@ -143,7 +195,9 @@ function PublishedProfile({ business, products, onChange }: { business: Business
   const status = getOpenStatus(business.hours)
   const week = weeklySchedule(business.hours)
   const verified = business.verificationStatus === 'VERIFIED'
-  const mapLink = business.publicLat != null && business.publicLng != null ? publicMapLink(business.publicLat, business.publicLng) : null
+  const mapLink = business.publicLat != null && business.publicLng != null
+    ? publicMapLink({ publicLat: business.publicLat, publicLng: business.publicLng, zoneLabel: business.zoneLabel, exact: verified && business.showExactLocation === true })
+    : null
   // Portada: solo fotos del negocio; las de productos viven en su tarjeta del muestrario
   const photos = (business.photoKeys ?? []).filter((key): key is string => !!key).slice(0, 3)
 
@@ -162,16 +216,7 @@ function PublishedProfile({ business, products, onChange }: { business: Business
   </div>
 
   return <div className="profile-page">
-    <header className="profile-topbar">
-      <Link className="profile-back" to="/buscar"><Icon name="arrow-left" size={20} /> Explorar</Link>
-      <nav className="profile-breadcrumb" aria-label="Ruta de navegación">
-        <Link to="/" className="profile-breadcrumb-brand">{APP_NAME}</Link>
-        <span aria-hidden="true">/</span>
-        <Link to={`/buscar?q=${encodeURIComponent(business.category)}`}>{business.category}</Link>
-        {business.zoneLabel && <><span aria-hidden="true">/</span><span>{business.zoneLabel}</span></>}
-      </nav>
-      <div className="profile-topbar-end"><SellerAccessLinks signOutOnly /></div>
-    </header>
+    <NavBar />
 
     <main className="profile-main">
       <div className="profile-mobile-head">
@@ -288,18 +333,22 @@ function PublishedProfile({ business, products, onChange }: { business: Business
               <h2>Ubicación</h2>
               <span className="profile-card-note">{verified && business.showExactLocation ? 'Ubicación verificada' : 'Zona aproximada'}</span>
             </div>
-            <div className="profile-zone" aria-hidden="true"><span className="profile-zone-circle"><Icon name="pin" size={28} /></span></div>
+            {business.publicLat != null && business.publicLng != null
+              ? <Suspense fallback={zonePlaceholder}>
+                <ZonePreviewMap business={{ ...business, publicLat: business.publicLat, publicLng: business.publicLng }} />
+              </Suspense>
+              : zonePlaceholder}
             <p className="profile-address"><Icon name="pin" size={18} />{business.zoneLabel ?? 'Zona no publicada'}</p>
             <p className="profile-zone-note">Por privacidad, mostramos solo la zona. Acuerda el punto exacto por WhatsApp.</p>
             {mapLink && <a className="profile-catalog-link" href={mapLink} target="_blank" rel="noreferrer">
-              Ver zona en el mapa <Icon name="arrow-right" size={16} />
+              Ver en Google Maps <Icon name="arrow-right" size={16} />
             </a>}
           </section>
 
           <section className="profile-card">
             <h2>Contacto y detalles</h2>
             <ul className="profile-details">
-              {phone && <li><Icon name="phone" size={18} /><a href={phoneLink(phone)}>{phone}</a></li>}
+              {phone && <li><Icon name="phone" size={18} /><a href={phoneLink(phone)}>{formatPhone(phone)}</a></li>}
               {instagram && <li><Icon name="instagram" size={18} /><a href={instagram} target="_blank" rel="noreferrer">{business.instagram}</a></li>}
               {website && <li><Icon name="globe" size={18} /><a href={website} target="_blank" rel="noreferrer">{website.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '')}</a></li>}
               {catalog && <li><Icon name="list" size={18} /><a href={catalog} target="_blank" rel="noreferrer">Ver catálogo completo</a></li>}
@@ -335,7 +384,6 @@ function PublishedProfile({ business, products, onChange }: { business: Business
 
 function DemoProfile({ slug }: { slug: string }) {
   const profile = getProfile(slug)
-  const navigate = useNavigate()
   const [tab, setTab] = useState<'productos' | 'acerca'>('productos')
   const [shared, setShared] = useState(false)
 
@@ -371,23 +419,7 @@ function DemoProfile({ slug }: { slug: string }) {
 
   return (
     <div className="profile-page">
-      <header className="profile-topbar">
-        <button type="button" className="profile-back" onClick={() => navigate(-1)}>
-          <Icon name="arrow-left" size={20} />
-          Volver
-        </button>
-        <nav className="profile-breadcrumb" aria-label="Ruta de navegación">
-          <Link to="/" className="profile-breadcrumb-brand">
-            Cerquita
-          </Link>
-          <span aria-hidden="true">/</span>
-          <Link to="/buscar">Explorar</Link>
-          <span aria-hidden="true">/</span>
-          <Link to={`/buscar?q=${encodeURIComponent(business.category)}`}>{business.category}</Link>
-          <span aria-hidden="true">/</span>
-          <span>{business.zone}</span>
-        </nav>
-      </header>
+      <NavBar />
 
       <main className="profile-main">
         <div className="profile-mobile-head">

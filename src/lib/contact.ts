@@ -51,8 +51,14 @@ export function instagramLink(value: string): string | null {
  * Mapa externo en el punto PÚBLICO del negocio (aproximado salvo negocios verificados).
  * Nunca recibe la ubicación de PrivateLocation.
  */
-export function publicMapLink(publicLat: number, publicLng: number): string {
-  return `https://www.google.com/maps/search/?api=1&query=${publicLat.toFixed(5)},${publicLng.toFixed(5)}`;
+export function publicMapLink({ publicLat, publicLng, zoneLabel, exact }: {
+  publicLat: number; publicLng: number; zoneLabel?: string | null; exact: boolean
+}): string {
+  // Zona aproximada: buscar la colonia, no el punto, para que Google no ponga un pin que parezca la dirección
+  const query = !exact && zoneLabel?.trim()
+    ? `${zoneLabel.trim()}, México`
+    : `${publicLat.toFixed(5)},${publicLng.toFixed(5)}`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
 /** Teléfono para mostrar: "+52 55 1234 5678" si es de México; si no, con su lada tal cual. */
