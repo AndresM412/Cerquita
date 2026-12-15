@@ -15,6 +15,8 @@
   --amplify-components-fieldcontrol-border-color: var(--color-line);
   --amplify-components-fieldcontrol-color: var(--color-text);
   --amplify-components-field-label-color: var(--color-text);
+  /* La tarjeta ya tiene su relleno: el formulario de Amplify no suma el suyo */
+  --amplify-components-authenticator-form-padding: 20px 0 0;
   position: relative;
   display: flex;
   align-items: center;
@@ -36,8 +38,8 @@
 }
 
 [data-amplify-authenticator] [data-amplify-container] {
-  width: min(100%, 448px);
-  padding: 32px;
+  width: min(100%, 400px);
+  padding: 28px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-landing-card);
   background: var(--color-surface);
@@ -54,20 +56,15 @@
 .auth-card-head {
   display: grid;
   justify-items: center;
-  gap: 16px;
-  margin-bottom: 24px;
+  gap: 10px;
+  margin-bottom: 20px;
   text-align: center;
 }
 
-.auth-brand-mark {
-  display: grid;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--color-primary-soft);
-  box-shadow: 0 0 0 4px var(--color-primary-wash);
-  color: var(--color-primary);
-  place-items: center;
+.auth-brand-logo {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
 }
 
 .auth-card-titles {
@@ -92,8 +89,9 @@
   line-height: 21px;
 }
 
-/* Pestañas Iniciar sesión / Crear cuenta */
+/* Pestañas Iniciar sesión / Crear cuenta: una píldora blanca se desliza a la pestaña activa */
 [data-amplify-authenticator] .amplify-tabs__list {
+  position: relative;
   gap: 4px;
   padding: 4px;
   border: 0;
@@ -101,22 +99,59 @@
   background: var(--color-bg);
 }
 
+[data-amplify-authenticator] .amplify-tabs__list::before {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 12px) / 2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  content: '';
+  transition: transform .35s cubic-bezier(.22, 1, .36, 1);
+}
+
+[data-amplify-authenticator] .amplify-tabs__list:has(.amplify-tabs__item:nth-child(2).amplify-tabs__item--active)::before {
+  transform: translateX(calc(100% + 4px));
+}
+
 [data-amplify-authenticator] .amplify-tabs__item {
+  position: relative;
+  z-index: 1;
+  flex: 1;
   border: 0;
   border-radius: var(--radius-pill);
   padding: 8px 16px;
+  background: transparent;
   color: var(--color-text-secondary);
   font-family: var(--font-body);
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
+  transition: color .25s ease;
 }
 
 [data-amplify-authenticator] .amplify-tabs__item--active {
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
+  background: transparent;
   color: var(--color-primary-text);
 }
+
+/* Cada formulario entra con un fundido; en las pestañas, desde el lado de su pestaña */
+[data-amplify-authenticator] [data-amplify-form] {
+  animation: auth-form-in .35s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+[data-amplify-authenticator] [data-amplify-authenticator-signin] { --auth-from: -16px; }
+[data-amplify-authenticator] [data-amplify-authenticator-signup] { --auth-from: 16px; }
+
+@keyframes auth-form-in {
+  from { opacity: 0; transform: translate(var(--auth-from, 0), var(--auth-from-y, 8px)); }
+  to { opacity: 1; transform: none; }
+}
+
+[data-amplify-authenticator] [data-amplify-authenticator-signin],
+[data-amplify-authenticator] [data-amplify-authenticator-signup] { --auth-from-y: 0px; }
 
 /* Campos */
 [data-amplify-authenticator] .amplify-label {
@@ -153,10 +188,55 @@
   border-radius: var(--radius-control);
 }
 
-[data-amplify-authenticator] .amplify-passwordfield .amplify-field-group__icon-button,
 [data-amplify-authenticator] .amplify-field-group__icon-button {
   border-radius: var(--radius-control);
   color: var(--color-text-secondary);
+}
+
+/* Contraseña: el ojo va dentro del campo, a la derecha, no como botón aparte */
+[data-amplify-authenticator] .amplify-passwordfield .amplify-field-group {
+  position: relative;
+}
+
+[data-amplify-authenticator] .amplify-passwordfield .amplify-field-group .amplify-input {
+  padding-right: 48px;
+  border-radius: var(--radius-control);
+}
+
+[data-amplify-authenticator] .amplify-passwordfield .amplify-field-group__outer-end {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  z-index: 1;
+  transform: translateY(-50%);
+}
+
+[data-amplify-authenticator] .amplify-passwordfield .amplify-field__show-password {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text-aux);
+  place-items: center;
+  transition: color .2s ease, background .2s ease;
+}
+
+[data-amplify-authenticator] .amplify-passwordfield .amplify-field__show-password:hover {
+  background: var(--color-primary-wash);
+  color: var(--color-primary);
+}
+
+[data-amplify-authenticator] .amplify-passwordfield .amplify-field__show-password:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+[data-amplify-authenticator] .amplify-passwordfield .amplify-field__show-password[aria-checked='true'] {
+  color: var(--color-primary);
 }
 
 /* Botón principal */
@@ -198,6 +278,83 @@
   padding-top: 4px;
 }
 
+/* Pasos sin pestañas: olvidé mi contraseña y crear la nueva */
+.auth-step-head {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-line-soft);
+  text-align: center;
+}
+
+.auth-step-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 4px;
+  border-radius: 12px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
+  place-items: center;
+}
+
+.auth-step-head h2 {
+  margin: 0;
+  color: var(--color-title);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.auth-step-head p {
+  max-width: 300px;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.auth-back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.auth-back-link:hover {
+  color: var(--color-primary-text);
+}
+
+/* Aviso al volver a iniciar sesión tras restablecer la contraseña */
+.auth-success {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--color-success);
+  border-radius: var(--radius-control);
+  background: var(--color-success-soft);
+  color: var(--color-success-strong);
+  font-size: 13px;
+  line-height: 19px;
+  animation: auth-form-in .35s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.auth-success svg {
+  flex: none;
+  margin-top: 1px;
+}
+
 /* Errores */
 [data-amplify-authenticator] .amplify-alert,
 [data-amplify-authenticator] [data-amplify-error] {
@@ -235,10 +392,16 @@
   }
 
   [data-amplify-authenticator] [data-amplify-container] {
-    padding: 24px;
+    padding: 22px 20px;
   }
 
   .auth-trust {
     gap: 12px;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-amplify-authenticator] [data-amplify-form],
+  .auth-success { animation: none; }
+  [data-amplify-authenticator] .amplify-tabs__list::before { transition: none; }
 }

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 import type { LatLng } from '../lib/geo'
+import { formatTime } from '../lib/hours'
 import { getLocationConfig, shortPlaceName, type GeocodedPlace } from '../lib/location'
 import { DELIVERY_DAYS, deliveryEndTime, LIMITS, type DeliveryDay, type DeliveryPointDraft } from '../lib/registration'
 import { Icon } from './Icon'
@@ -8,10 +9,14 @@ import { CharCount } from './ShowcaseFields'
 // MapLibre pesa: se descarga solo cuando aparece este formulario
 const LocationPicker = lazy(() => import('./map/LocationPicker').then((m) => ({ default: m.LocationPicker })))
 
+// Horas cada 15 min, para que llegada y espera se muestren igual ("4:15 pm")
+const TIME_OPTIONS = Array.from({ length: 96 }, (_, index) =>
+  String(Math.floor(index / 4)).padStart(2, '0') + ':' + String((index % 4) * 15).padStart(2, '0'))
+
 function endLabel(time: string) {
   try {
     const end = deliveryEndTime(time)
-    return end + (end < time ? ' (día siguiente)' : '')
+    return formatTime(end) + (end < time ? ' (día siguiente)' : '')
   } catch { return 'Selecciona una hora' }
 }
 
@@ -85,8 +90,11 @@ export function DeliveryPointForm({ initial, start, full, idPrefix, onSave, onCa
 
     <div className="seller-time-row">
       <div><label className="seller-field" htmlFor={idPrefix + '-time'}>Hora a la que llegas</label>
-        <input className="seller-input" id={idPrefix + '-time'} type="time" value={time} onChange={(e) => setTime(e.target.value)} /></div>
-      <div><span className="seller-field">Esperas hasta</span><output className="registration-time-output" htmlFor={idPrefix + '-time'}>{endLabel(time)}</output></div>
+        <select className="seller-input" id={idPrefix + '-time'} value={time} onChange={(e) => setTime(e.target.value)}>
+          {(TIME_OPTIONS.includes(time) ? TIME_OPTIONS : [time, ...TIME_OPTIONS]).map((option) =>
+            <option key={option} value={option}>{formatTime(option)}</option>)}
+        </select></div>
+      <div><span className="seller-field">Esperas hasta</span><output className="seller-input registration-time-output" htmlFor={idPrefix + '-time'}>{endLabel(time)}</output></div>
     </div>
 
     {error && <p className="seller-error" role="alert">{error}</p>}
