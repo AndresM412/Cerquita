@@ -1,0 +1,64 @@
+/* Bloques grises con un brillo que avanza: la silueta de lo que viene mientras cargan los datos. */
+.sk {
+  display: block;
+  border-radius: 10px;
+  background: linear-gradient(90deg, var(--color-surface-2) 30%, var(--color-line) 50%, var(--color-surface-2) 70%) 0 0 / 300% 100%;
+  animation: sk-shimmer 1.4s ease-in-out infinite;
+}
+
+.sk-stack { display: grid; gap: 12px; }
+.sk-row { display: flex; gap: 12px; }
+.sk-line { height: 14px; }
+.sk-line-sm { height: 10px; }
+.sk-title { height: 26px; }
+.sk-pill { width: 112px; height: 38px; border-radius: var(--radius-pill); }
+.sk-circle { width: 48px; height: 48px; border-radius: 50%; }
+.sk-block { height: 44px; border-radius: var(--radius-control); }
+
+/* Tarjeta de la búsqueda */
+.sk-biz-card {
+  display: grid;
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.sk-biz-card > .sk { height: 192px; border-radius: 0; }
+.sk-biz-card-body { display: grid; gap: 10px; padding: 20px; }
+.sk-biz-card-actions { display: flex; gap: 12px; margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--color-line-soft); }
+.sk-biz-card-actions .sk { flex: 1; height: 38px; border-radius: var(--radius-pill); }
+
+/* Tarjeta de la lista del mapa */
+.sk-map-card {
+  display: flex;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 24px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.sk-map-card > .sk { flex: none; width: 96px; height: 96px; border-radius: 16px; }
+.sk-map-card-body { display: grid; flex: 1; align-content: start; gap: 10px; padding-top: 4px; }
+
+/* Formulario (editar negocio) */
+.sk-form-card {
+  display: grid;
+  gap: 14px;
+  padding: 24px;
+  border-radius: var(--radius-landing-card);
+  background: var(--color-surface);
+}
+
+@keyframes sk-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk { animation: none; }
+}
+
+.map-skeleton { display: grid; gap: 12px; }
+.search-skeleton { display: contents; }

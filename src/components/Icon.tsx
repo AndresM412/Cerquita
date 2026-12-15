@@ -23,6 +23,7 @@ export type IconName =
   | 'share'
   | 'clock'
   | 'storefront'
+  | 'logout'
   | 'utensils'
   | 'palette'
   | 'shirt'
@@ -209,6 +210,13 @@ export function Icon({ name, size = 20, ...props }: IconProps) {
         <svg {...common}>
           <circle cx="12" cy="12" r="9" />
           <path d="M12 7v5.2l3.2 1.9" />
+        </svg>
+      )
+    case 'logout':
+      return (
+        <svg {...common}>
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+          <path d="m16 17 5-5-5-5M21 12H9" />
         </svg>
       )
     case 'storefront':

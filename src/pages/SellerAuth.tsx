@@ -7,6 +7,7 @@ import '@aws-amplify/ui-react/styles.css'
 
 import { BusinessEditPage } from './BusinessEditPage'
 import { SellerOnboarding } from './SellerOnboarding'
+import { CerquitaLoader } from '../components/CerquitaLoader'
 import { Icon } from '../components/Icon'
 import { NavBar } from '../components/layout/NavBar'
 import { SellerAccessLinks } from '../components/SellerAccessLinks'
@@ -63,7 +64,7 @@ export function SellerAuth() {
   return (
     <Authenticator key={initialState} initialState={initialState} components={authComponents}>
       {({ user }) => {
-        if (!user) return <p role="status">Cargando tu sesión…</p>
+        if (!user) return <CerquitaLoader label="Cargando tu sesión…" />
         return <SellerSession key={user.userId} user={user} />
       }}
     </Authenticator>
@@ -92,11 +93,11 @@ function SellerSession({ user: { userId, username } }: { user: { userId: string;
 
   return (
     <div className="seller-session">
-      {/* La vista de edición lleva "Cerrar sesión" en su propia barra */}
-      {state.status !== 'ready' && <SellerAccessLinks className="seller-session-actions" signOutOnly />}
+      {/* La edición lleva "Cerrar sesión" en su propia barra; el registro no lo ofrece: se sale con "Cancelar" */}
+      {(state.status === 'loading' || state.status === 'error') && <SellerAccessLinks className="seller-session-actions" signOutOnly />}
       {state.status === 'ready' && <BusinessEditPage slug={state.slug} />}
       {state.status === 'new' && <SellerOnboarding />}
-      {state.status === 'loading' && <main className="route-notice"><p role="status">Buscando tu negocio…</p></main>}
+      {state.status === 'loading' && <main className="route-notice"><CerquitaLoader label="Buscando tu negocio…" /></main>}
       {state.status === 'error' && <main className="route-notice">
         <p role="alert">No pudimos consultar tu negocio.</p>
         <button type="button" onClick={() => {
