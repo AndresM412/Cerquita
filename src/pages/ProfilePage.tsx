@@ -286,9 +286,6 @@ function PublishedProfile({ business, products, onChange }: { business: Business
                 onAction={canEdit ? setAction : undefined} />)
                 : <p className="profile-empty">Este negocio todavía no tiene productos disponibles. Escríbele por WhatsApp para preguntar qué tiene.</p>}
             </div>
-            {catalog && <a className="profile-catalog-link" href={catalog} target="_blank" rel="noreferrer">
-              Ver catálogo completo <Icon name="arrow-right" size={16} />
-            </a>}
           </section> : <section id="panel-acerca" role="tabpanel" aria-labelledby="tab-acerca" className="profile-about-panel">
             <h2>Acerca de {business.name}</h2>
             {business.description && <p>{business.description}</p>}
@@ -317,9 +314,9 @@ function PublishedProfile({ business, products, onChange }: { business: Business
               {phone && <a className="profile-action" href={phoneLink(phone)}>
                 <span className="profile-action-icon"><Icon name="phone" size={20} /></span>Llamar
               </a>}
-              <a className="profile-action" href="#ubicacion">
+              {mapLink && <a className="profile-action" href={mapLink} target="_blank" rel="noreferrer">
                 <span className="profile-action-icon"><Icon name="pin" size={20} /></span>Cómo llegar
-              </a>
+              </a>}
               <button type="button" className="profile-action" onClick={share}>
                 <span className="profile-action-icon"><Icon name="share" size={20} /></span>{copied ? '¡Copiado!' : 'Compartir'}
               </button>
