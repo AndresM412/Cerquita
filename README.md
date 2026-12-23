@@ -33,6 +33,12 @@ Una aplicación web para que los negocios informales aparezcan en un mapa, los e
 | 1:02 | Nuestra Historia |
 | 1:11 | Acceso de quien vende (Cognito) |
 
+
+https://github.com/user-attachments/assets/f1e59e23-7bef-4051-a372-2cb7a58a927e
+
+
+https://github.com/user-attachments/assets/ae447d19-189c-42fb-8a89-346b395f6527
+
 <table>
 <tr>
 <td width="290" align="center"><a href="docs/media/cerquita-demo-movil.mp4"><img src="docs/media/cerquita-demo-movil.gif" width="260" alt="Cerquita en un celular: buscar tamales y ver la zona aproximada en el mapa"></a></td>
