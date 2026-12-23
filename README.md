@@ -1,9 +1,58 @@
-# Cerquita · Encuentra lo que vende tu barrio
+<div align="center">
 
-Cerquita es una aplicación web para que los negocios informales aparezcan en un mapa, los encuentren por lo que venden y les escriban directo por WhatsApp, **sin exponer su dirección exacta**.
+<img src="src/assets/logo-cerquita.png" width="88" alt="Logo de Cerquita">
 
-- **Demo:** https://cerquita-hackaton.amplify.app
-- **Hackathon:** AWS desde Cero · Código Facilito (diciembre 2026), categoría impacto social.
+# Cerquita
+
+**Encuentra lo que vende tu barrio**
+
+Una aplicación web para que los negocios informales aparezcan en un mapa, los encuentren por lo que venden y les escriban directo por WhatsApp, **sin exponer su dirección exacta**.
+
+[**Demo en vivo**](https://cerquita-hackaton.amplify.app) · [**Video del recorrido (80 s)**](docs/media/cerquita-demo.mp4) · [En celular](docs/media/cerquita-demo-movil.mp4) · [Arquitectura](#arquitectura) · [Privacidad](#privacidad-por-diseño)
+
+![React](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![AWS Amplify](https://img.shields.io/badge/AWS_Amplify_Gen_2-FF9900?logo=awsamplify&logoColor=white)
+![Amazon Bedrock](https://img.shields.io/badge/Amazon_Bedrock-232F3E?logo=amazonwebservices&logoColor=white)
+![Pruebas](https://img.shields.io/badge/pruebas-107-1E9E5A)
+
+<a href="docs/media/cerquita-demo.mp4"><img src="docs/media/cerquita-demo.gif" width="800" alt="Recorrido por Cerquita: buscar tamales desde el inicio, verlos en el mapa como zona aproximada y como pin verificado"></a>
+
+<sub>Hackathon **AWS desde Cero** · Código Facilito (diciembre 2026), categoría impacto social. Construido en 4 días por un equipo de 4.</sub>
+
+</div>
+
+### Qué muestra el video
+
+| Minuto | Escena |
+|---|---|
+| 0:00 | Inicio: propuesta, categorías y negocios destacados |
+| 0:12 | Buscar "tamales" y verlos en el mapa: zona aproximada (círculo) frente a ubicación verificada (pin) |
+| 0:28 | Búsqueda con IA: "algo dulce para un cumpleaños" se interpreta como Postres |
+| 0:43 | Perfil del negocio: horario, zona, muestrario con precios y pedido por WhatsApp |
+| 1:02 | Nuestra Historia |
+| 1:11 | Acceso de quien vende (Cognito) |
+
+<table>
+<tr>
+<td width="290" align="center"><a href="docs/media/cerquita-demo-movil.mp4"><img src="docs/media/cerquita-demo-movil.gif" width="260" alt="Cerquita en un celular: buscar tamales y ver la zona aproximada en el mapa"></a></td>
+<td><b>En celular.</b> La app se diseñó primero para una pantalla de 390 px: el mapa queda arriba y la lista abajo, la navegación cabe en dos renglones y en el perfil el botón "Pedir por WhatsApp" se queda fijo al pie mientras deslizas.<br><br>El <a href="docs/media/cerquita-demo-movil.mp4">video en celular (85 s)</a> hace el mismo recorrido.</td>
+</tr>
+</table>
+
+### En resumen
+
+- **Privacidad por diseño:** el público solo ve una zona aproximada de ~1 km; la dirección exacta vive en una tabla que solo lee la persona dueña del negocio.
+- **IA donde ayuda:** si una búsqueda no encuentra nada, Amazon Bedrock interpreta el texto libre ("algo dulce para un cumpleaños"). Al registrar un producto, Rekognition y Bedrock proponen su nombre y descripción a partir de la foto.
+- **100 % serverless y como código:** Amplify Gen 2, AppSync, DynamoDB, Lambda, S3, Cognito y Amazon Location, definidos en TypeScript. Con tráfico de demo, el costo es prácticamente cero.
+- **Calidad:** cada PR corre lint, más de 100 pruebas y el build en GitHub Actions, y una prueba automática comprueba que ninguna consulta pública filtre ubicaciones privadas.
+
+| Capa | Tecnologías |
+|---|---|
+| Frontend | React 19, TypeScript, Vite, React Router, MapLibre GL, CSS con variables |
+| Backend | AWS Amplify Gen 2, AppSync (GraphQL), DynamoDB, Lambda, S3, Cognito |
+| Mapas e IA | Amazon Location Service, Amazon Bedrock (Nova 2 Lite), Amazon Rekognition |
+| Calidad y CI/CD | Vitest, oxlint, GitHub Actions, Amplify Hosting |
 
 ---
 
@@ -111,6 +160,18 @@ flowchart LR
 
 Primero corre la búsqueda normal. Solo si termina **sin coincidencias**, `aiSearch` le pide a Nova 2 Lite que interprete el texto ("algo dulce para un cumpleaños") en categoría, palabras y filtros, y se buscan negocios reales con eso. Si el modelo falla, se queda el resultado normal. Detalle en [docs/bedrock.md](docs/bedrock.md).
 
+### Decisiones técnicas
+
+| Decisión | Por qué |
+|---|---|
+| La ubicación exacta en su propio modelo (`PrivateLocation`), no como campos ocultos de `Business` | AppSync aplica las reglas por modelo: así es imposible que una consulta pública la devuelva por error, aunque alguien olvide filtrar un campo |
+| Zona pública = centro de la celda de geohash 6 | Todos los negocios de la misma celda caen en el mismo punto, así que no se puede deducir la casa a partir de la coordenada pública |
+| Scan + Haversine en lugar de un índice geográfico | Con menos de 1,000 negocios es más simple y responde rápido. El paso a geohash con un GSI está documentado para cuando crezca |
+| La IA solo entra si la búsqueda normal no encuentra nada | Bedrock no corre en cada búsqueda (menos costo y latencia) y nunca empeora un resultado que ya funcionaba |
+| Las Lambdas de IA sin permisos sobre tablas ni S3 | Un modelo de lenguaje no debe poder leer datos de nadie; reciben texto o una foto y devuelven JSON |
+| Fotos reducidas y comprimidas en el navegador | Menos datos móviles para quien vende, menos almacenamiento y páginas más rápidas |
+| GitHub Actions con OIDC para el backend | No hay llaves de AWS guardadas en GitHub; el rol solo acepta la rama `main` de este repo |
+
 ---
 
 ## Cómo correrlo
@@ -137,7 +198,11 @@ Para encender "Generar con IA" en un sandbox: `$env:CERQUITA_PRODUCT_SUGGESTIONS
 - **Página:** Amplify Hosting publica cada cambio de `main`.
 - **Backend:** el workflow `backend-produccion.yml` lo despliega cuando cambia `amplify/`.
 
-El detalle está en [AGENTS.md](AGENTS.md) §9.
+El detalle está en [AGENTS.md](AGENTS.md) §9. Para levantar la app en una cuenta de AWS nueva, sigue [docs/desplegar-desde-cero.md](docs/desplegar-desde-cero.md).
+
+## Estado del proyecto
+
+El hackathon terminó el 14 de diciembre de 2026 y el código quedó como se entregó. La demo sigue en línea en la cuenta de AWS del equipo, con una alerta de presupuesto. Si en algún momento el enlace deja de cargar, el [video](docs/media/cerquita-demo.mp4) muestra cómo funciona y la app se puede volver a desplegar en otra cuenta en 1 o 2 horas con la [guía de despliegue](docs/desplegar-desde-cero.md).
 
 ## Estructura
 
@@ -147,7 +212,7 @@ src/pages/          una vista por ruta
 src/components/     tarjetas, formularios, mapa, NavBar y Footer
 src/lib/            lógica con tests: geo, horarios, contacto, muestrario, registro, búsqueda
 scripts/            seed y prueba de privacidad
-docs/               diseño y búsqueda con Bedrock
+docs/               diseño, búsqueda con Bedrock, guía para desplegar desde cero y el video (media/)
 ```
 
 ## Siguientes pasos

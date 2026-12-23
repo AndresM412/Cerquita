@@ -153,7 +153,7 @@ src/
   pages/      Landing  MapPage  SearchPage  ProfilePage  StoryPage  Privacy
               SellerAuth  SellerOnboarding  BusinessEditPage
 scripts/    seed.ts  seed-data.ts  probar-privacidad.ts
-docs/        design.md  bedrock.md
+docs/        design.md  bedrock.md  desplegar-desde-cero.md
 public/      cerquita-inicio/ (íconos)  icons.svg  favicon.svg
 ```
 
