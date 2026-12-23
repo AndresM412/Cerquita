@@ -8,7 +8,7 @@
 
 Una aplicación web para que los negocios informales aparezcan en un mapa, los encuentren por lo que venden y les escriban directo por WhatsApp, **sin exponer su dirección exacta**.
 
-[**Demo en vivo**](https://cerquita-hackaton.amplify.app) · [**Video del recorrido (80 s)**](docs/media/cerquita-demo.mp4) · [En celular](docs/media/cerquita-demo-movil.mp4) · [Arquitectura](#arquitectura) · [Privacidad](#privacidad-por-diseño)
+[**Demo en vivo**](https://cerquita-hackaton.amplify.app) · [**Video del recorrido (80 s)**](https://github.com/user-attachments/assets/f1e59e23-7bef-4051-a372-2cb7a58a927e) · [En celular](https://github.com/user-attachments/assets/ae447d19-189c-42fb-8a89-346b395f6527) · [Arquitectura](#arquitectura) · [Privacidad](#privacidad-por-diseño)
 
 ![React](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
@@ -16,7 +16,7 @@ Una aplicación web para que los negocios informales aparezcan en un mapa, los e
 ![Amazon Bedrock](https://img.shields.io/badge/Amazon_Bedrock-232F3E?logo=amazonwebservices&logoColor=white)
 ![Pruebas](https://img.shields.io/badge/pruebas-107-1E9E5A)
 
-<a href="docs/media/cerquita-demo.mp4"><img src="docs/media/cerquita-demo.gif" width="800" alt="Recorrido por Cerquita: buscar tamales desde el inicio, verlos en el mapa como zona aproximada y como pin verificado"></a>
+<a href="https://github.com/user-attachments/assets/f1e59e23-7bef-4051-a372-2cb7a58a927e"><img src="docs/media/cerquita-demo.gif" width="800" alt="Recorrido por Cerquita: buscar tamales desde el inicio, verlos en el mapa como zona aproximada y como pin verificado"></a>
 
 <sub>Hackathon **AWS desde Cero** · Código Facilito (diciembre 2026), categoría impacto social. Construido en 4 días por un equipo de 4.</sub>
 
@@ -33,18 +33,18 @@ Una aplicación web para que los negocios informales aparezcan en un mapa, los e
 | 1:02 | Nuestra Historia |
 | 1:11 | Acceso de quien vende (Cognito) |
 
-
 https://github.com/user-attachments/assets/f1e59e23-7bef-4051-a372-2cb7a58a927e
 
-
-https://github.com/user-attachments/assets/ae447d19-189c-42fb-8a89-346b395f6527
+#### En celular
 
 <table>
 <tr>
-<td width="290" align="center"><a href="docs/media/cerquita-demo-movil.mp4"><img src="docs/media/cerquita-demo-movil.gif" width="260" alt="Cerquita en un celular: buscar tamales y ver la zona aproximada en el mapa"></a></td>
-<td><b>En celular.</b> La app se diseñó primero para una pantalla de 390 px: el mapa queda arriba y la lista abajo, la navegación cabe en dos renglones y en el perfil el botón "Pedir por WhatsApp" se queda fijo al pie mientras deslizas.<br><br>El <a href="docs/media/cerquita-demo-movil.mp4">video en celular (85 s)</a> hace el mismo recorrido.</td>
+<td width="290" align="center"><a href="https://github.com/user-attachments/assets/ae447d19-189c-42fb-8a89-346b395f6527"><img src="docs/media/cerquita-demo-movil.gif" width="260" alt="Cerquita en un celular: buscar tamales y ver la zona aproximada en el mapa"></a></td>
+<td>La app se diseñó primero para una pantalla de 390 px: el mapa queda arriba y la lista abajo, la navegación cabe en dos renglones y en el perfil el botón "Pedir por WhatsApp" se queda fijo al pie mientras deslizas.<br><br>Abajo, el mismo recorrido en un celular (85 s).</td>
 </tr>
 </table>
+
+https://github.com/user-attachments/assets/ae447d19-189c-42fb-8a89-346b395f6527
 
 ### En resumen
 
@@ -208,7 +208,7 @@ El detalle está en [AGENTS.md](AGENTS.md) §9. Para levantar la app en una cuen
 
 ## Estado del proyecto
 
-El hackathon terminó el 14 de diciembre de 2026 y el código quedó como se entregó. La demo sigue en línea en la cuenta de AWS del equipo, con una alerta de presupuesto. Si en algún momento el enlace deja de cargar, el [video](docs/media/cerquita-demo.mp4) muestra cómo funciona y la app se puede volver a desplegar en otra cuenta en 1 o 2 horas con la [guía de despliegue](docs/desplegar-desde-cero.md).
+El hackathon terminó el 14 de diciembre de 2026 y el código quedó como se entregó. La demo sigue en línea en la cuenta de AWS del equipo, con una alerta de presupuesto. Si en algún momento el enlace deja de cargar, el [video](https://github.com/user-attachments/assets/f1e59e23-7bef-4051-a372-2cb7a58a927e) muestra cómo funciona y la app se puede volver a desplegar en otra cuenta en 1 o 2 horas con la [guía de despliegue](docs/desplegar-desde-cero.md).
 
 ## Estructura
 
